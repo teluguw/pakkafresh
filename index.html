@@ -99,6 +99,38 @@ p{margin:0}
 /* menu */
 .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px 40px;margin-bottom:36px}
 .head .hand{font-size:22px;transform:rotate(-2deg)}
+.tabs{display:flex;gap:6px;border-bottom:2px solid var(--ink);margin-bottom:34px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{position:relative;flex:none;display:flex;align-items:center;gap:8px;padding:14px 20px 16px;border:0;background:none;cursor:pointer;font:900 26px/1 "Big Shoulders Display",sans-serif;color:var(--mute);transition:color .2s}
+.tab:hover{color:var(--ink)}
+.tab::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--red);transform:scaleX(0);transition:transform .35s var(--out)}
+.tab[aria-selected=true]{color:var(--ink)}
+.tab[aria-selected=true]::after{transform:scaleX(1)}
+.tab .count{font-family:"Hanken Grotesk",sans-serif}
+.panel{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,4vw,56px);align-items:start}
+.ph{position:sticky;top:104px;border-radius:6px;overflow:hidden;aspect-ratio:4/5;background:#e9e4dc}
+.ph img{width:100%;height:100%;object-fit:cover}
+.ph .tag{left:-6px;bottom:24px;padding-left:28px}
+.ch{margin-bottom:14px}
+.ch h3{font:900 46px/1 "Big Shoulders Display",sans-serif}
+.ch .te{font-size:22px;color:var(--red);margin-top:4px}
+.ch p:last-child{color:var(--ink2);margin-top:10px;max-width:52ch}
+.cut{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px 24px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)}
+.cut:first-child{border-top:2px solid var(--ink)}
+.cut h4{margin:0;font:700 19px/1.25 "Hanken Grotesk","Anek Telugu",sans-serif}
+.cut h4 .tl{font-family:"Anek Telugu",sans-serif;font-stretch:90%;font-weight:600;color:var(--red);margin-left:8px;font-size:17px}
+.cut p{color:var(--mute);font-size:15px;margin-top:3px}
+.cut .pr{font:900 30px/1 "Big Shoulders Display",sans-serif;white-space:nowrap;text-align:right}
+.cut .pr small{display:block;font:500 13px "Hanken Grotesk",sans-serif;color:var(--mute);margin-top:3px}
+.cut .step{height:46px}
+.cut .step button{width:44px}
+.cut .step output{min-width:66px}
+.swap .ph img{animation:shut .7s var(--out)}
+.swap .ch,.swap .cut{animation:rise .5s var(--out) both}
+.swap .cut:nth-child(2){animation-delay:.04s}.swap .cut:nth-child(3){animation-delay:.08s}.swap .cut:nth-child(4){animation-delay:.12s}.swap .cut:nth-child(5){animation-delay:.16s}.swap .cut:nth-child(6){animation-delay:.2s}.swap .cut:nth-child(7){animation-delay:.24s}.swap .cut:nth-child(8){animation-delay:.28s}
+@keyframes shut{from{clip-path:inset(0 0 100% 0);transform:scale(1.08)}to{clip-path:inset(0);transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+
 .menu{border-top:2px solid var(--ink)}
 .item{display:grid;grid-template-columns:150px minmax(0,1fr) auto auto;gap:18px 32px;align-items:center;padding:22px 0;border-bottom:1px solid var(--line)}
 .item .pic{width:150px;height:150px;border-radius:4px;overflow:hidden;background:#eee}
@@ -234,8 +266,8 @@ footer a:hover{color:#fff}
 .hero .photo img{transition:transform 1.6s var(--out)}
 .hero .photo .tag{transition:opacity .5s .7s,transform .6s .7s var(--out)}
 @media(max-width:1020px){.item{grid-template-columns:120px minmax(0,1fr) auto}.item .pic{width:120px;height:120px}.item .step{grid-column:2/4;justify-self:start}.time{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:36px}.time::before,.time::after{display:none}}
-@media(max-width:860px){.links{display:none}.nav .btn{margin-left:auto}.hero .wrap{grid-template-columns:minmax(0,1fr);padding-top:0}.hero .photo{order:-1;aspect-ratio:auto;height:min(46svh,420px);margin-inline:calc(-1 * max(20px,4vw));border-radius:0}.local .wrap,.areas .wrap,.order .wrap,.faq .wrap{grid-template-columns:minmax(0,1fr)}.receipt{position:static}footer .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}footer .wrap>div:first-child{grid-column:1/-1}.duo img:last-child{margin-bottom:0}}
-@media(max-width:600px){.lg{display:none}.navbtn{padding:0 16px!important;white-space:nowrap}body{font-size:16px}.ann{font-size:13px}.brand{font-size:26px}.brand svg{width:36px;height:36px}.nav .wrap{min-height:64px}.hero h1{font-size:clamp(52px,15vw,72px)}.lede{font-size:17px}.cta .btn{flex:1 1 100%}.proof{gap:8px 18px;font-size:14px}.photo .tag b{font-size:28px}.note{font-size:17px}.item{grid-template-columns:96px minmax(0,1fr);gap:12px 16px;padding:18px 0}.item .pic{width:96px;height:96px;grid-row:1/3}.item h3{font-size:28px}.item .te{font-size:17px}.item p{font-size:14px;margin-top:4px}.item .price{grid-column:2;text-align:left;font-size:30px;display:flex;align-items:baseline;gap:6px}.item .price small{display:inline;margin:0}.item .step{grid-column:1/-1;justify-self:stretch;height:50px}.item .step output{flex:1}.time{grid-template-columns:minmax(0,1fr)}.facts div{grid-template-columns:minmax(0,1fr);gap:2px}.two{grid-template-columns:minmax(0,1fr)}footer .wrap{grid-template-columns:minmax(0,1fr)}.check{padding:20px}.bar{bottom:10px}}
+@media(max-width:860px){.panel{grid-template-columns:minmax(0,1fr)}.ph{position:relative;top:0;aspect-ratio:16/10}.tab{font-size:22px;padding:12px 14px 14px}.links{display:none}.nav .btn{margin-left:auto}.hero .wrap{grid-template-columns:minmax(0,1fr);padding-top:0}.hero .photo{order:-1;aspect-ratio:auto;height:min(46svh,420px);margin-inline:calc(-1 * max(20px,4vw));border-radius:0}.local .wrap,.areas .wrap,.order .wrap,.faq .wrap{grid-template-columns:minmax(0,1fr)}.receipt{position:static}footer .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}footer .wrap>div:first-child{grid-column:1/-1}.duo img:last-child{margin-bottom:0}}
+@media(max-width:600px){.tabs{-webkit-mask-image:linear-gradient(90deg,#000 80%,transparent);mask-image:linear-gradient(90deg,#000 80%,transparent)}.cut{grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:16px 0}.cut>div:first-child{grid-column:1;grid-row:1}.cut .pr{grid-column:1;grid-row:2;text-align:left;font-size:24px;display:flex;align-items:baseline;gap:6px}.cut .pr small{display:inline;margin:0}.cut .step{grid-column:2;grid-row:1/3;height:44px}.cut .step button{width:38px}.cut .step output{min-width:56px;font-size:15px}.ch h3{font-size:38px}.lg{display:none}.navbtn{padding:0 16px!important;white-space:nowrap}body{font-size:16px}.ann{font-size:13px}.brand{font-size:26px}.brand svg{width:36px;height:36px}.nav .wrap{min-height:64px}.hero h1{font-size:clamp(52px,15vw,72px)}.lede{font-size:17px}.cta .btn{flex:1 1 100%}.proof{gap:8px 18px;font-size:14px}.photo .tag b{font-size:28px}.note{font-size:17px}.item{grid-template-columns:96px minmax(0,1fr);gap:12px 16px;padding:18px 0}.item .pic{width:96px;height:96px;grid-row:1/3}.item h3{font-size:28px}.item .te{font-size:17px}.item p{font-size:14px;margin-top:4px}.item .price{grid-column:2;text-align:left;font-size:30px;display:flex;align-items:baseline;gap:6px}.item .price small{display:inline;margin:0}.item .step{grid-column:1/-1;justify-self:stretch;height:50px}.item .step output{flex:1}.time{grid-template-columns:minmax(0,1fr)}.facts div{grid-template-columns:minmax(0,1fr);gap:2px}.two{grid-template-columns:minmax(0,1fr)}footer .wrap{grid-template-columns:minmax(0,1fr)}.check{padding:20px}.bar{bottom:10px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}.ld .hero h1 .ln>span,.ld .hero .fade,.ld .hero .photo img,.ld .hero .photo .tag{transform:none;opacity:1}}
 </style>
 </head>
@@ -278,10 +310,11 @@ footer a:hover{color:#fff}
 
 <section class="sec" id="menu"><div class="wrap">
   <div class="head">
-    <div><h2>Today's counter</h2><p class="lede">Cut and cleaned to order. Choose how much you need here, then pick your slot below.</p></div>
+    <div><h2>Today's counter</h2><p class="lede">Every cut is cleaned and cut to order by your area's shop. Choose a category, add what you need, then pick your slot.</p></div>
     <p class="hand" id="today">Rates for today</p>
   </div>
-  <div class="menu" id="list"></div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Categories"></div>
+  <div class="panel" id="panel"><div class="ph"><img id="catImg" src="img/c-chicken.jpg" alt="" width="1000" height="1250"><div class="tag" id="catTag"></div></div><div class="cuts"><div class="ch"><h3 id="catName"></h3><p class="te" id="catTe"></p><p id="catNote"></p></div><div id="cuts"></div></div></div>
   <p class="fine">Launch rates shown. Rates change every morning with the market and are confirmed on WhatsApp before we cut.</p>
 </div></section>
 
@@ -298,7 +331,7 @@ footer a:hover{color:#fff}
 </div></section>
 
 <section class="sec local"><div class="wrap">
-  <div class="duo"><img src="img/goat.jpg" alt="A black goat standing by a village wall" loading="lazy" width="900" height="1125"><img src="img/natu.jpg" alt="A country rooster with dark green tail feathers" loading="lazy" width="900" height="900"></div>
+  <div class="duo"><img src="img/c-natu.jpg" alt="A whole country chicken on a wooden board" loading="lazy" width="1000" height="1250"><img src="img/natu.jpg" alt="A country rooster with dark green tail feathers" loading="lazy" width="900" height="900"></div>
   <div>
     <h2>From your area's shop, not a warehouse</h2>
     <p class="lede">We partner with the meat and fish shops your neighbours already trust. Your order is cut there, at your time, and comes straight to you.</p>
@@ -386,13 +419,40 @@ footer a:hover{color:#fff}
 <script>
 {
   const WA = ''; // business WhatsApp number with country code, digits only
-  const ITEMS = [
-    {id:'broiler',name:'Broiler chicken',te:'బ్రాయిలర్ కోడి',cut:'Curry cut, skinless. Cleaned and cut when your slot starts.',price:260},
-    {id:'natu',name:'Natu kodi',te:'నాటు కోడి',cut:'Country chicken, curry cut. Firmer meat and deeper taste, for pulusu and fry.',price:650},
-    {id:'mutton',name:'Mutton',te:'మటన్',cut:'Goat, curry cut with bone. Ask for boneless or biryani cut in your notes.',price:950},
-    {id:'fish',name:'Fish of the day',te:'నేటి చేప',cut:'Rohu or Katla, cleaned and cut into curry pieces or steaks.',price:240},
-    {id:'prawns',name:'Prawns',te:'రొయ్యలు',cut:'Medium prawns, cleaned and deveined. Ready for fry or curry.',price:520}
+  const CATS = [
+    {id:'chicken',name:'Chicken',te:'కోడి మాంసం',img:'c-chicken.jpg',note:'Farm broiler chicken, cleaned and cut the moment your slot starts.'},
+    {id:'natu',name:'Natu kodi',te:'నాటు కోడి',img:'c-natu.jpg',note:'Country chicken with firmer meat and deeper taste. The one for pulusu, fry and Sunday biryani.'},
+    {id:'mutton',name:'Mutton',te:'మటన్',img:'c-mutton.jpg',note:'Tender goat meat from the shop near you. Cut fresh, never stored.'},
+    {id:'fish',name:'Fish',te:'చేపలు',img:'c-fish.jpg',note:'River and sea fish, scaled, cleaned and cut the way you cook it.'},
+    {id:'prawns',name:'Prawns',te:'రొయ్యలు',img:'c-prawns.jpg',note:'Cleaned and deveined for you, so they go straight into the pan.'}
   ];
+  const ITEMS = [
+    {id:'ch-curry-skin',cat:'chicken',name:'Curry cut, with skin',full:'Chicken curry cut with skin',d:'Bone-in pieces, the everyday cut',price:240,tick:'Chicken curry cut'},
+    {id:'ch-curry',cat:'chicken',name:'Curry cut, skinless',full:'Chicken curry cut skinless',d:'Bone-in pieces, skin removed',price:280},
+    {id:'ch-boneless',cat:'chicken',name:'Boneless',full:'Chicken boneless',d:'Breast and thigh cubes, for fry and tikka',price:380,tick:'Chicken boneless'},
+    {id:'ch-drum',cat:'chicken',name:'Drumsticks',full:'Chicken drumsticks',d:'Skinless legs, for tandoori and fry',price:340},
+    {id:'ch-wings',cat:'chicken',name:'Wings',full:'Chicken wings',d:'Whole wings, for lollipop and starters',price:260},
+    {id:'ch-keema',cat:'chicken',name:'Keema',full:'Chicken keema',d:'Freshly minced, no fillers',price:380},
+    {id:'ch-whole',cat:'chicken',name:'Whole chicken',full:'Whole chicken',d:'Cleaned, cut into pieces on request',price:230},
+    {id:'ch-liver',cat:'chicken',name:'Liver and gizzard',full:'Chicken liver and gizzard',d:'Cleaned, for fry and curry',price:200},
+    {id:'nk-curry',cat:'natu',name:'Curry cut',full:'Natu kodi curry cut',d:'Bone-in pieces, skin on, singed and cleaned',price:650,tick:'Natu kodi'},
+    {id:'nk-whole',cat:'natu',name:'Whole bird, cleaned',full:'Natu kodi whole',d:'Singed, cleaned and kept whole',price:620},
+    {id:'mt-curry',cat:'mutton',name:'Curry cut, with bone',full:'Mutton curry cut',d:'Mixed pieces from leg and shoulder',price:950,tick:'Mutton curry cut'},
+    {id:'mt-boneless',cat:'mutton',name:'Boneless',full:'Mutton boneless',d:'Lean cubes, for fry and pepper fry',price:1150},
+    {id:'mt-biryani',cat:'mutton',name:'Biryani cut',full:'Mutton biryani cut',d:'Larger bone-in pieces for dum biryani',price:980},
+    {id:'mt-keema',cat:'mutton',name:'Keema',full:'Mutton keema',d:'Freshly minced in front of the shop owner',price:1000},
+    {id:'mt-chops',cat:'mutton',name:'Chops and ribs',full:'Mutton chops and ribs',d:'For fry, roast and grill',price:980},
+    {id:'mt-liver',cat:'mutton',name:'Liver',full:'Mutton liver',d:'Cleaned and sliced',price:800},
+    {id:'fs-rohu',cat:'fish',name:'Rohu',tl:'శీలావతి',full:'Rohu',d:'Curry pieces or fry slices',price:240,tick:'Rohu'},
+    {id:'fs-katla',cat:'fish',name:'Katla',tl:'బొచ్చె',full:'Katla',d:'Curry pieces, head on request',price:260},
+    {id:'fs-murrel',cat:'fish',name:'Murrel',tl:'కొర్రమీను',full:'Murrel (Korameenu)',d:'Cleaned, cut for pulusu',price:650,tick:'Korameenu'},
+    {id:'fs-pomfret',cat:'fish',name:'Pomfret',tl:'చందువా',full:'Pomfret',d:'Whole, scaled and cleaned for fry',price:900},
+    {id:'fs-seer',cat:'fish',name:'Seer fish',tl:'వంజరం',full:'Seer fish (Vanjaram)',d:'Steaks, for tawa fry',price:1100,tick:'Vanjaram'},
+    {id:'pr-medium',cat:'prawns',name:'Medium prawns',full:'Medium prawns',d:'Cleaned and deveined, for curry and fry',price:520,tick:'Prawns'},
+    {id:'pr-tiger',cat:'prawns',name:'Tiger prawns, large',full:'Tiger prawns',d:'Shell on or off, for grill and roast',price:850},
+    {id:'pr-small',cat:'prawns',name:'Small prawns',full:'Small prawns',d:'Cleaned, for pickle and podi fry',price:420}
+  ];
+  const TICK = ['nk-curry','ch-curry-skin','ch-boneless','mt-curry','fs-rohu','fs-murrel','fs-seer','pr-medium'];
   const AREAS = ['Madhapur','Gachibowli','Kondapur','Manikonda','Nanakramguda','Pragathi Nagar','Nizampet'];
   const SLOTS = ['7 to 9 am','9 to 11 am','11 am to 1 pm','5 to 7 pm','7 to 9 pm'];
   const $ = s => document.querySelector(s);
@@ -415,9 +475,23 @@ footer a:hover{color:#fff}
 
   // content
   $('#today').textContent = 'Rates for ' + now.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long'});
-  const tick = ITEMS.map(i => `<span>${i.name}<b>${rs(i.price)}/kg</b></span>`).join('') + '<span>Never frozen<b>Pakka</b></span>';
+  const tick = TICK.map(id => { const i = ITEMS.find(x => x.id === id); return `<span>${i.tick}<b>${rs(i.price)}/kg</b></span>`; }).join('') + '<span>Never frozen<b>Pakka</b></span>';
   $('#track').innerHTML = tick + tick;
-  $('#list').innerHTML = ITEMS.map(i => `<article class="item"><div class="pic"><img src="img/${i.id}.jpg" alt="${i.name}" loading="lazy" width="900" height="900"></div><div><h3>${i.name}</h3><p class="te">${i.te}</p><p>${i.cut}</p></div><div class="price">${rs(i.price)}<small>per kg</small></div><div class="step" id="s-${i.id}"><button type="button" data-d="-0.5" data-id="${i.id}" aria-label="Less ${i.name}">−</button><output id="q-${i.id}">Add</output><button type="button" data-d="0.5" data-id="${i.id}" aria-label="More ${i.name}">+</button></div></article>`).join('');
+  $('#tabs').innerHTML = CATS.map((c, k) => `<button type="button" class="tab" role="tab" data-cat="${c.id}" aria-selected="${k === 0}" aria-controls="panel">${c.name}<span class="count" id="tc-${c.id}">0</span></button>`).join('');
+  let cat = 'chicken';
+  const showCat = (id, anim) => {
+    cat = id; const c = CATS.find(x => x.id === id), list = ITEMS.filter(i => i.cat === id);
+    document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.cat === id ? 'true' : 'false'));
+    const img = $('#catImg'); img.src = 'img/' + c.img; img.alt = c.name;
+    $('#catName').textContent = c.name; $('#catTe').textContent = c.te; $('#catNote').textContent = c.note;
+    const lo = list[0];
+    $('#catTag').innerHTML = `<small>${lo.name}, today</small><b>${rs(lo.price)}/kg</b>`;
+    $('#cuts').innerHTML = list.map(i => `<div class="cut"><div><h4>${i.name}${i.tl ? `<span class="tl">${i.tl}</span>` : ''}</h4><p>${i.d}</p></div><div class="pr">${rs(i.price)}<small>per kg</small></div><div class="step" id="s-${i.id}"><button type="button" data-d="-0.5" data-id="${i.id}" aria-label="Less ${i.full}">−</button><output id="q-${i.id}">Add</output><button type="button" data-d="0.5" data-id="${i.id}" aria-label="More ${i.full}">+</button></div></div>`).join('');
+    const p = $('#panel'); if (anim && !reduce) { p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap'); }
+    if (anim) render();
+  };
+  CATS.forEach(c => { const im = new Image(); im.src = 'img/' + c.img; });
+
   $('#board').innerHTML = AREAS.map(a => `<span>${a}</span>`).join('');
   $('#farea').innerHTML = AREAS.map(a => `<li>${a}</li>`).join('');
   $('#area').insertAdjacentHTML('beforeend', AREAS.map(a => `<option>${a}</option>`).join(''));
@@ -429,7 +503,7 @@ footer a:hover{color:#fff}
   const total = () => sel().reduce((s, i) => s + i.price * qty[i.id], 0);
   const msg = () => {
     const out = ['New order - Pakka Fresh', '', 'Name: ' + $('#name').value.trim(), 'Mobile: ' + $('#phone').value.trim(), 'Area: ' + $('#area').value, 'Address: ' + $('#addr').value.trim(), 'Delivery: ' + dayFull(day) + ', ' + (slot || 'slot not chosen'), '', 'Items:'];
-    sel().forEach(i => out.push(`• ${i.name}: ${kg(qty[i.id])} (${rs(i.price * qty[i.id])})`));
+    sel().forEach(i => out.push(`• ${i.full}: ${kg(qty[i.id])} (${rs(i.price * qty[i.id])})`));
     out.push('', 'Estimate: ' + rs(total()) + ' + delivery', 'Payment: ' + pay + ' on delivery');
     if ($('#notes').value.trim()) out.push('Notes: ' + $('#notes').value.trim());
     return out.join('\n');
@@ -439,10 +513,11 @@ footer a:hover{color:#fff}
   const vis = {hero:true, order:false};
   const render = () => {
     const s = sel(), n = s.length;
-    ITEMS.forEach(i => { $('#q-' + i.id).textContent = qty[i.id] ? kg(qty[i.id]) : 'Add'; $('#s-' + i.id).classList.toggle('has', qty[i.id] > 0); });
+    ITEMS.forEach(i => { const o = $('#q-' + i.id); if (o) { o.textContent = qty[i.id] ? kg(qty[i.id]) : 'Add'; $('#s-' + i.id).classList.toggle('has', qty[i.id] > 0); } });
+    CATS.forEach(c => { const n = ITEMS.filter(i => i.cat === c.id && qty[i.id] > 0).length, el = $('#tc-' + c.id); el.textContent = n; el.classList.toggle('on', n > 0); });
     const ul = $('#lines'); ul.textContent = '';
     if (!n) { const li = document.createElement('li'); li.className = 'empty'; li.innerHTML = 'Your basket is empty. <a href="#menu">Choose from today\'s counter</a>.'; ul.append(li); }
-    s.forEach(i => { const li = document.createElement('li'); const a = document.createElement('span'); a.textContent = i.name + ', ' + kg(qty[i.id]); const b = document.createElement('b'); b.textContent = rs(i.price * qty[i.id]); li.append(a, b); ul.append(li); });
+    s.forEach(i => { const li = document.createElement('li'); const a = document.createElement('span'); a.textContent = i.full + ', ' + kg(qty[i.id]); const b = document.createElement('b'); b.textContent = rs(i.price * qty[i.id]); li.append(a, b); ul.append(li); });
     $('#tot').textContent = rs(total());
     $('#when').textContent = dayFull(day) + ', ' + (slot || 'pick a slot');
     $('#send').href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(msg());
@@ -482,6 +557,7 @@ footer a:hover{color:#fff}
   document.addEventListener('click', e => {
     const t = e.target.closest('button, a'); if (!t) return;
     if (t.dataset.id) { qty[t.dataset.id] = Math.max(0, Math.min(10, qty[t.dataset.id] + Number(t.dataset.d))); $('#e-items').textContent = ''; render(); bump(t.dataset.id); }
+    else if (t.dataset.cat) { showCat(t.dataset.cat, true); }
     else if (t.dataset.day) { day = Number(t.dataset.day); press($('#days'), t); render(); }
     else if (t.dataset.slot) { slot = t.dataset.slot; press($('#slots'), t); $('#e-slot').textContent = ''; render(); }
     else if (t.dataset.v) { pay = t.dataset.v; press($('#pay'), t); render(); }
@@ -504,6 +580,7 @@ footer a:hover{color:#fff}
   const tio = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); tio.unobserve(en.target); } }), {threshold:.4});
   tio.observe($('#time'));
   const nav = $('#nav'); const onScroll = () => nav.classList.toggle('scrolled', scrollY > 8); addEventListener('scroll', onScroll, {passive:true}); onScroll();
+  showCat('chicken', false);
   render();
 }
 </script>
