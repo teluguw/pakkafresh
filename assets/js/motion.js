@@ -11,7 +11,7 @@
     tl.from(lines, { yPercent: 105, duration: 1.1, stagger: .09 })
       .from('.hero .te-line', { autoAlpha: 0, y: 10, duration: .7 }, 0.15)
       .from('.hero .lede, .hero .ctas, .hero .deliver', { autoAlpha: 0, y: 18, duration: .9, stagger: .08 }, .35)
-      .from('.hero .flat > *', { autoAlpha: 0, scale: .92, duration: 1, stagger: .05 }, .2)
+      .from('.hero .animals', { autoAlpha: 0, y: 24, scale: .97, duration: 1.2 }, .2)
       .from('.ticker', { yPercent: 100, duration: .8 }, .6);
   }
   if (ST) {

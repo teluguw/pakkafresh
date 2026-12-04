@@ -113,7 +113,8 @@ h1,h2,h3{font-family:var(--display);font-stretch:72%;font-weight:800;line-height
 .deliver .out:empty{display:none}
 .deliver .out.yes{color:var(--lime-2)}
 .deliver .out.no{color:#ffd9c2}
-.stage{position:relative;aspect-ratio:1/1;width:100%;max-width:640px;justify-self:end}
+.stage{position:relative;width:100%;max-width:680px;justify-self:end}
+.stage .animals{width:100%;height:auto}
 .stage canvas{position:absolute;inset:-12%;width:124%!important;height:124%!important;opacity:0;transition:opacity .8s var(--e-out)}
 .stage.gl canvas{opacity:1}
 .stage.gl .flat{opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
@@ -485,7 +486,7 @@ input.f:focus,select.f:focus,textarea.f:focus,.row input:focus{border-color:var(
 @media (max-width:900px){
   :root{--head:64px}
   .hero>.wrap{grid-template-columns:1fr;min-height:0;padding:calc(var(--head) + 20px) 0 92px;gap:0}
-  .stage{order:-1;max-width:340px;justify-self:center;margin:-4px auto 8px;width:80%}
+  .stage{order:-1;max-width:420px;justify-self:center;margin:-4px auto 8px;width:92%}
   .hero .lede{margin:18px 0 22px}
   .deliver{margin-top:24px}
   .shop,.cartp,.co{grid-template-columns:1fr}
@@ -506,7 +507,7 @@ input.f:focus,select.f:focus,textarea.f:focus,.row input:focus{border-color:var(
   .foot{padding-bottom:130px}
 }
 @media (min-width:641px) and (max-width:900px){
-  .stage{max-width:460px}
+  .stage{max-width:520px}
 }
 @media (max-width:640px){
   body{font-size:16.5px}
