@@ -1,495 +1,237 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en-IN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pakka Fresh | Fresh chicken, mutton, fish delivery in Hyderabad</title>
-<meta name="description" content="Today's rates for chicken, natu kodi, mutton, fish and prawns in Hyderabad. Never frozen, cut by your area's shop at the slot you book. No minimum order, pay on delivery.">
+<title>Pakka Fresh | Fresh chicken, mutton, fish and prawns delivered in Hyderabad</title>
+<meta name="description" content="Today's rates for chicken, natu kodi, mutton, fish and prawns in west Hyderabad. Never frozen, cut at the slot you book, pay on delivery by UPI or cash.">
 <link rel="canonical" href="https://pakkafresh.com/">
-<meta property="og:title" content="Pakka Fresh | Today's fresh meat and fish rates, Hyderabad">
-<meta property="og:description" content="Chicken, natu kodi, mutton, fish and prawns, cut at your slot and delivered. Never frozen.">
-<meta property="og:image" content="https://pakkafresh.com/img/hero.jpg">
-<meta property="og:url" content="https://pakkafresh.com/">
+<meta name="theme-color" content="#17402a">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#c8161d">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%23c8161d'/%3E%3Cpath d='M16 38h24l6-14H22a6 6 0 0 0-6 6z' fill='white'/%3E%3Cpath d='M36 12c8 0 12 6 11 13-7 0-12-5-11-13z' fill='%2346b157'/%3E%3C/svg%3E">
+<meta property="og:site_name" content="Pakka Fresh">
+<meta property="og:title" content="Pakka Fresh | Fresh chicken, mutton, fish and prawns delivered in Hyderabad">
+<meta property="og:description" content="Today's rates for chicken, natu kodi, mutton, fish and prawns in west Hyderabad. Never frozen, cut at the slot you book, pay on delivery by UPI or cash.">
+<meta property="og:url" content="https://pakkafresh.com/">
+<meta property="og:image" content="https://pakkafresh.com/assets/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%2317402a'/%3E%3Cpath d='M16 38h24l6-14H22a6 6 0 0 0-6 6z' fill='%23f6f2e7'/%3E%3Cpath d='M36 12c8 0 12 6 11 13-7 0-12-5-11-13z' fill='%23bfe34f'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Hanken+Grotesk:wght@400;500;600;700&family=Anek+Telugu:wdth,wght@75..100,500..800&family=Kalam:wght@700&display=swap" rel="stylesheet">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"Pakka Fresh","url":"https://pakkafresh.com/","image":"https://pakkafresh.com/img/hero.jpg","description":"Never-frozen chicken, natu kodi, mutton, fish and prawns delivered at your chosen slot in Hyderabad.","areaServed":["Madhapur","Gachibowli","Kondapur","Manikonda","Nanakramguda","Pragathi Nagar","Nizampet"],"address":{"@type":"PostalAddress","addressLocality":"Hyderabad","addressRegion":"Telangana","addressCountry":"IN"},"paymentAccepted":"UPI, Cash","openingHours":"Mo-Su 07:00-21:00"}</script>
-<style>
-/* VOICE a trusted neighbourhood meat shop online: plain, large, calm, easy for every age
-   IDEA the shop's rate board, printed: red signboard, black letters, yellow price stickers
-   PICTURE matched product photos beside each category's rates
-   COLOUR white paper, ink black, signboard red, sticker yellow, leaf green for "fresh"
-   TYPE Big Shoulders Display for names and prices, Hanken Grotesk 18px for reading, Anek Telugu for Telugu
-   LAYOUT rates and basket first; checkout right below; story, areas and help after */
-:root{color-scheme:light;--paper:#fbfaf7;--white:#fff;--ink:#16120f;--ink2:#3f3833;--mute:#5f5750;--line:#e5dfd6;--red:#c8161d;--red2:#a50f15;--yellow:#ffd43b;--green:#23803b;--out:cubic-bezier(.16,1,.3,1)}
-*{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:150px;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.6 "Hanken Grotesk","Anek Telugu",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
-img{max-width:100%;display:block}
-a{color:inherit}
-h1,h2,h3,h4{margin:0;text-wrap:balance}
-h1,h2{font-family:"Big Shoulders Display","Anek Telugu",sans-serif;font-weight:900;line-height:.95;letter-spacing:.005em}
-h1{font-size:clamp(46px,6vw,84px)}
-h2{font-size:clamp(40px,5vw,68px)}
-p{margin:0}
-.te{font-family:"Anek Telugu",sans-serif;font-stretch:88%;font-weight:700}
-.hand{font-family:"Kalam",cursive;font-weight:700;color:var(--red);line-height:1.2}
-.wrap{max-width:1280px;margin:0 auto;padding-inline:max(18px,4vw)}
-.sec{padding-block:clamp(60px,8vw,112px)}
-.lede{color:var(--ink2);font-size:19px;max-width:58ch;margin-top:14px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 26px;border-radius:6px;border:0;font:700 18px/1 "Hanken Grotesk",sans-serif;text-decoration:none;cursor:pointer;transition:transform .08s,background .2s,color .2s,box-shadow .2s}
-.btn:active{transform:scale(.97)}
-.btn-red{background:var(--red);color:#fff}
-.btn-red:hover{background:var(--red2)}
-.btn-line{background:var(--white);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
-.btn-line:hover{background:var(--ink);color:#fff}
-.btn-wa{background:#128c4a;color:#fff}
-.btn-wa:hover{background:#0e7a40}
-.btn[aria-busy=true]{cursor:progress}
-:focus-visible{outline:3px solid #1a5cff;outline-offset:3px}
-/* header */
-.ann{background:var(--ink);color:#f3efe8;font-size:15px;text-align:center;padding:8px 16px}
-.ann b{color:var(--yellow);font-weight:600}
-.nav{position:sticky;top:0;z-index:40;background:var(--white);border-bottom:1px solid var(--line)}
-.nav .wrap{display:flex;align-items:center;gap:26px;min-height:76px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:900 32px/1 "Big Shoulders Display",sans-serif;white-space:nowrap}
-.brand svg{width:44px;height:44px;flex:none}
-.brand .p{color:var(--red)}
-.brand .f{color:var(--green)}
-.links{display:flex;gap:26px;margin-left:auto}
-.links a{text-decoration:none;font-weight:600;color:var(--ink2);padding:6px 0;border-bottom:2px solid transparent;transition:border-color .2s,color .2s}
-.links a:hover{color:var(--ink);border-color:var(--red)}
-.basket{min-height:52px;padding:0 18px;background:var(--red);color:#fff;border-radius:6px;text-decoration:none;display:flex;align-items:center;gap:10px;font-weight:700;white-space:nowrap}
-.basket svg{width:24px;height:24px;flex:none}
-.basket .n{background:var(--yellow);color:var(--ink);border-radius:12px;min-width:26px;height:26px;padding:0 7px;display:inline-flex;align-items:center;justify-content:center;font-size:15px}
-.basket .t{font-variant-numeric:tabular-nums}
-.basket.pop{animation:pop .4s var(--out)}
-@keyframes pop{40%{transform:scale(1.07)}}
-/* rate board intro */
-.intro{padding-block:clamp(26px,3.5vw,44px) 18px}
-.intro .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:14px 40px}
-.intro h1 span{color:var(--red)}
-.intro .te{font-size:clamp(22px,2.4vw,30px);margin-top:8px}
-.sum{color:var(--ink2);font-size:18px;max-width:52ch;margin-top:10px}
-.promise{display:grid;gap:8px;font-weight:600;font-size:17px}
-.promise span{display:flex;align-items:center;gap:10px}
-.promise svg{width:24px;height:24px;flex:none}
-/* category pills */
-.cats{position:sticky;top:76px;z-index:30;background:rgba(251,250,247,.97);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.cats .wrap{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding-block:12px}
-.cats .wrap::-webkit-scrollbar{display:none}
-.pill{flex:none;display:flex;align-items:center;gap:12px;padding:6px 18px 6px 6px;min-height:60px;border-radius:40px;border:2px solid var(--line);background:var(--white);text-decoration:none;transition:border-color .2s,background .2s}
-.pill img{width:46px;height:46px;border-radius:50%;object-fit:cover}
-.pill b{display:block;font-size:17px;line-height:1.2}
-.pill small{display:block;font-size:14px;color:var(--mute);line-height:1.2}
-.pill:hover{border-color:var(--ink)}
-.pill.on{border-color:var(--red);background:#fff4f3}
-.pill .c{background:var(--red);color:#fff;border-radius:11px;min-width:22px;height:22px;font-size:13px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 6px}
-.pill .c.on{display:inline-flex}
-/* shop */
-.shop .wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:40px;align-items:start;padding-block:26px 40px}
-.block{padding-bottom:30px;margin-bottom:30px;border-bottom:3px solid var(--ink)}
-.bh{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:center;margin-bottom:8px}
-.bh .ph{position:relative;border-radius:6px;overflow:hidden;aspect-ratio:5/3;background:#e9e4dc}
-.bh .ph img{width:100%;height:100%;object-fit:cover}
-.bh h2{font-size:clamp(40px,4vw,56px)}
-.bh .te{font-size:24px;color:var(--red);margin-top:2px}
-.bh p:last-child{color:var(--ink2);margin-top:6px;font-size:17px}
-.cut{display:grid;grid-template-columns:minmax(0,1fr) auto 176px;gap:8px 22px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
-.cut:last-child{border-bottom:0}
-.cut h3{font:700 20px/1.3 "Hanken Grotesk","Anek Telugu",sans-serif}
-.cut h3 .tl{font-family:"Anek Telugu",sans-serif;font-stretch:90%;font-weight:600;color:var(--red);margin-left:8px;font-size:18px}
-.cut p{color:var(--mute);font-size:16px;margin-top:2px}
-.pr{font:900 34px/1 "Big Shoulders Display",sans-serif;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
-.pr small{display:block;font:600 14px "Hanken Grotesk",sans-serif;color:var(--mute);margin-top:4px}
-.add{width:176px;min-height:52px;border-radius:6px;border:2px solid var(--ink);background:var(--white);font:700 18px "Hanken Grotesk",sans-serif;cursor:pointer;color:var(--ink);transition:background .15s,color .15s}
-.add:hover{background:var(--ink);color:#fff}
-.step{display:flex;align-items:center;width:176px;height:52px;border:2px solid var(--red);border-radius:6px;background:#fff4f3;animation:sw .3s var(--out)}
-@keyframes sw{from{transform:scale(.94)}}
-.step button{width:52px;height:100%;border:0;background:transparent;font-size:28px;line-height:1;cursor:pointer;color:var(--red2)}
-.step button:hover{background:#ffe4e1}
-.step output{flex:1;text-align:center;font-weight:700;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.fine{color:var(--mute);font-size:15px;margin-top:6px}
-/* side basket */
-.side{position:sticky;top:166px;background:var(--white);border:2px solid var(--ink);border-radius:8px;padding:22px;display:grid;gap:14px}
-.side h3,.receipt h3{font:900 34px/1 "Big Shoulders Display",sans-serif}
-.side ul,.receipt ul{list-style:none;margin:0;padding:0;display:grid}
-.side li,.receipt li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:17px;animation:in .3s var(--out)}
-.side li b,.receipt li b{white-space:nowrap;font-variant-numeric:tabular-nums}
-li.empty{display:block;border:0;color:var(--mute);animation:none}
-@keyframes in{from{opacity:0;transform:translateY(6px)}}
-.total{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);padding-top:12px}
-.total span{font-weight:700}
-.total b{font:900 42px/1 "Big Shoulders Display",sans-serif;font-variant-numeric:tabular-nums}
-.side .btn,.receipt .btn{width:100%}
-.side .meta{color:var(--mute);font-size:15px}
-/* checkout */
-.order{background:var(--white);border-block:1px solid var(--line)}
-.order .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr);gap:clamp(28px,4vw,60px);align-items:start}
-form{display:grid;gap:34px}
-.grp{display:grid;gap:14px}
-.grp>h3{font:900 32px/1 "Big Shoulders Display",sans-serif;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-.grp>h3 small{font:600 16px "Hanken Grotesk",sans-serif;color:var(--mute)}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
-label{display:grid;gap:6px;font-weight:700;font-size:17px}
-input,select,textarea{font:18px "Hanken Grotesk",sans-serif;color:var(--ink);background:var(--white);border:2px solid #cfc7bb;border-radius:6px;min-height:56px;padding:12px 14px;width:100%;transition:border-color .2s,box-shadow .2s}
-input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 3px rgba(255,212,59,.7)}
-textarea{min-height:96px;resize:vertical}
-.chips{display:flex;flex-wrap:wrap;gap:10px}
-.chip{min-height:52px;padding:0 20px;border-radius:6px;border:2px solid #cfc7bb;background:var(--white);color:var(--ink);font:600 17px "Hanken Grotesk",sans-serif;cursor:pointer;white-space:nowrap;transition:border-color .15s,background .15s,color .15s,transform .08s}
-.chip:hover{border-color:var(--ink)}
-.chip:active{transform:scale(.97)}
-.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
-.err{color:var(--red2);font-weight:700;font-size:16px}
-.err:empty{display:none}
-.shake{animation:shake .4s}
-@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
-.receipt{position:sticky;top:96px;background:var(--paper);border:2px solid var(--ink);border-radius:8px;padding:24px;display:grid;gap:14px}
-.meta{color:var(--ink2);font-size:16px}
-.ok{color:var(--green);font-weight:700;font-size:16px;min-height:1.4em}
-/* local */
-.local .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(32px,5vw,80px);align-items:center}
-.shot{position:relative;margin:0;border-radius:8px;overflow:hidden;aspect-ratio:4/5;background:#ddd}
-.shot img{width:100%;height:100%;object-fit:cover;object-position:50% 30%}
-.tag{position:absolute;background:var(--yellow);color:var(--ink);padding:10px 16px 12px 28px;border-radius:3px;box-shadow:0 10px 24px rgba(0,0,0,.25);font-family:"Big Shoulders Display",sans-serif;font-weight:900;line-height:1;transform:rotate(-4deg);left:-6px;bottom:28px}
-.tag small{display:block;font:600 14px/1.3 "Hanken Grotesk",sans-serif;margin-bottom:4px}
-.tag b{font-size:30px}
-.tag::before{content:"";position:absolute;left:10px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--paper)}
-.note{position:absolute;right:16px;top:16px;background:rgba(251,250,247,.95);padding:6px 14px;border-radius:3px;font-size:20px;transform:rotate(3deg)}
-.facts{margin-top:28px;border-top:1px solid var(--line)}
-.facts div{display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
-.facts strong{font-weight:700}
-.facts span{color:var(--ink2)}
-/* areas */
-.areas{background:var(--red);color:#fff}
-.areas .lede{color:#ffe3df}
-.atiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:30px}
-.atile{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);border-radius:8px;padding:16px 18px;font:900 28px/1 "Big Shoulders Display",sans-serif}
-.atile svg{width:26px;height:26px;flex:none}
-.atile.soon{background:transparent;border-style:dashed;font:600 17px/1.3 "Hanken Grotesk",sans-serif;color:#ffe3df}
-.check{margin-top:28px;background:var(--white);color:var(--ink);border-radius:8px;padding:24px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 16px;align-items:end;max-width:760px}
-.check label{grid-column:1/-1}
-#ans{grid-column:1/-1;min-height:1.6em;font-weight:700}
-#ans.yes{color:var(--green)}
-#ans.no{color:var(--red2)}
-/* faq */
-.faq .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px}
-details{border-bottom:1px solid var(--line)}
-summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px;padding:22px 0;font-weight:700;font-size:20px}
-summary::-webkit-details-marker{display:none}
-summary::after{content:"";flex:none;width:14px;height:14px;margin-top:6px;border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:rotate(45deg);transition:transform .3s var(--out)}
-details[open] summary::after{transform:rotate(225deg)}
-details p{color:var(--ink2);padding-bottom:22px;max-width:62ch;animation:in .3s var(--out)}
-/* footer */
-footer{background:var(--ink);color:#d7d0c7;padding-block:64px 36px}
-footer .wrap{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr));gap:40px}
-footer .brand .p{color:#ff5a52}
-footer h3{color:#fff;font:900 26px "Big Shoulders Display",sans-serif;margin-bottom:12px}
-footer ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
-footer a{text-decoration:none}
-footer a:hover{color:#fff;text-decoration:underline}
-.legal{margin-top:48px;padding-top:22px;border-top:1px solid #2e2823;font-size:15px;color:#a39a90;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
-/* phone basket bar */
-.bar{position:fixed;left:0;right:0;bottom:0;z-index:35;display:none;align-items:center;justify-content:space-between;gap:12px;padding:12px max(16px,4vw) calc(12px + env(safe-area-inset-bottom));background:var(--ink);color:#fff;box-shadow:0 -10px 30px rgba(0,0,0,.2);transition:transform .4s var(--out)}
-.bar.hide{transform:translateY(110%)}
-.bar p{display:grid;line-height:1.25}
-.bar b{font-size:19px}
-.bar span{color:#cfc6bc;font-size:15px}
-.bar .btn{min-height:52px;padding:0 22px;flex:none}
-/* intro */
-#intro{position:fixed;inset:0;z-index:80;background:var(--red);display:grid;place-items:center;text-align:center;color:#fff;transition:clip-path .8s var(--out);clip-path:inset(0)}
-#intro.gone{clip-path:inset(0 0 100% 0);pointer-events:none}
-#intro svg{width:90px;height:90px;margin:0 auto;animation:pi .7s var(--out) both}
-#intro .w{font:900 clamp(60px,10vw,120px)/.9 "Big Shoulders Display",sans-serif;margin-top:16px;animation:up .6s .2s var(--out) both}
-#intro p{font-size:20px;opacity:.92;animation:up .6s .4s var(--out) both}
-#intro p.t{font-family:"Anek Telugu",sans-serif;font-stretch:88%;font-weight:700;color:var(--yellow);font-size:26px;animation-delay:.5s}
-@keyframes pi{from{transform:scale(.4) rotate(-30deg);opacity:0}}
-@keyframes up{from{transform:translateY(20px);opacity:0}}
-@media(max-width:1100px){.shop .wrap{grid-template-columns:minmax(0,1fr)}.side{display:none}.bar{display:flex}body{padding-bottom:84px}.atiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:860px){.links{display:none}.basket{margin-left:auto}.order .wrap,.local .wrap,.faq .wrap{grid-template-columns:minmax(0,1fr)}.receipt{position:static}.bh{grid-template-columns:150px minmax(0,1fr);gap:16px}footer .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}footer .wrap>div:first-child{grid-column:1/-1}.shot{aspect-ratio:4/3}.shot img{object-position:50% 18%}.atiles{grid-template-columns:repeat(2,minmax(0,1fr))}.check{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){html{scroll-padding-top:140px}.ann{font-size:14px}.nav .wrap{min-height:66px;gap:12px}.brand{font-size:26px}.brand svg{width:36px;height:36px}.basket{min-height:48px;padding:0 12px}.basket .lbl{display:none}.cats{top:66px}.pill{min-height:54px;padding-right:14px}.pill img{width:40px;height:40px}.lg{display:none}.intro{padding-top:20px}.intro h1{font-size:46px}.sum{font-size:17px}.promise{font-size:16px;gap:4px}.bh{grid-template-columns:84px minmax(0,1fr);gap:14px}.bh .ph{aspect-ratio:1}.bh h2{font-size:36px}.bh .te{font-size:20px}.bh p:last-child{font-size:15px;margin-top:2px}.cut{grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:16px 0}.cut>div:first-child{grid-column:1/-1}.pr{text-align:left;font-size:30px;display:flex;align-items:baseline;gap:6px}.pr small{display:inline;margin:0}.add,.step{width:150px}.two{grid-template-columns:minmax(0,1fr)}.facts div{grid-template-columns:minmax(0,1fr);gap:2px}footer .wrap{grid-template-columns:minmax(0,1fr)}.atiles{gap:10px}.atile{font-size:20px;padding:14px 10px;gap:6px}.atile svg{width:18px;height:18px}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..100,600..900&family=Hanken+Grotesk:wght@400;500;600;700;800&family=Anek+Telugu:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css?v=20261204">
+<link rel="preload" as="image" href="assets/img/h-chicken.webp">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LocalBusiness", "@id": "https://pakkafresh.com/#business", "name": "Pakka Fresh", "alternateName": "పక్కా ఫ్రెష్", "url": "https://pakkafresh.com/", "image": "https://pakkafresh.com/assets/img/og.jpg", "description": "Never-frozen chicken, natu kodi, mutton, fish and prawns, cut at your delivery slot and delivered in west Hyderabad.", "priceRange": "₹₹", "currenciesAccepted": "INR", "paymentAccepted": "UPI, Cash", "address": {"@type": "PostalAddress", "addressLocality": "Hyderabad", "addressRegion": "Telangana", "addressCountry": "IN"}, "areaServed": [{"@type": "Place", "name": "Madhapur, Hyderabad"}, {"@type": "Place", "name": "Gachibowli, Hyderabad"}, {"@type": "Place", "name": "Kondapur, Hyderabad"}, {"@type": "Place", "name": "Manikonda, Hyderabad"}, {"@type": "Place", "name": "Nanakramguda, Hyderabad"}, {"@type": "Place", "name": "Pragathi Nagar, Hyderabad"}, {"@type": "Place", "name": "Nizampet, Hyderabad"}], "openingHoursSpecification": {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "opens": "07:00", "closes": "21:00"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Pakka Fresh", "url": "https://pakkafresh.com/", "potentialAction": {"@type": "SearchAction", "target": "https://pakkafresh.com/shop.html?q={q}", "query-input": "required name=q"}}</script>
 </head>
-<body>
+<body class="home">
+<a class="skip" href="#main">Skip to content</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<symbol id="logo" viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="#c8161d"/><circle cx="32" cy="32" r="26.5" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/><path d="M16 38h24l6-14H22a6 6 0 0 0-6 6z" fill="#fff"/><rect x="40" y="33" width="10" height="5" rx="2.5" fill="#fff" transform="rotate(-24 45 35)"/><circle cx="24" cy="30" r="2" fill="#c8161d"/><path d="M22 44c6 4 14 4 20-2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M36 12c8 0 12 6 11 13-7 0-12-5-11-13z" fill="#2f8f46"/></symbol>
-<symbol id="ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#23803b"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-<symbol id="pin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z" fill="#ffd43b"/><circle cx="12" cy="9" r="2.6" fill="#c8161d"/></symbol>
-<symbol id="bag" viewBox="0 0 24 24"><path d="M5 8h14l-1.2 12H6.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="logo" viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="#17402a"/><circle cx="32" cy="32" r="26.5" fill="none" stroke="#f6f2e7" stroke-opacity=".3" stroke-width="1.5"/><path d="M16 38h24l6-14H22a6 6 0 0 0-6 6z" fill="#f6f2e7"/><rect x="40" y="33" width="10" height="5" rx="2.5" fill="#f6f2e7" transform="rotate(-24 45 35)"/><circle cx="24" cy="30" r="2" fill="#17402a"/><path d="M22 44c6 4 14 4 20-2" fill="none" stroke="#f6f2e7" stroke-width="2.4" stroke-linecap="round"/><path d="M36 12c8 0 12 6 11 13-7 0-12-5-11-13z" fill="#bfe34f"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-wa" viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c.5 2.5 2.5 4.5 5 5l1.2-1.2 2 1-.5 1.7c-4 .5-8.7-4.2-8.2-8.2l1.7-.5 1 2z"/></symbol>
+<symbol id="pinf" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2z"/></symbol>
 </defs></svg>
-
-<div id="intro" aria-hidden="true"><div>
-  <svg viewBox="0 0 64 64"><use href="#logo"/></svg>
-  <div class="w">Pakka Fresh</div>
-  <p>Fresh at your doorstep</p>
-  <p class="t">నేటి కట్, పక్కా ఫ్రెష్</p>
-</div></div>
-
-<div class="ann">Now delivering in <b>7 areas of Hyderabad</b><span class="lg">. Every day, 7 am to 9 pm</span>.</div>
-<header class="nav"><div class="wrap">
-  <a class="brand" href="#top" aria-label="Pakka Fresh home"><svg viewBox="0 0 64 64"><use href="#logo"/></svg><span><span class="p">Pakka</span> <span class="f">Fresh</span></span></a>
-  <nav class="links" aria-label="Sections"><a href="#top">Today's rates</a><a href="#areas">Areas</a><a href="#faq">Help</a></nav>
-  <a class="basket" id="basket" href="#order" aria-label="Your basket"><svg><use href="#bag"/></svg><span class="lbl">Basket</span><span class="n" id="bN">0</span><span class="t" id="bT">₹0</span></a>
-</div></header>
-
-<main id="top">
-<section class="intro"><div class="wrap">
-  <div>
-    <h1>Today's fresh rates<span>.</span></h1>
-    <p class="te">నేటి ధరలు, పక్కా ఫ్రెష్</p>
-    <p class="sum" id="today">Cut by your area's shop at the slot you book. Never frozen.</p>
-  </div>
-  <div class="promise">
-    <span><svg><use href="#ok"/></svg>Never frozen, cut at your slot</span>
-    <span><svg><use href="#ok"/></svg>No minimum order</span>
-    <span><svg><use href="#ok"/></svg>Pay at your door, UPI or cash</span>
-  </div>
-</div></section>
-
-<nav class="cats" aria-label="Categories"><div class="wrap" id="pills"></div></nav>
-
-<section class="shop"><div class="wrap">
-  <div id="list"></div>
-  <aside class="side" aria-live="polite">
-    <h3>Your basket</h3>
-    <ul id="sLines"></ul>
-    <div class="total"><span>Estimate</span><b id="sTot">₹0</b></div>
-    <a class="btn btn-red" href="#order">Choose delivery slot</a>
-    <p class="meta">Launch rates. Final weight and delivery fee are confirmed on WhatsApp before we cut.</p>
-  </aside>
-</div></section>
-
-<section class="sec order" id="order"><div class="wrap">
-  <form id="f" novalidate>
-    <div><h2>Book your delivery</h2><p class="lede">Three quick steps. Your order goes to us on WhatsApp, and we confirm before anything is cut.</p></div>
-    <div class="grp"><h3>1. When <small>today or the next two days</small></h3>
-      <div class="chips" id="days" role="group" aria-label="Delivery day"></div>
-      <div class="chips" id="slots" role="group" aria-label="Delivery slot"></div>
-      <p class="err" id="e-slot"></p>
-    </div>
-    <div class="grp"><h3>2. Where</h3>
-      <div class="two"><label for="name">Your name<input id="name" autocomplete="name"></label><label for="phone">Mobile number<input id="phone" inputmode="numeric" autocomplete="tel" maxlength="14"></label></div>
-      <label for="area">Area<select id="area"><option value="">Choose your area</option></select></label>
-      <label for="addr">Full address<textarea id="addr" placeholder="Flat, tower or street, and a landmark"></textarea></label>
-      <p class="err" id="e-where"></p>
-    </div>
-    <div class="grp"><h3>3. Payment <small>at your door</small></h3>
-      <div class="chips" id="pay" role="group" aria-label="Payment on delivery"><button type="button" class="chip" data-v="UPI" aria-pressed="true">UPI</button><button type="button" class="chip" data-v="Cash" aria-pressed="false">Cash</button></div>
-      <label for="notes">Notes for the shop (optional)<input id="notes" placeholder="Small pieces, skin on, biryani cut"></label>
-    </div>
-  </form>
-  <aside class="receipt" aria-live="polite">
-    <h3>Your order</h3>
-    <ul id="lines"></ul>
-    <p class="err" id="e-items"></p>
-    <div class="total"><span>Estimate</span><b id="tot">₹0</b></div>
-    <p class="meta" id="when"></p>
-    <a class="btn btn-wa" id="send" href="#order" target="_blank" rel="noopener">Send order on WhatsApp</a>
-    <button class="btn btn-line" type="button" id="copy">Copy order text</button>
-    <p class="ok" id="ok"></p>
-  </aside>
-</div></section>
-
-<section class="sec local"><div class="wrap">
-  <figure class="shot"><img src="img/natu.jpg" alt="A country rooster with dark green tail feathers" loading="lazy" width="900" height="900"><figcaption class="tag"><small>Real natu kodi</small><b>Country chicken</b></figcaption><p class="note hand">not a factory bird</p></figure>
-  <div>
-    <h2>From your area's shop, not a warehouse</h2>
-    <p class="lede">We partner with the meat and fish shops your neighbours already trust. Your order is cut there, at your time, and comes straight to you.</p>
-    <div class="facts">
-      <div><strong>Never frozen</strong><span>No cold storage. It goes from the shop to your kitchen within the hour.</span></div>
-      <div><strong>Real natu kodi</strong><span>Country chicken, the way Andhra and Telangana homes cook it.</span></div>
-      <div><strong>Cut your way</strong><span>Small pieces, biryani cut, skin on or off. Write it in your order.</span></div>
-      <div><strong>Fair price</strong><span>Shop rates plus a small delivery fee, told to you before we cut.</span></div>
+<header class="head over">
+  <div class="wrap">
+    <button class="ibtn menubtn" type="button" data-open-menu aria-label="Menu"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
+    <a class="brand" href="index.html" aria-label="Pakka Fresh home"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><span><b>PAKKA FRESH</b><small>పక్కా ఫ్రెష్</small></span></a>
+    <nav class="nav" aria-label="Main"><a href="shop.html">Shop</a><a href="index.html#rates">Today's rates</a><a href="index.html#delivery">Delivery</a><a href="help.html">Help</a></nav>
+    <div class="tools">
+      <button class="locbtn" type="button" data-open-loc aria-label="Choose delivery area"><svg aria-hidden="true"><use href="#i-pin"/></svg><span><small>Deliver to</small><span data-loc>Choose area</span></span></button>
+      <button class="ibtn" type="button" data-open-search aria-label="Search"><svg aria-hidden="true"><use href="#i-search"/></svg></button>
+      <a class="ibtn" href="shop.html?saved=1" aria-label="Saved items"><svg aria-hidden="true"><use href="#i-heart"/></svg><span class="badge" data-wish-count hidden>0</span></a>
+      <a class="cartbtn" href="cart.html" data-open-cart aria-label="Basket"><svg aria-hidden="true"><use href="#i-bag"/></svg><span class="ct" data-cart-total>₹0</span><span class="badge" data-cart-count hidden>0</span></a>
     </div>
   </div>
-</div></section>
-
-<section class="sec areas" id="areas"><div class="wrap">
-  <h2>Where we deliver</h2>
-  <p class="lede">Starting in these areas of Hyderabad. More areas soon.</p>
-  <div class="atiles" id="tiles"></div>
-  <div class="check">
-    <label for="chk">Not sure? Type your area</label>
-    <input id="chk" placeholder="e.g. Kondapur" autocomplete="address-level3"><button class="btn btn-red" type="button" id="chkb">Check</button>
-    <p id="ans" aria-live="polite"></p>
+</header>
+<main id="main">
+<section class="hero" id="top">
+  <div class="wrap">
+    <div class="copy">
+      <p class="te-line">నేటి కట్, పక్కా ఫ్రెష్</p>
+      <h1 class="h-xl" aria-label="Freshness you can trust."><span class="ln"><span>FRESHNESS</span></span><span class="ln"><span>YOU CAN</span></span><span class="ln"><span>TRUST.</span></span></h1>
+      <p class="lede">Quality cuts. Fresh seafood. Delivered to your doorstep. Never frozen, cut by your area's shop at the slot you book.</p>
+      <div class="ctas">
+        <a class="btn btn-lime magnet" href="#rates">Shop now</a>
+        <a class="btn btn-line" href="shop.html">Explore collection</a>
+      </div>
+      <div class="deliver">
+        <p>Delivering to <b data-loc>Choose area</b></p>
+        <form id="heroPin" novalidate>
+          <label class="sr" for="hp">Your PIN code</label>
+          <input id="hp" inputmode="numeric" maxlength="6" placeholder="Check your PIN code" autocomplete="postal-code">
+          <button class="btn btn-lime" type="submit">Check</button>
+        </form>
+        <p class="out" id="hpOut" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="stage" id="stage" aria-hidden="true">
+      <div class="flat">
+        <div class="f-ring"></div>
+        <div class="f-card c1"><img src="assets/img/cat-mutton-640.webp" alt="" width="640" height="480"></div>
+        <div class="f-card c2"><img src="assets/img/cat-fish-640.webp" alt="" width="640" height="480"></div>
+        <div class="f-card c3"><img src="assets/img/cat-natu-640.webp" alt="" width="640" height="480"></div>
+        <img class="f-chicken" src="assets/img/h-chicken.webp" alt="" width="502" height="699" fetchpriority="high">
+        <img class="f-p1" src="assets/img/h-prawn1.webp" alt="" width="425" height="253">
+        <img class="f-p2" src="assets/img/h-prawn3.webp" alt="" width="320" height="248">
+        <img class="f-p3" src="assets/img/h-prawn2.webp" alt="" width="430" height="408">
+      </div>
+    </div>
   </div>
-</div></section>
+  <div class="ticker"><div class="wrap" id="ticker"><b>Today's rates</b></div></div>
+</section>
 
-<section class="sec faq" id="faq"><div class="wrap">
-  <div><h2>Help</h2><p class="lede">Anything else, ask us on WhatsApp.</p></div>
-  <div>
-    <details open><summary>Is it really never frozen?</summary><p>Yes. Your order is cut by a local shop at your slot time and brought straight to you. Nothing goes into a freezer on the way.</p></details>
-    <details><summary>How much is delivery?</summary><p>A small fee that depends on your area. We tell you the exact amount on WhatsApp before we cut, so you can decide.</p></details>
-    <details><summary>Is there a minimum order?</summary><p>No. Half a kilo or five kilos, same care.</p></details>
-    <details><summary>How do I pay?</summary><p>At your door, by UPI or cash, after you see your order.</p></details>
-    <details><summary>Which slots can I book?</summary><p>2-hour slots from 7 am to 9 pm, every day, for today and the next two days. Weekend morning slots fill first, so book early.</p></details>
-    <details><summary>Can I ask for a special cut?</summary><p>Yes. Write it in the notes: small pieces, biryani cut, skin on or off, fish cut into steaks or fillets.</p></details>
+<section class="sec tight" id="shop">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><p class="kicker">Shop by category</p><h2 class="h-l">What are you cooking today?</h2></div>
+      <a class="link" href="shop.html">See every cut</a>
+    </div>
+    <div class="cats" id="cats"></div>
   </div>
-</div></section>
+</section>
+
+
+<section class="sec tight" id="rates">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><p class="kicker">Today's rates <span class="te">నేటి ధరలు</span></p><h2 class="h-l">Every cut, one list.</h2><p>Pick a weight and add. Your basket stays at the top of the screen.</p></div>
+      <p class="muted" id="today" style="margin:0;font-weight:600"></p>
+    </div>
+    <div class="board">
+      <div class="tabs" role="tablist" aria-label="Categories" id="tabs"></div>
+      <ul class="rows" id="rows"></ul>
+      <div class="board-foot"><span id="ratesNote"></span><a class="btn btn-lime" href="checkout.html">Go to checkout</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec tight">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><p class="kicker">Counter picks</p><h2 class="h-l">A good place to start.</h2></div>
+      <a class="link" href="shop.html">Shop all</a>
+    </div>
+    <div class="grid" id="picks"></div>
+  </div>
+</section>
+
+<section class="sec promise">
+  <div class="wrap">
+    <div class="sec-head"><div><p class="kicker">Our freshness promise <span class="te">పక్కా ప్రామిస్</span></p><h2 class="h-l">Cut for you. Not for a freezer.</h2></div></div>
+    <div class="grid3">
+      <article><h3>Never frozen</h3><p>Nothing sits in a cold store waiting for a buyer. Your order is cut when your delivery slot starts.</p></article>
+      <article><h3>Your area's shop</h3><p>We partner with the meat and fish shops your neighbours already trust. Your order is cut there and comes straight to you.</p></article>
+      <article><h3>Pay at the door</h3><p>Check it when it arrives, then pay by UPI or cash. No card needed, no minimum order.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-head"><div><p class="kicker">Why Pakka Fresh</p><h2 class="h-l">Simple to order. Easy to trust.</h2></div></div>
+    <div class="facts" id="facts"></div>
+  </div>
+</section>
+
+<section class="sec tight">
+  <div class="wrap story">
+    <figure><img src="assets/img/story-rooster-1200.webp" srcset="assets/img/story-rooster-640.webp 640w, assets/img/story-rooster-1200.webp 1200w" sizes="(max-width:900px) 100vw, 55vw" alt="A country rooster standing in sunlight" width="1200" height="675" loading="lazy"><figcaption>Natu kodi</figcaption></figure>
+    <div>
+      <p class="kicker">Country chicken <span class="te">నాటు కోడి</span></p>
+      <h2 class="h-l">Real natu kodi, not a factory bird.</h2>
+      <p class="lede" style="margin-top:18px;color:var(--ink-2)">Country chicken with firmer meat and a deeper taste, the way Andhra and Telangana homes cook it. The bird for pulusu, fry and Sunday biryani.</p>
+      <ul>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg>Curry cut, or kept whole if you ask</li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg>Cut by the shop your neighbours already trust</li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg>Shop rate plus a small delivery fee, told to you before we cut</li>
+      </ul>
+      <a class="btn" href="shop.html?cat=natu">Shop natu kodi</a>
+    </div>
+  </div>
+</section>
+
+<section class="sec tight" id="delivery">
+  <div class="wrap">
+    <div class="sec-head"><div><p class="kicker">Delivery</p><h2 class="h-l">Book a slot. We cut, then come.</h2><p>Pick today or the next two days, and a time window that suits you.</p></div></div>
+    <div class="deliv">
+      <div class="panel"><h3>Delivery windows</h3><p class="muted">Every day, 7 am to 9 pm. Book today, tomorrow or the day after.</p><ul class="slots" id="slots"></ul><a class="btn" href="checkout.html" style="margin-top:22px">Book a delivery</a></div>
+      <div class="panel" id="areas"><h3>Areas we deliver to</h3><p class="muted">More areas of Hyderabad are coming.</p><ul class="atiles" id="atiles"></ul>
+        <label class="lbl" for="pin2" style="margin-top:22px">Check your PIN code</label>
+        <div class="row"><input id="pin2" inputmode="numeric" maxlength="6" placeholder="6-digit PIN" autocomplete="postal-code"><button class="btn btn-dark" type="button" id="pin2b">Check</button></div>
+        <p class="pinout" id="pin2o" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec tight" id="faq">
+  <div class="wrap">
+    <div class="sec-head"><div><p class="kicker">Help</p><h2 class="h-l">Questions people ask.</h2></div><a class="link" href="help.html">All help</a></div>
+    <div class="faq">
+      <details><summary>How do I order?</summary><p>Add cuts to your basket, choose a delivery day and time, add your address, and send the order. We confirm it on WhatsApp before we cut.</p></details>
+      <details><summary>How do I pay?</summary><p>Pay when the order reaches you, by UPI or cash. There is no online payment on the site yet.</p></details>
+      <details><summary>Is the price final?</summary><p>Rates follow the market. The final weight and amount are confirmed on WhatsApp before cutting, so there are no surprises at the door.</p></details>
+      <details><summary>Can I ask for a special cut?</summary><p>Yes. Write it in the notes at checkout: small pieces, biryani cut, skin on or off, fish cut into steaks or fillets.</p></details>
+    </div>
+  </div>
+</section>
+
 </main>
-
-<footer><div class="wrap">
-  <div>
-    <a class="brand" href="#top"><svg viewBox="0 0 64 64"><use href="#logo"/></svg><span><span class="p">Pakka</span> <span class="f">Fresh</span></span></a>
-    <p style="margin-top:14px;max-width:40ch">Never-frozen chicken, natu kodi, mutton, fish and prawns, cut at your slot by your area's shop.</p>
-    <p class="te" style="margin-top:8px;color:var(--yellow);font-size:22px">నేటి కట్, పక్కా ఫ్రెష్</p>
+<footer class="foot">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a class="brand" href="index.html"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><span><b>PAKKA FRESH</b><small>పక్కా ఫ్రెష్</small></span></a>
+        <p style="max-width:38ch;margin:0">Never-frozen chicken, natu kodi, mutton, fish and prawns, cut by your area's shop at the slot you book. West Hyderabad.</p>
+        <p class="te" style="color:var(--lime);font-size:1.2rem;margin:12px 0 0">నేటి కట్, పక్కా ఫ్రెష్</p>
+      </div>
+      <div><h4>Shop</h4><ul>
+        <li><a href="shop.html?cat=chicken">Fresh Chicken</a></li><li><a href="shop.html?cat=natu">Country Chicken</a></li><li><a href="shop.html?cat=mutton">Mutton</a></li><li><a href="shop.html?cat=fish">Fish</a></li><li><a href="shop.html?cat=prawns">Prawns</a></li><li><a href="index.html#rates">Today's rates</a></li>
+      </ul></div>
+      <div><h4>Help</h4><ul>
+        <li><a href="help.html#about">About us</a></li><li><a href="help.html#contact">Contact</a></li><li><a href="help.html#faq">FAQs</a></li><li><a href="index.html#delivery">Delivery areas</a></li>
+      </ul></div>
+      <div><h4>Policies</h4><ul>
+        <li><a href="policies.html#delivery">Delivery policy</a></li><li><a href="policies.html#refunds">Refunds and cancellation</a></li><li><a href="policies.html#terms">Terms of use</a></li><li><a href="policies.html#privacy">Privacy policy</a></li>
+      </ul></div>
+    </div>
+    <div class="fine"><span>© 2026 Pakka Fresh, Hyderabad. Every day, 7 am to 9 pm.</span><span data-social></span><span>Photos: Unsplash</span></div>
   </div>
-  <div><h3>Areas</h3><ul id="farea"></ul></div>
-  <div><h3>Order</h3><ul><li><a href="#top">Today's rates</a></li><li><a href="#order">Book delivery</a></li><li><a href="#faq">Help</a></li><li>Every day, 7 am to 9 pm</li></ul></div>
-</div>
-<div class="wrap"><div class="legal"><span>© 2026 Pakka Fresh, Hyderabad</span><span>Photos from Unsplash</span></div></div>
 </footer>
-
-<div class="bar hide" id="bar" aria-live="polite"><p><b id="barT">₹0</b><span id="barS">0 items</span></p><a class="btn btn-red" href="#order">Book delivery</a></div>
-
-<script>
-{
-  const WA = ''; // business WhatsApp number with country code, digits only
-  const CATS = [
-    {id:'chicken',name:'Chicken',te:'కోడి మాంసం',img:'c-chicken.jpg',note:'Farm broiler chicken, cleaned and cut the moment your slot starts.'},
-    {id:'natu',name:'Natu kodi',te:'నాటు కోడి',img:'c-natu.jpg',note:'Country chicken with firmer meat and deeper taste. The one for pulusu, fry and Sunday biryani.'},
-    {id:'mutton',name:'Mutton',te:'మటన్',img:'c-mutton.jpg',note:'Tender goat meat from the shop near you. Cut fresh, never stored.'},
-    {id:'fish',name:'Fish',te:'చేపలు',img:'c-fish.jpg',note:'River and sea fish, scaled, cleaned and cut the way you cook it.'},
-    {id:'prawns',name:'Prawns',te:'రొయ్యలు',img:'c-prawns.jpg',note:'Cleaned and deveined for you, so they go straight into the pan.'}
-  ];
-  const ITEMS = [
-    {id:'ch-curry-skin',cat:'chicken',name:'Curry cut, with skin',full:'Chicken curry cut with skin',d:'Bone-in pieces, the everyday cut',price:240,tick:'Chicken curry cut'},
-    {id:'ch-curry',cat:'chicken',name:'Curry cut, skinless',full:'Chicken curry cut skinless',d:'Bone-in pieces, skin removed',price:280},
-    {id:'ch-boneless',cat:'chicken',name:'Boneless',full:'Chicken boneless',d:'Breast and thigh cubes, for fry and tikka',price:380,tick:'Chicken boneless'},
-    {id:'ch-drum',cat:'chicken',name:'Drumsticks',full:'Chicken drumsticks',d:'Skinless legs, for tandoori and fry',price:340},
-    {id:'ch-wings',cat:'chicken',name:'Wings',full:'Chicken wings',d:'Whole wings, for lollipop and starters',price:260},
-    {id:'ch-keema',cat:'chicken',name:'Keema',full:'Chicken keema',d:'Freshly minced, no fillers',price:380},
-    {id:'ch-whole',cat:'chicken',name:'Whole chicken',full:'Whole chicken',d:'Cleaned, cut into pieces on request',price:230},
-    {id:'ch-liver',cat:'chicken',name:'Liver and gizzard',full:'Chicken liver and gizzard',d:'Cleaned, for fry and curry',price:200},
-    {id:'nk-curry',cat:'natu',name:'Curry cut',full:'Natu kodi curry cut',d:'Bone-in pieces, skin on, singed and cleaned',price:650,tick:'Natu kodi'},
-    {id:'nk-whole',cat:'natu',name:'Whole bird, cleaned',full:'Natu kodi whole',d:'Singed, cleaned and kept whole',price:620},
-    {id:'mt-curry',cat:'mutton',name:'Curry cut, with bone',full:'Mutton curry cut',d:'Mixed pieces from leg and shoulder',price:950,tick:'Mutton curry cut'},
-    {id:'mt-boneless',cat:'mutton',name:'Boneless',full:'Mutton boneless',d:'Lean cubes, for fry and pepper fry',price:1150},
-    {id:'mt-biryani',cat:'mutton',name:'Biryani cut',full:'Mutton biryani cut',d:'Larger bone-in pieces for dum biryani',price:980},
-    {id:'mt-keema',cat:'mutton',name:'Keema',full:'Mutton keema',d:'Freshly minced in front of the shop owner',price:1000},
-    {id:'mt-chops',cat:'mutton',name:'Chops and ribs',full:'Mutton chops and ribs',d:'For fry, roast and grill',price:980},
-    {id:'mt-liver',cat:'mutton',name:'Liver',full:'Mutton liver',d:'Cleaned and sliced',price:800},
-    {id:'fs-rohu',cat:'fish',name:'Rohu',tl:'శీలావతి',full:'Rohu',d:'Curry pieces or fry slices',price:240,tick:'Rohu'},
-    {id:'fs-katla',cat:'fish',name:'Katla',tl:'బొచ్చె',full:'Katla',d:'Curry pieces, head on request',price:260},
-    {id:'fs-murrel',cat:'fish',name:'Murrel',tl:'కొర్రమీను',full:'Murrel (Korameenu)',d:'Cleaned, cut for pulusu',price:650,tick:'Korameenu'},
-    {id:'fs-pomfret',cat:'fish',name:'Pomfret',tl:'చందువా',full:'Pomfret',d:'Whole, scaled and cleaned for fry',price:900},
-    {id:'fs-seer',cat:'fish',name:'Seer fish',tl:'వంజరం',full:'Seer fish (Vanjaram)',d:'Steaks, for tawa fry',price:1100,tick:'Vanjaram'},
-    {id:'pr-medium',cat:'prawns',name:'Medium prawns',full:'Medium prawns',d:'Cleaned and deveined, for curry and fry',price:520,tick:'Prawns'},
-    {id:'pr-tiger',cat:'prawns',name:'Tiger prawns, large',full:'Tiger prawns',d:'Shell on or off, for grill and roast',price:850},
-    {id:'pr-small',cat:'prawns',name:'Small prawns',full:'Small prawns',d:'Cleaned, for pickle and podi fry',price:420}
-  ];
-  const AREAS = ['Madhapur','Gachibowli','Kondapur','Manikonda','Nanakramguda','Pragathi Nagar','Nizampet'];
-  const SLOTS = ['7 to 9 am','9 to 11 am','11 am to 1 pm','5 to 7 pm','7 to 9 pm'];
-  const $ = s => document.querySelector(s);
-  const rs = n => '₹' + Math.round(n).toLocaleString('en-IN');
-  const kg = q => (q % 1 ? q.toFixed(1) : q) + ' kg';
-  const qty = {}; ITEMS.forEach(i => qty[i.id] = 0);
-  let day = 0, slot = '', pay = 'UPI';
-  const now = new Date();
-  const dOf = k => new Date(now.getFullYear(), now.getMonth(), now.getDate() + k);
-  const dayFull = k => dOf(k).toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long'});
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  const intro = $('#intro');
-  let seen = false; try { seen = sessionStorage.getItem('pf-intro') === '1'; } catch (e) {}
-  const hideIntro = () => { intro.classList.add('gone'); try { sessionStorage.setItem('pf-intro', '1'); } catch (e) {} };
-  if (seen || reduce) { intro.style.transition = 'none'; intro.classList.add('gone'); }
-  else { setTimeout(hideIntro, 1500); intro.addEventListener('click', hideIntro); }
-
-  $('#today').textContent = 'Rates for ' + now.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long'}) + '. Cut by your area\'s shop at the slot you book.';
-  $('#pills').innerHTML = CATS.map(c => { const lo = ITEMS.filter(i => i.cat === c.id).reduce((m, i) => Math.min(m, i.price), 1e9); return `<a class="pill" href="#c-${c.id}" data-pill="${c.id}"><img src="img/t-${c.id}.jpg" alt="" width="46" height="46"><span><b>${c.name}</b><small>from ${rs(lo)}/kg</small></span><span class="c" id="pc-${c.id}">0</span></a>`; }).join('');
-  $('#list').innerHTML = CATS.map(c => `<section class="block" id="c-${c.id}" aria-label="${c.name}"><div class="bh"><div class="ph"><img src="img/b-${c.id}.jpg" alt="${c.name}" loading="lazy" width="1000" height="600"></div><div><h2>${c.name}</h2><p class="te">${c.te}</p><p>${c.note}</p></div></div>${ITEMS.filter(i => i.cat === c.id).map(i => `<div class="cut"><div><h3>${i.name}${i.tl ? `<span class="tl">${i.tl}</span>` : ''}</h3><p>${i.d}</p></div><div class="pr">${rs(i.price)}<small>per kg</small></div><div class="ctl" id="ctl-${i.id}"></div></div>`).join('')}</section>`).join('') + '<p class="fine">Launch rates. Rates change every morning with the market and are confirmed on WhatsApp before we cut.</p>';
-  $('#tiles').innerHTML = AREAS.map(a => `<div class="atile"><svg><use href="#pin"/></svg>${a}</div>`).join('') + '<div class="atile soon">More areas of Hyderabad coming soon</div>';
-  $('#farea').innerHTML = AREAS.map(a => `<li>${a}</li>`).join('');
-  $('#area').insertAdjacentHTML('beforeend', AREAS.map(a => `<option>${a}</option>`).join(''));
-  $('#days').innerHTML = [0,1,2].map(k => `<button type="button" class="chip" data-day="${k}" aria-pressed="${k === 0}">${k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : dOf(k).toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'})}</button>`).join('');
-  $('#slots').innerHTML = SLOTS.map(s => `<button type="button" class="chip" data-slot="${s}" aria-pressed="false">${s}</button>`).join('');
-
-  const ctl = i => qty[i.id] ? `<div class="step"><button type="button" data-d="-0.5" data-id="${i.id}" aria-label="Less ${i.full}">−</button><output>${kg(qty[i.id])}</output><button type="button" data-d="0.5" data-id="${i.id}" aria-label="More ${i.full}">+</button></div>` : `<button type="button" class="add" data-d="1" data-id="${i.id}" aria-label="Add 1 kg ${i.full}">Add 1 kg</button>`;
-  const press = (box, el) => box.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === el ? 'true' : 'false'));
-  const sel = () => ITEMS.filter(i => qty[i.id] > 0);
-  const total = () => sel().reduce((s, i) => s + i.price * qty[i.id], 0);
-  const msg = () => {
-    const out = ['New order - Pakka Fresh', '', 'Name: ' + $('#name').value.trim(), 'Mobile: ' + $('#phone').value.trim(), 'Area: ' + $('#area').value, 'Address: ' + $('#addr').value.trim(), 'Delivery: ' + dayFull(day) + ', ' + (slot || 'slot not chosen'), '', 'Items:'];
-    sel().forEach(i => out.push(`• ${i.full}: ${kg(qty[i.id])} (${rs(i.price * qty[i.id])})`));
-    out.push('', 'Estimate: ' + rs(total()) + ' + delivery', 'Payment: ' + pay + ' on delivery');
-    if ($('#notes').value.trim()) out.push('Notes: ' + $('#notes').value.trim());
-    return out.join('\n');
-  };
-  const fill = ul => {
-    ul.textContent = ''; const s = sel();
-    if (!s.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Your basket is empty. Tap "Add 1 kg" next to any item.'; ul.append(li); return; }
-    s.forEach(i => { const li = document.createElement('li'); const a = document.createElement('span'); a.textContent = i.full + ', ' + kg(qty[i.id]); const b = document.createElement('b'); b.textContent = rs(i.price * qty[i.id]); li.append(a, b); ul.append(li); });
-  };
-  const vis = {order:false};
-  const render = changed => {
-    const n = sel().length, t = rs(total());
-    (changed ? [ITEMS.find(i => i.id === changed)] : ITEMS).forEach(i => { $('#ctl-' + i.id).innerHTML = ctl(i); });
-    CATS.forEach(c => { const k = ITEMS.filter(i => i.cat === c.id && qty[i.id] > 0).length, el = $('#pc-' + c.id); el.textContent = k; el.classList.toggle('on', k > 0); });
-    fill($('#lines')); fill($('#sLines'));
-    $('#tot').textContent = t; $('#sTot').textContent = t; $('#bN').textContent = n; $('#bT').textContent = t;
-    $('#barT').textContent = t + ' estimate'; $('#barS').textContent = n + (n === 1 ? ' item' : ' items') + (slot ? ', ' + slot : '');
-    $('#bar').classList.toggle('hide', !n || vis.order);
-    $('#when').textContent = dayFull(day) + ', ' + (slot || 'pick a slot');
-    $('#send').href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(msg());
-  };
-  const check = () => {
-    const e1 = sel().length ? '' : 'Your basket is empty. Add items from today\'s rates.';
-    const e2 = slot ? '' : 'Please pick a delivery time.';
-    const ph = $('#phone').value.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
-    const miss = [];
-    if (!$('#name').value.trim()) miss.push('your name');
-    if (!/^[6-9]\d{9}$/.test(ph)) miss.push('a 10-digit mobile number');
-    if (!$('#area').value) miss.push('your area');
-    if ($('#addr').value.trim().length < 8) miss.push('the full address');
-    const e3 = miss.length ? 'Please add ' + miss.join(', ') + '.' : '';
-    $('#e-items').textContent = e1; $('#e-slot').textContent = e2; $('#e-where').textContent = e3;
-    const first = e1 ? '#top' : e2 ? '#slots' : e3 ? '#name' : '';
-    if (first) { const el = $(first); el.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: first === '#top' ? 'start' : 'center'}); if (first !== '#top') { const r = el.closest('.grp'); r.classList.remove('shake'); void r.offsetWidth; r.classList.add('shake'); } }
-    return !first;
-  };
-  const areaCheck = () => {
-    const v = $('#chk').value.trim().toLowerCase(), a = $('#ans');
-    if (!v) { a.className = ''; a.textContent = 'Type your area name first.'; return; }
-    const hit = AREAS.find(x => x.toLowerCase().includes(v) || v.includes(x.toLowerCase()));
-    if (hit) { a.className = 'yes'; a.textContent = 'Yes, we deliver in ' + hit + '.'; $('#area').value = hit; render(); }
-    else { a.className = 'no'; a.textContent = 'Not in ' + $('#chk').value.trim() + ' yet. Message us on WhatsApp and we will tell you when we start there.'; }
-  };
-
-  document.addEventListener('click', e => {
-    const t = e.target.closest('button, a'); if (!t) return;
-    if (t.dataset.id) {
-      const id = t.dataset.id; qty[id] = Math.max(0, Math.min(10, qty[id] + Number(t.dataset.d)));
-      $('#e-items').textContent = ''; render(id);
-      const b = $('#basket'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
-    }
-    else if (t.dataset.day) { day = Number(t.dataset.day); press($('#days'), t); render(); }
-    else if (t.dataset.slot) { slot = t.dataset.slot; press($('#slots'), t); $('#e-slot').textContent = ''; render(); }
-    else if (t.dataset.v) { pay = t.dataset.v; press($('#pay'), t); render(); }
-    else if (t.id === 'chkb') areaCheck();
-    else if (t.id === 'send') {
-      render();
-      if (!check()) { e.preventDefault(); $('#ok').textContent = ''; return; }
-      t.setAttribute('aria-busy', 'true'); t.textContent = 'Opening WhatsApp…'; $('#ok').textContent = 'Your order is ready in WhatsApp. Tap send there.';
-      setTimeout(() => { t.removeAttribute('aria-busy'); t.textContent = 'Send order on WhatsApp'; }, 2500);
-    }
-    else if (t.id === 'copy') navigator.clipboard.writeText(msg()).then(() => { $('#ok').textContent = 'Order text copied.'; }, () => { $('#ok').textContent = 'Copy is blocked here. Use the WhatsApp button.'; });
-  });
-  $('#chk').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); areaCheck(); } });
-  addEventListener('pageshow', () => { const s = $('#send'); s.removeAttribute('aria-busy'); s.textContent = 'Send order on WhatsApp'; });
-  $('#f').addEventListener('input', () => render());
-  $('#f').addEventListener('submit', e => e.preventDefault());
-
-  const oio = new IntersectionObserver(es => es.forEach(en => { vis.order = en.isIntersecting; $('#bar').classList.toggle('hide', !sel().length || vis.order); }), {rootMargin:'0px 0px -30% 0px'});
-  oio.observe($('#order'));
-  const pio = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { const id = en.target.id.slice(2); document.querySelectorAll('.pill').forEach(p => p.classList.toggle('on', p.dataset.pill === id)); } }), {rootMargin:'-40% 0px -55% 0px'});
-  document.querySelectorAll('.block').forEach(b => pio.observe(b));
-  render();
-}
-</script>
+<div id="mbar" aria-live="polite"><a href="checkout.html"><span><b data-cart-total>₹0</b><small data-mbar-sub>0 items</small></span><span class="go">Checkout</span></a></div>
+<div class="modal side" id="drawer" hidden role="dialog" aria-modal="true" aria-label="Your basket"><div class="mbox"><button class="mclose" type="button" aria-label="Close">×</button><h2>Your basket</h2><div class="mbody"></div></div></div>
+<div class="modal top" id="search" hidden role="dialog" aria-modal="true" aria-label="Search"><div class="mbox"><button class="mclose" type="button" aria-label="Close">×</button><h2>Search</h2><div class="mbody"></div></div></div>
+<div class="modal" id="loc" hidden role="dialog" aria-modal="true" aria-label="Delivery area"><div class="mbox"><button class="mclose" type="button" aria-label="Close">×</button><div class="mbody"></div></div></div>
+<div class="modal" id="qv" hidden role="dialog" aria-modal="true" aria-label="Quick view"><div class="mbox"><button class="mclose" type="button" aria-label="Close">×</button><div class="mbody"></div></div></div>
+<div class="modal side" id="menu" hidden role="dialog" aria-modal="true" aria-label="Menu"><div class="mbox"><button class="mclose" type="button" aria-label="Close">×</button><div class="mbody">
+  <a class="brand" href="index.html"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><span><b>PAKKA FRESH</b><small>పక్కా ఫ్రెష్</small></span></a>
+  <nav class="mnav" aria-label="Mobile">
+    <a href="shop.html">All cuts</a>
+    <a href="shop.html?cat=chicken">Fresh Chicken <span class="te">కోడి మాంసం</span></a>
+    <a href="shop.html?cat=natu">Country Chicken <span class="te">నాటు కోడి</span></a>
+    <a href="shop.html?cat=mutton">Mutton <span class="te">మటన్</span></a>
+    <a href="shop.html?cat=fish">Fish <span class="te">చేపలు</span></a>
+    <a href="shop.html?cat=prawns">Prawns <span class="te">రొయ్యలు</span></a>
+    <a href="index.html#rates">Today's rates</a>
+    <a href="index.html#delivery">Delivery areas</a>
+    <a href="help.html">Help and contact</a>
+  </nav>
+  <button class="btn btn-ghost wide" type="button" data-open-loc style="margin-top:20px"><svg aria-hidden="true"><use href="#i-pin"/></svg><span data-loc>Choose area</span></button>
+</div></div></div>
+<script src="assets/js/data.js?v=20261204"></script>
+<script src="assets/js/app.js?v=20261204"></script>
+<script src="assets/js/home.js?v=20261204"></script>
+<script type="module" src="assets/js/hero3d.js?v=20261204"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+<script src="assets/js/motion.js?v=20261204" defer></script>
 </body>
 </html>
