@@ -258,6 +258,7 @@ app.addEventListener('click', e => {
   keep(); render();
 });
 const sp = document.querySelector('.splash'); if (sp) { sp.addEventListener('animationend', e => { if (e.animationName === 'out') sp.remove(); }); setTimeout(() => sp.remove(), 2200); }
+window.pfBack = () => { if (ui.pay) { ui.pay = null; render(); return true; } const to = {cart:'shop', track:'orders', orders:'shop'}[ui.view]; if (to) { ui.view = to; render(); return true; } return false; };
 PF.start('customer', render);
 PF.run(cv => { if (cv.dataset.pick) return {pin:pinFor(), area:d.area, anim:false, _k:d.area}; const o = PF.find(cv.dataset.order); return o ? PF.orderMap(o) : null; });
 })();
