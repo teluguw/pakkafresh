@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#11201A">
+<meta name="robots" content="noindex">
+<title>Pakka Fresh Delivery App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../appcore/core.css">
+<style>
+body{display:flex;flex-direction:column;max-width:520px;margin:0 auto}
+.top{background:var(--ink);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px}
+.top .wm{font-size:20px}.top .wm b{color:#FF6B73}.top .wm i{color:#fff}
+.top select{min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:#22332B;color:#fff;padding:0 8px;font-weight:700;max-width:150px}
+.duty{min-height:40px;padding:0 14px;border-radius:99px;border:0;font-weight:800;background:#3A4640;color:#C9D4CC}
+.duty.on{background:#2FA866;color:#fff}
+main{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.big{min-height:60px;font-size:18px;border-radius:14px}
+.offer{background:var(--ink);color:#fff;border-radius:18px;padding:18px}
+.offer h1{font-size:26px}.offer .cd{font-family:var(--fd);font-weight:800;font-size:22px;color:#FFD27A}
+.offer dl{margin:14px 0}.offer .kv dt{color:#A9B8AE}
+.prog{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.prog div{font-size:12.5px;font-weight:700;color:var(--mut);padding-top:8px;border-top:4px solid #CBD5CB}
+.prog div.done{border-color:var(--leaf);color:var(--leaf2)}.prog div.now{border-color:var(--ink);color:var(--ink)}
+.codein{font-family:var(--fd);font-weight:800;font-size:30px;letter-spacing:.3em;text-align:center;min-height:64px;border:2px solid #C6D0C4;border-radius:14px;width:100%;background:#fff}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat .card b{display:block;font-family:var(--fd);font-size:28px;line-height:1.1}
+.err{background:var(--cut-soft);color:#7A1119;border-radius:10px;padding:10px 12px;font-weight:600;font-size:14.5px}
+.hint{font-size:13px;color:var(--mut);text-align:center}
+</style>
+</head>
+<body>
+<div id="app" style="display:contents"></div>
+<div id="toast" class="toast" role="status"></div>
+<script src="../appcore/config.js"></script>
+<script src="../appcore/core.js"></script>
+<script>
+(() => {
+const {esc, money, act, NODES, idx} = PF;
+const app = document.getElementById('app');
+const ui = {code:'', otp:'', collected:'', err:''};
+window.addEventListener('pf-error', e => toast(e.detail));
+
+const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); };
+const addr = o => `<div class="card stack"><div class="row between"><b>${esc(o.addr.name)}</b><a class="tel num" href="tel:${esc(o.addr.phone.replace(/\s/g,''))}">Call ${esc(o.addr.phone)}</a></div><div>${esc(o.addr.line)}, ${esc(NODES[o.addr.area].name)}${o.addr.landmark ? '<div class="small mut">Landmark: ' + esc(o.addr.landmark) + '</div>' : ''}</div>${o.addr.gps ? `<a class="link" style="padding:0" href="https://www.google.com/maps?q=${o.addr.gps.lat},${o.addr.gps.lng}" target="_blank" rel="noopener">Open in Google Maps (${o.addr.gps.lat}, ${o.addr.gps.lng})</a>` : ''}<div class="row between small"><span class="mut">${o.items.reduce((n,x) => n + x.qty, 0)} packs · ${o.id}</span>${PF.payPill(o)}</div></div>`;
+
+function job(s, o) {
+  const i = idx(o.status), step = i <= 4 ? 0 : i === 5 ? 1 : i <= 7 ? 2 : 3, cod = o.pay.status === 'DUE';
+  const prog = `<div class="prog">${['To outlet','Pick up','To customer','Hand over'].map((x,k) => `<div class="${k<step?'done':k===step?'now':''}">${x}</div>`).join('')}</div>`;
+  const map = `<canvas class="map" data-order="${o.id}"></canvas>`, err = ui.err ? `<div class="err" role="alert">${esc(ui.err)}</div>` : '';
+  let body = '';
+  if (i === 4) body = `<h1 style="font-size:24px">Go to the outlet</h1><p class="mut" style="margin:0">Pakka Fresh outlet. Order ${o.id} is ${o.packed ? 'packed and ready' : 'being packed'}.</p>${map}<button class="btn pri block big" data-a="reached">I have reached the outlet</button>`;
+  else if (i === 5) body = `<h1 style="font-size:24px">Collect order ${o.id}</h1><p class="mut" style="margin:0">${o.packed ? 'Ask the counter for the 3 digit pickup code.' : 'Still being packed. Wait at the counter.'}</p>
+    <input class="codein num" id="code" data-f="code" inputmode="numeric" maxlength="3" placeholder="•••" value="${esc(ui.code)}" aria-label="Pickup code">${err}
+    <button class="btn pri block big" data-a="pickup">Confirm pickup</button>${PF.live ? '' : '<p class="hint">Demo: the pickup code is on this order in the admin dashboard.</p>'}${addr(o)}`;
+  else if (i === 6) body = `<h1 style="font-size:24px">Order is with you</h1><p class="mut" style="margin:0">About ${PF.route(o.addr).km} km to ${esc(NODES[o.addr.area].name)}.</p>${addr(o)}${map}<button class="btn pri block big" data-a="start">Start delivery</button>`;
+  else if (i === 7) body = `<h1 style="font-size:24px">Deliver to ${esc(o.addr.name)}</h1><p class="mut" style="margin:0" data-eta="${o.id}"></p>${map}${addr(o)}<button class="btn pri block big" data-a="arrived">I have arrived</button>`;
+  else body = `<h1 style="font-size:24px">Hand over the order</h1>${addr(o)}
+    ${cod ? `<div class="card stack"><b>Collect ${money(o.bill.total)} first</b><div class="row"><button class="btn grow ${ui.collected==='Cash'?'pri':''}" data-a="col" data-c="Cash">Got cash</button><button class="btn grow ${ui.collected==='UPI'?'pri':''}" data-a="col" data-c="UPI">Got UPI</button></div></div>` : ''}
+    <label class="field">Customer's 4 digit delivery code<input class="codein num" id="otp" data-f="otp" inputmode="numeric" maxlength="4" placeholder="••••" value="${esc(ui.otp)}"></label>${err}
+    <button class="btn pri block big" data-a="deliver">Complete delivery</button>${PF.live ? '' : '<p class="hint">Demo: the delivery code is on the order in the customer app.</p>'}
+    <button class="btn red block" data-a="unreach">${o.unreachable ? 'Outlet has been told. Keep trying.' : 'Customer is not reachable'}</button>`;
+  return prog + body;
+}
+let hadOffer = null;
+function render() {
+  const s = PF.get();
+  if (PF.gate(app, {approval:true, title:'Register as a delivery partner', sub:'Pakka Fresh approves your account before you get deliveries.', cta:'Register', pending:'Pakka Fresh will approve your account soon. Keep this app installed.', fields:[{k:'name',label:'Your name',ph:'Full name'},{k:'phone',label:'Mobile number',ph:'10 digit number'},{k:'bike',label:'Bike number',ph:'TS 07 AB 1234'}]})) return;
+  const me = Object.assign({id:s.me.uid}, s.me), st = PF.riderStats(me.id);
+  const cur = s.orders.find(o => o.riderId === me.id && idx(o.status) >= 4 && idx(o.status) <= 8);
+  const off = !cur && me.online && s.orders.find(o => o.offerTo === me.id && !o.riderId && o.status !== 'CANCELLED');
+  let body;
+  if (cur) body = job(s, cur);
+  else if (off) { const r = PF.route(off.addr); body = `<div class="offer"><div class="row between"><span style="font-weight:700;color:#A9B8AE">NEW DELIVERY</span><span class="cd num" data-cd="${off.offerAt+PF.OFFER_MS}"></span></div><h1>${esc(NODES[off.addr.area].name)}</h1>
+    <dl class="kv"><dt>Pick up</dt><dd>Pakka Fresh outlet</dd><dt>Drop</dt><dd>${esc(off.addr.line)}</dd><dt>Distance</dt><dd class="num">about ${r.km} km</dd><dt>Payment</dt><dd>${off.pay.status === 'DUE' ? 'Collect ' + money(off.bill.total) : 'Already paid'}</dd><dt>You earn</dt><dd class="num">${money(PF.RIDER_FEE)}</dd></dl>
+    <div class="row"><button class="btn grow big" style="background:#2FA866;border-color:#2FA866;color:#fff" data-a="accept" data-id="${off.id}">Accept</button><button class="btn big" style="background:transparent;border-color:rgba(255,255,255,.35);color:#fff" data-a="decline" data-id="${off.id}">Decline</button></div></div>
+    <canvas class="map" data-order="${off.id}"></canvas>`; }
+  else body = `<div class="card" style="text-align:center;padding:28px 16px"><h1 style="font-size:24px">${me.online ? 'You are online' : 'You are offline'}</h1><p class="mut" style="margin:8px 0 0">${me.online ? 'New deliveries appear here with a 30 second timer.' : 'Go online to receive deliveries.'}</p></div>
+    <div class="stat"><div class="card"><b class="num">${st.done}</b><span class="mut small">Delivered today</span></div><div class="card"><b class="num">${money(st.earn)}</b><span class="mut small">Earned today</span></div></div>
+    ${PF.live ? '' : '<p class="hint">Demo: place an order in the customer app, then accept and start packing it in the admin dashboard. The offer lands here.</p>'}`;
+  if (off && hadOffer !== off.id) PF.beep(); hadOffer = off ? off.id : null;
+  PF.paint(app, `<header class="top"><div class="wm grow"><b>pakka</b> <i>fresh</i></div>${PF.live ? `<span class="small" style="color:#C9D4CC;font-weight:700">${esc(me.name)}</span>` : `<select id="who" aria-label="Signed in rider">${s.riders.map(r => `<option value="${r.id}" ${r.id===me.id?'selected':''}>${esc(r.name)}</option>`).join('')}</select>`}<button class="duty ${me.online?'on':''}" data-a="duty" ${cur?'disabled':''}>${me.online?'Online':'Offline'}</button></header><main data-scroll="m">${body}</main>`);
+}
+app.addEventListener('input', e => { const f = e.target.dataset.f; if (f) { ui[f] = e.target.value.replace(/\D/g,''); e.target.value = ui[f]; } });
+app.addEventListener('change', e => { if (e.target.id === 'who') { Object.assign(ui, {code:'', otp:'', collected:'', err:''}); PF.setLocalRider(e.target.value); } });
+app.addEventListener('click', e => {
+  const t = e.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a, s = PF.get(); if (!s.me) return; const me = Object.assign({id:s.me.uid}, s.me);
+  const cur = s.orders.find(o => o.riderId === me.id && idx(o.status) >= 4 && idx(o.status) <= 8); ui.err = '';
+  if (a === 'duty') act.setRider(me.id, {online:!me.online});
+  else if (a === 'accept') { act.riderAccept(t.dataset.id, me.id); toast('Delivery accepted'); }
+  else if (a === 'decline') act.riderDecline(t.dataset.id, me.id);
+  else if (!cur) {}
+  else if (a === 'reached') act.riderArrived(cur.id);
+  else if (a === 'pickup') return act.pickup(cur.id, ui.code).then(r => { if (r === 'ok') ui.code = ''; else if (r !== 'error') ui.err = r === 'packing' ? 'The outlet has not marked this order packed yet.' : 'That pickup code does not match. Check with the counter.'; render(); });
+  else if (a === 'start') act.startTrip(cur.id);
+  else if (a === 'arrived') act.arrived(cur.id);
+  else if (a === 'col') ui.collected = t.dataset.c;
+  else if (a === 'unreach') { act.unreachable(cur.id); toast('Outlet has been told'); }
+  else if (a === 'deliver') return act.deliver(cur.id, ui.otp, ui.collected).then(r => { if (r === 'ok') { Object.assign(ui, {otp:'', collected:''}); toast('Delivered. ' + money(PF.RIDER_FEE) + ' added to your earnings.'); } else if (r !== 'error') ui.err = r === 'collect' ? 'Collect the payment first, then choose cash or UPI.' : 'That delivery code does not match. Ask the customer again.'; render(); });
+  render();
+});
+PF.start('rider', render);
+PF.run(cv => { const o = PF.find(cv.dataset.order); if (!o) return null; const m = PF.orderMap(o); if (idx(o.status) < 4) m.rider = false; return m; });
+})();
+</script>
+</body>
+</html>

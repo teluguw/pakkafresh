@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pakka Fresh Admin Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="../icon-192.png">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../appcore/core.css">
+<style>
+body{display:flex;flex-direction:column}
+.top{background:var(--ink);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.top .wm{font-size:21px}.top .wm b{color:#FF6B73}.top .wm i{color:#fff}
+.top .tag{font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#B9C7BE}
+.tabs{display:flex;gap:4px;background:var(--card);border-bottom:1px solid var(--line);padding:0 12px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;min-height:48px;padding:0 14px;border:0;background:none;font-weight:700;color:var(--mut);border-bottom:3px solid transparent}
+.tabs button.on{color:var(--leaf2);border-bottom-color:var(--leaf)}
+.tabs .badge{background:var(--cut);color:#fff;border-radius:99px;padding:1px 7px;font-size:12px;margin-left:6px}
+main{flex:1;min-height:0;display:flex}
+.pane{flex:1;min-width:0;overflow-y:auto;padding:16px}
+.detail{width:440px;flex:none;border-left:1px solid var(--line);background:var(--bg);overflow-y:auto;padding:16px}
+@media (max-width:899px){.detail{position:fixed;inset:0;width:auto;z-index:30;border:0}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi b{display:block;font-family:var(--fd);font-size:24px;line-height:1.1}
+.kpi span{font-size:13px;color:var(--mut);font-weight:600}
+.kpi.hot{border-color:#EBC3C6;background:var(--cut-soft)}.kpi.hot b{color:#A01620}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chips button{min-height:38px;padding:0 13px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:14px;color:var(--mut)}
+.chips button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.list{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.orow{display:grid;grid-template-columns:1fr auto;gap:4px 12px;width:100%;padding:12px 14px;border:0;border-top:1px solid var(--line);background:none;text-align:left;border-left:4px solid transparent}
+.orow:first-child{border-top:0}
+.orow.sel{background:var(--leaf-soft)}
+.orow.act{border-left-color:var(--cut)}
+.orow .r{text-align:right}
+h2.sec{font-size:17px;margin:18px 0 8px}
+.next{border-radius:var(--r);padding:14px;background:var(--leaf2);color:#fff}
+.next.wait{background:#33443B}.next.stop{background:#5A2327}
+.next h3{font-size:18px}.next p{margin:6px 0 12px;color:#D5E6DB;font-size:14.5px}
+.next .btn{border-color:transparent}.next .btn.pri{background:#fff;color:var(--leaf2)}.next .btn.gh{background:transparent;border-color:rgba(255,255,255,.4);color:#fff}
+.tl{list-style:none;margin:0;padding:0;font-size:14.5px}.tl li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--line)}.tl li:first-child{border:0}
+table{width:100%;border-collapse:collapse;font-size:14.5px}th{text-align:left;font-size:12.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;padding:8px 10px}
+td{padding:9px 10px;border-top:1px solid var(--line);vertical-align:middle}
+.scroll{overflow-x:auto}
+td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px;padding:0 8px;font-weight:700}
+.sw{position:relative;width:50px;height:30px;border-radius:99px;border:0;background:#C2CCC3;transition:background-color .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw.on{background:var(--leaf)}.sw.on::after{transform:translateX(20px)}
+.x{width:42px;height:42px;border-radius:11px;border:1px solid var(--line);background:var(--card);font-size:20px}
+.flag{background:var(--cut-soft);color:#7A1119;border-radius:10px;padding:10px 12px;font-size:14.5px;font-weight:600}
+</style>
+</head>
+<body>
+<header class="top"><div class="wm"><b>pakka</b> <i>fresh</i></div><span class="tag grow">Admin dashboard</span><button class="btn sm" id="reset" hidden style="background:transparent;color:#fff;border-color:rgba(255,255,255,.35)">Reset demo data</button></header>
+<div id="app" style="display:contents"></div>
+<div id="toast" class="toast" role="status"></div>
+<script src="../appcore/config.js"></script>
+<script src="../appcore/core.js"></script>
+<script>
+(() => {
+const {esc, money, clock, ago, act, NODES, ITEM, CATS, CATALOG, idx, pill} = PF;
+const app = document.getElementById('app');
+const ui = {tab:'orders', filter:'action', sel:null};
+const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); };
+const needs = o => o.status === 'PLACED' || (o.noRider && !o.riderId && o.status === 'PREPARING') || (o.issue && o.issue.open) || (o.unreachable && idx(o.status) < 9 && o.status !== 'CANCELLED') || (o.status === 'ACCEPTED') || (!o.packed && idx(o.status) >= 3 && idx(o.status) <= 5);
+const group = o => o.status === 'CANCELLED' || idx(o.status) >= 9 ? 'done' : idx(o.status) >= 6 ? 'road' : idx(o.status) >= 2 ? 'packing' : 'new';
+const today = t => new Date(t).toDateString() === new Date().toDateString();
+window.addEventListener('pf-error', e => toast(e.detail));
+
+
+function ordersTab(s) {
+  const os = s.orders.slice().sort((a,b) => b.created - a.created);
+  const k = {action:os.filter(needs).length, packing:os.filter(o => group(o) === 'packing').length, road:os.filter(o => group(o) === 'road').length,
+    done:os.filter(o => idx(o.status) >= 9 && today(o.created)).length,
+    money:os.filter(o => today(o.created) && (o.pay.status === 'PAID' || o.pay.status === 'COLLECTED') && o.status !== 'CANCELLED').reduce((n,o) => n + o.bill.total, 0)};
+  const f = ui.filter, list = os.filter(o => f === 'all' ? true : f === 'action' ? needs(o) : group(o) === f);
+  const chips = [['action','Needs action'],['packing','Packing'],['road','On the road'],['done','Finished'],['all','All orders']];
+  return `<div class="kpis"><div class="kpi ${k.action?'hot':''}"><b class="num">${k.action}</b><span>Need your action</span></div><div class="kpi"><b class="num">${k.packing}</b><span>In packing</span></div><div class="kpi"><b class="num">${k.road}</b><span>On the road</span></div><div class="kpi"><b class="num">${k.done}</b><span>Delivered today</span></div><div class="kpi"><b class="num">${money(k.money)}</b><span>Collected today</span></div></div>
+  <div class="chips">${chips.map(c => `<button class="${f===c[0]?'on':''}" data-a="filter" data-f="${c[0]}">${c[1]}</button>`).join('')}</div>
+  ${list.length ? `<div class="list">${list.map(o => `<button class="orow ${ui.sel===o.id?'sel':''} ${needs(o)?'act':''}" data-a="sel" data-id="${o.id}">
+    <span><b>${o.id}</b> · ${esc(o.addr.name)}${o.sample?' <span class="small mut">sample</span>':''}</span><span class="r">${PF.stPill(o)}</span>
+    <span class="small mut">${esc(NODES[o.addr.area].name)} · ${esc(o.slot.label)} · ${ago(o.created)}</span><span class="r num"><b>${money(o.bill.total)}</b></span></button>`).join('')}</div>` : `<div class="card mut" style="text-align:center;padding:28px">Nothing here right now. New orders from the customer app appear at once.</div>`}`;
+}
+function nextCard(s, o) {
+  const i = idx(o.status), r = o.riderId ? (s.riders.find(x => x.id === o.riderId) || o.rider) : null, off = s.riders.find(x => x.id === o.offerTo);
+  const btn = (a, label, cls) => `<button class="btn ${cls||'pri'}" data-a="${a}">${label}</button>`;
+  if (o.status === 'CANCELLED') return `<div class="next stop"><h3>Cancelled by ${esc(o.cancel.by)}</h3><p>${esc(o.cancel.reason)}. ${o.pay.status === 'REFUNDED' ? money(o.bill.total) + ' refunded to ' + esc(o.pay.label) + '.' : 'Nothing was collected.'}</p></div>`;
+  if (o.status === 'PLACED') return `<div class="next"><h3>Accept this order?</h3><p>${o.sample ? 'Sample order.' : `Auto-cancels with a full refund in <b data-cd="${o.created+PF.ACCEPT_MS}"></b>.`} After you accept, the customer sees "Order confirmed" and the slot is locked.</p><div class="row">${btn('accept','Accept order')}${btn('reject','Reject and refund','gh')}</div></div>`;
+  if (o.status === 'ACCEPTED') return `<div class="next"><h3>Start cutting and packing</h3><p>Starting now also offers the job to the nearest free rider, so he reaches the outlet as the pack is ready.</p><div class="row">${btn('startPrep','Start packing')}${btn('reject','Cancel and refund','gh')}</div></div>`;
+  if (i >= 3 && i <= 5) {
+    const riderLine = r ? `${esc(r.name)} ${i === 5 ? 'is at the counter' : 'is on his way to the outlet'}.` : off ? `Offered to ${esc(off.name)}. He has <b data-cd="${o.offerAt+PF.OFFER_MS}"></b> to accept in the delivery app.` : 'No rider is free.';
+    if (!o.packed) return `<div class="next"><h3>Packing in progress</h3><p>${riderLine} Mark the order packed when it is sealed.</p><div class="row">${btn('packed','Mark packed')}${btn('reject','Cancel and refund','gh')}</div></div>`;
+    return `<div class="next wait"><h3>Packed. ${r ? 'Hand over with the pickup code' : 'Waiting for a rider'}</h3><p>${riderLine} ${r ? 'He must enter the pickup code below before the order leaves.' : ''}</p></div>`;
+  }
+  if (i >= 6 && i <= 8) return `<div class="next wait"><h3>${i === 8 ? 'Rider is at the customer\'s door' : i === 7 ? 'On the road' : 'Picked up'}</h3><p>${esc(r ? r.name : 'Rider')} completes the delivery with the customer's code${o.pay.status === 'DUE' ? ' after collecting ' + money(o.bill.total) : ''}. Nothing for you to do.</p></div>`;
+  if (o.status === 'DELIVERED') return `<div class="next"><h3>Delivered</h3><p>Closes by itself in <b data-cd="${o.timeline[o.timeline.length-1].t+45000}"></b>, then the rider payout of ${money(PF.RIDER_FEE)} is queued.</p>${btn('complete','Close order now')}</div>`;
+  return `<div class="next wait"><h3>Completed</h3><p>Invoice sent. Rider payout of ${money(PF.RIDER_FEE)} queued.${o.rating ? ' Customer rated ' + o.rating + ' out of 5.' : ''}</p></div>`;
+}
+function detail(s) {
+  const o = s.orders.find(x => x.id === ui.sel); if (!o) return '';
+  const i = idx(o.status), r = o.riderId ? (s.riders.find(x => x.id === o.riderId) || o.rider) : null, live = o.status !== 'CANCELLED';
+  const free = s.riders.filter(x => x.online && x.approved !== false && !PF.busy(x.id));
+  return `<aside class="detail" data-scroll="detail"><div class="stack">
+    <div class="row between"><div><h2>${o.id}</h2><div class="small mut">Placed ${clock(o.created)} · ${ago(o.created)}</div></div><div class="row">${PF.stPill(o)}<button class="x" data-a="close" aria-label="Close order">×</button></div></div>
+    ${o.unreachable && live && i < 9 ? `<div class="flag">Rider reports the customer is not reachable. Call ${esc(o.addr.phone)}.</div>` : ''}
+    ${o.issue && o.issue.open ? `<div class="flag stack">Customer reported: ${esc(o.issue.text)}.<div class="row"><button class="btn sm" data-a="refund">Refund ${money(o.bill.total)}</button><button class="btn sm" data-a="closeIssue">Close without refund</button></div></div>` : ''}
+    ${nextCard(s, o)}
+    ${live && i >= 3 && i <= 5 ? `<div class="card row between"><div><b>Pickup code</b><div class="small mut">Give this to the rider at the counter</div></div><div class="code">${o.pickup}</div></div>` : ''}
+    ${live && i >= 3 && i <= 5 && !r ? `<div class="card stack"><b>Rider</b>${o.noRider ? '<div class="flag">No rider accepted. Pick one or search again.</div>' : ''}<div class="row" style="flex-wrap:wrap">${free.map(x => `<button class="btn sm" data-a="assign" data-r="${x.id}">Offer to ${esc(x.name)}</button>`).join('')}<button class="btn sm" data-a="assign" data-r="">Search again</button></div></div>` : ''}
+    ${r ? `<div class="card row between"><div><b>${esc(r.name)}</b><div class="small mut">Rider · ${esc(r.bike)}</div></div><a class="tel num" href="tel:${esc(String(r.phone).replace(/\s/g,''))}">${esc(r.phone)}</a></div>` : ''}
+    <div class="card stack"><b>Deliver to</b><dl class="kv"><dt>Customer</dt><dd>${esc(o.addr.name)}</dd><dt>Mobile</dt><dd class="num"><a class="tel" href="tel:${esc(o.addr.phone.replace(/\s/g,''))}">${esc(o.addr.phone)}</a></dd><dt>Address</dt><dd>${esc(o.addr.line)}, ${esc(NODES[o.addr.area].name)}</dd>${o.addr.landmark ? `<dt>Landmark</dt><dd>${esc(o.addr.landmark)}</dd>` : ''}${o.addr.gps ? `<dt>GPS</dt><dd>`+`<a class="link" style="padding:0" href="https://www.google.com/maps?q=${o.addr.gps.lat},${o.addr.gps.lng}" target="_blank" rel="noopener">Open in Google Maps (${o.addr.gps.lat}, ${o.addr.gps.lng})</a>`+`</dd>` : ''}<dt>Slot</dt><dd>${esc(o.slot.day)}, ${esc(o.slot.label)}</dd><dt>Distance</dt><dd>about ${PF.route(o.addr).km} km from outlet</dd></dl>
+      <canvas class="map" data-order="${o.id}"></canvas><div class="small mut">Customer's pinned location and the rider's route. ${o.status === 'OUT_FOR_DELIVERY' ? `<b data-eta="${o.id}"></b>` : ''}</div></div>
+    <div class="card stack"><b>Items to pack</b>${o.items.map(x => `<div class="row between"><span><b>${x.qty} ×</b> ${esc(x.name)} <span class="small mut">${esc(x.unit)}</span></span><span class="num">${money(x.qty*x.price)}</span></div>`).join('')}
+      <dl class="kv num" style="border-top:1px dashed var(--line);padding-top:10px"><dt>Items</dt><dd>${money(o.bill.items)}</dd><dt>Delivery</dt><dd>${o.bill.delivery ? money(o.bill.delivery) : 'Free'}</dd><dt>Handling</dt><dd>${money(o.bill.handling)}</dd>${o.bill.discount ? `<dt>Coupon</dt><dd>−${money(o.bill.discount)}</dd>` : ''}<dt><b style="color:var(--ink)">Total</b></dt><dd><b>${money(o.bill.total)}</b></dd></dl></div>
+    <div class="card stack"><div class="row between"><b>Payment</b>${PF.payPill(o)}</div><dl class="kv"><dt>Method</dt><dd>${esc(o.pay.label)}</dd>${o.pay.gateway ? `<dt>Gateway</dt><dd>${esc(o.pay.gateway)} (test mode)</dd><dt>Reference</dt><dd class="num">${esc(o.pay.txn)}</dd>` : ''}</dl></div>
+    <div class="card"><b>Timeline</b><ul class="tl" style="margin-top:8px">${o.timeline.map(t => `<li><span>${esc(PF.ST[t.s][0])} <span class="small mut">${t.s}</span></span><span class="num mut">${clock(t.t)}</span></li>`).join('')}</ul></div>
+  </div></aside>`;
+}
+function ratesTab(s) {
+  return `<p class="mut small" style="margin:0 0 10px">Change a rate or switch an item off. The customer app updates at once.</p>` + CATS.map(c => `<h2 class="sec">${c[1]}</h2><div class="list scroll"><table><thead><tr><th>Item</th><th>Unit</th><th>Rate (₹)</th><th>In stock</th></tr></thead><tbody>${CATALOG.filter(i => i.cat === c[0]).map(i => `<tr><td><b>${esc(i.name)}</b></td><td class="mut">${esc(i.unit)}</td><td>${i.soon ? '<span class="mut">Coming soon</span>' : `<input class="p num" id="p-${i.id}" data-price="${i.id}" inputmode="numeric" value="${s.items[i.id].price}" aria-label="Rate for ${esc(i.name)}">`}</td><td>${i.soon ? '' : `<button class="sw ${s.items[i.id].stock?'on':''}" data-a="stock" data-id="${i.id}" role="switch" aria-checked="${s.items[i.id].stock}" aria-label="${esc(i.name)} in stock"></button>`}</td></tr>`).join('')}</tbody></table></div>`).join('');
+}
+function ridersTab(s) {
+  const pr = s.riders.filter(r => r.approved === false), pa = s.admins.filter(a => a.approved === false), ok = s.riders.filter(r => r.approved !== false);
+  const ask = (kind, x, what) => `<div class="card row between" style="flex-wrap:wrap"><div><b>${esc(x.name)}</b> ${pill(what,'warn')}<div class="small mut num">${esc(x.phone)}${x.bike ? ' · ' + esc(x.bike) : ''}</div></div><div class="row"><button class="btn sm pri" data-a="approve" data-k="${kind}" data-id="${x.id}">Approve</button><button class="btn sm red" data-a="deny" data-k="${kind}" data-id="${x.id}">Remove</button></div></div>`;
+  return `${pr.length || pa.length ? `<h2 class="sec" style="margin-top:0">Waiting for your approval</h2><div class="stack">${pr.map(r => ask('riders', r, 'New rider')).join('')}${pa.map(a => ask('admins', a, 'Wants admin access')).join('')}</div><h2 class="sec">Riders</h2>` : ''}
+  ${ok.length ? `<div class="list scroll"><table><thead><tr><th>Rider</th><th>Status</th><th>Current order</th><th>Today</th><th>Online</th><th></th></tr></thead><tbody>${ok.map(r => { const cur = s.orders.find(o => o.riderId === r.id && idx(o.status) >= 4 && idx(o.status) <= 8), off = s.orders.find(o => o.offerTo === r.id && !o.riderId && o.status !== 'CANCELLED'), st = PF.riderStats(r.id);
+    return `<tr><td><b>${esc(r.name)}</b><div class="small mut num">${esc(r.phone)} · ${esc(r.bike || '')}</div></td><td>${!r.online ? pill('Offline','mut') : cur ? pill('On a delivery','info') : off ? pill('Offer sent','warn') : pill('Free','ok')}</td><td>${cur ? `<button class="link" data-a="sel" data-id="${cur.id}">${cur.id}</button>` : off ? off.id : '<span class="mut">None</span>'}</td><td class="num">${st.done} delivered · ${money(st.earn)}</td><td><button class="sw ${r.online?'on':''}" data-a="online" data-id="${r.id}" role="switch" aria-checked="${!!r.online}" aria-label="${esc(r.name)} online"></button></td><td>${PF.live && !cur ? `<button class="btn sm red" data-a="deny" data-k="riders" data-id="${r.id}">Remove</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="card mut" style="text-align:center;padding:28px">No riders yet. A rider installs the delivery app and registers, then appears here for your approval.</div>`}
+  <p class="small mut">Payout is ${money(PF.RIDER_FEE)} per delivery for now. Admins with access: ${s.admins.filter(a => a.approved).map(a => esc(a.name) + (a.owner ? ' (owner)' : '')).join(', ')}.</p>`;
+}
+function areasTab(s) {
+  return `<p class="mut small" style="margin:0 0 10px">Live areas can be picked in the customer app. The rest show as coming soon.</p><div class="list"><table><thead><tr><th>Area</th><th>From outlet</th><th>Live</th></tr></thead><tbody>${PF.AREA_IDS.map(a => `<tr><td><b>${esc(NODES[a].name)}</b></td><td class="mut num">about ${PF.route({area:a, pin:{x:NODES[a].x, y:NODES[a].y}}).km} km</td><td><button class="sw ${s.areas[a]?'on':''}" data-a="area" data-id="${a}" role="switch" aria-checked="${s.areas[a]}" aria-label="${esc(NODES[a].name)} live"></button></td></tr>`).join('')}</tbody></table></div>
+  <canvas class="map" data-areas="1" style="margin-top:14px;height:300px"></canvas>`;
+}
+function payTab(s) {
+  const g = s.settings, tx = s.txns.slice().sort((a,b) => b.t - a.t);
+  return `<p class="note" style="margin:0 0 14px">Online payments are in test mode. No live keys are linked, so no money is taken and those orders are marked "Test payment". Switch the online methods off below before real customers order, and keep Pay on delivery on. Live keys go on a server when you link a gateway. They are never typed into this page.</p>
+  <h2 class="sec" style="margin-top:0">Payment gateways</h2>
+  <div class="list"><table><thead><tr><th>Gateway</th><th>Status</th><th>Route online payments here</th></tr></thead><tbody>${PF.GATEWAYS.map(n => `<tr><td><b>${esc(n)}</b></td><td>${pill('Test mode · keys not linked','warn')}</td><td>${g.gateway === n ? pill('Default','ok') : `<button class="btn sm" data-a="gateway" data-g="${esc(n)}">Make default</button>`}</td></tr>`).join('')}</tbody></table></div>
+  <h2 class="sec">Payment methods shown to customers</h2>
+  <div class="list"><table><tbody>${PF.METHODS.map(m => `<tr><td><b>${m[1]}</b>${m[0]==='upi'?'<div class="small mut">Google Pay, PhonePe, Paytm, BHIM and other UPI apps</div>':m[0]==='cod'?'<div class="small mut">Rider collects cash or UPI at the door</div>':''}</td><td style="text-align:right"><button class="sw ${g.methods[m[0]]?'on':''}" data-a="method" data-m="${m[0]}" role="switch" aria-checked="${g.methods[m[0]]}" aria-label="${m[1]}"></button></td></tr>`).join('')}</tbody></table></div>
+  <h2 class="sec">Transactions</h2>
+  <div class="list scroll"><table><thead><tr><th>Time</th><th>Reference</th><th>Order</th><th>Method</th><th>Gateway</th><th>Amount</th><th>Result</th></tr></thead><tbody>${tx.map(t => `<tr><td class="num mut">${clock(t.t)}</td><td class="num">${esc(t.id)}</td><td>${esc(t.order)}</td><td>${esc(t.method)}</td><td>${esc(t.gateway)}</td><td class="num"><b>${money(t.amt)}</b></td><td>${pill(t.status === 'SUCCESS' ? 'Success' : t.status === 'REFUND' ? 'Refunded' : 'Failed', t.status === 'SUCCESS' ? 'ok' : t.status === 'REFUND' ? 'mut' : 'crit')}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function render() {
+  const s = PF.get();
+  if (PF.gate(app, {approval:true, title:s.owner ? 'Request admin access' : 'Set up the owner account', sub:s.owner ? 'The owner approves new admins from the Team tab.' : 'The first person to register here becomes the owner of the Pakka Fresh dashboard.', cta:s.owner ? 'Request access' : 'Become the owner', pending:'The owner must approve this device from the Team tab of the dashboard.', fields:[{k:'name',label:'Your name',ph:'Full name'},{k:'phone',label:'Mobile number',ph:'10 digit number'}]})) return;
+  const n = s.orders.filter(needs).length, t = ui.tab, pend = s.riders.filter(r => r.approved === false).length + s.admins.filter(a => a.approved === false).length;
+  const tabs = [['orders','Orders'],['rates','Rates and stock'],['riders','Team'],['areas','Areas'],['pay','Payments']];
+  PF.paint(app, (PF.live ? '' : '<div class="demo">Demo mode. Data stays in this browser.</div>') + `<div class="tabs">${tabs.map(x => `<button class="${t===x[0]?'on':''}" data-a="tab" data-t="${x[0]}">${x[1]}${x[0]==='orders'&&n?`<span class="badge num">${n}</span>`:''}${x[0]==='riders'&&pend?`<span class="badge num">${pend}</span>`:''}</button>`).join('')}</div>
+  <main><div class="pane" data-scroll="${t}">${t === 'orders' ? ordersTab(s) : t === 'rates' ? ratesTab(s) : t === 'riders' ? ridersTab(s) : t === 'areas' ? areasTab(s) : payTab(s)}</div>${t === 'orders' ? detail(s) : ''}</main>`);
+}
+app.addEventListener('change', e => { const id = e.target.dataset.price; if (id) { const v = Math.round(+e.target.value); if (v > 0 && v < 100000) { act.setItem(id, {price:v}); toast(ITEM[id].name + ' is now ' + money(v)); } else render(); } });
+app.addEventListener('click', e => {
+  const t = e.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a, id = ui.sel, s = PF.get();
+  if (a === 'tab') ui.tab = t.dataset.t;
+  else if (a === 'filter') ui.filter = t.dataset.f;
+  else if (a === 'sel') { ui.sel = t.dataset.id; ui.tab = 'orders'; if (!s.orders.filter(o => ui.filter === 'action' ? needs(o) : true).some(o => o.id === ui.sel) && ui.filter === 'action') ui.filter = 'all'; }
+  else if (a === 'close') ui.sel = null;
+  else if (a === 'accept') { act.accept(id); toast(id + ' accepted. Customer notified.'); }
+  else if (a === 'reject') { act.reject(id, 'Outlet could not take this order'); toast(id + ' cancelled'); }
+  else if (a === 'startPrep') { act.startPrep(id); toast('Packing started. Rider offer sent.'); }
+  else if (a === 'packed') { act.packed(id); toast(id + ' packed'); }
+  else if (a === 'assign') act.findRider(id, t.dataset.r || null);
+  else if (a === 'complete') act.complete(id);
+  else if (a === 'refund') { act.refund(id); toast('Refund issued'); }
+  else if (a === 'closeIssue') act.closeIssue(id);
+  else if (a === 'stock') act.setItem(t.dataset.id, {stock:!s.items[t.dataset.id].stock});
+  else if (a === 'online') act.setRider(t.dataset.id, {online:!s.riders.find(r => r.id === t.dataset.id).online});
+  else if (a === 'approve') { act.approve(t.dataset.k, t.dataset.id, true); toast('Approved'); }
+  else if (a === 'deny') act.approve(t.dataset.k, t.dataset.id, false);
+  else if (a === 'area') act.setArea(t.dataset.id, !s.areas[t.dataset.id]);
+  else if (a === 'gateway') { act.setSettings(g => g.gateway = t.dataset.g); toast('Online payments now route to ' + t.dataset.g); }
+  else if (a === 'method') act.setSettings(g => g.methods[t.dataset.m] = !g.methods[t.dataset.m]);
+  render();
+});
+const rb = document.getElementById('reset'); if (!PF.live) { rb.hidden = false; rb.addEventListener('click', () => { PF.reset(); ui.sel = null; toast('Demo data reset'); }); }
+let seen = null;
+PF.start('admin', s => { const fresh = s.orders.filter(o => o.status === 'PLACED').map(o => o.id); if (seen) { const n = s.orders.find(o => o.status === 'PLACED' && !seen.includes(o.id)); if (n) { toast('New order ' + n.id + ' from ' + n.addr.name); PF.beep(); } } if (s.ready && s.me) seen = fresh; render(); });
+PF.run(cv => { if (cv.dataset.areas) return {anim:false}; const o = PF.find(cv.dataset.order); return o ? PF.orderMap(o) : null; });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14633B">
+<title>Pakka Fresh Customer App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../appcore/core.css">
+<style>
+body{display:flex;flex-direction:column;max-width:520px;margin:0 auto;background:var(--bg)}
+.top{background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:12px}
+.top .wm{font-size:24px}
+.top select{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 8px;font-weight:600;font-size:14.5px;max-width:170px}
+.back{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;line-height:1}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px 24px}
+nav{display:flex;background:var(--card);border-top:1px solid var(--line)}
+nav button{flex:1;min-height:56px;border:0;background:none;font-weight:700;color:var(--mut);border-top:3px solid transparent}
+nav button.on{color:var(--leaf2);border-top-color:var(--leaf)}
+.cartbar{margin:0 12px 10px;background:var(--leaf);color:#fff;border:0;border-radius:14px;min-height:56px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:16.5px}
+.cartbar:active{background:var(--leaf2)}
+.loc{color:var(--leaf2);border-color:#B9D6C4;background:var(--leaf-soft)}
+.locbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.board-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:4px}
+.board-head h1{font-size:26px}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:12px 16px;margin:0 -16px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;min-height:42px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:700;color:var(--mut)}
+.cats button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.rates{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.rate{display:flex;align-items:center;gap:12px;padding:14px 14px;border-top:1px solid var(--line)}
+.rate:first-child{border-top:0}
+.rate h3{font:700 16.5px/1.25 var(--fb)}
+.rate .price{font-family:var(--fd);font-weight:800;font-size:19px;white-space:nowrap}
+.add{min-width:92px;min-height:44px;border-radius:11px;border:1.5px solid var(--leaf);background:#fff;color:var(--leaf2);font-weight:800}
+.step{display:flex;align-items:center;min-width:92px;height:44px;border-radius:11px;background:var(--leaf);color:#fff;overflow:hidden}
+.step button{flex:1;height:100%;border:0;background:none;color:#fff;font-size:22px;font-weight:700}
+.step span{min-width:26px;text-align:center;font-weight:800}
+h2.sec{font-size:18px;margin:22px 0 10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{min-height:50px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;font-weight:700;padding:6px 10px;text-align:center}
+.opt.on{border-color:var(--leaf);background:var(--leaf-soft);color:var(--leaf2)}
+.bill{display:grid;grid-template-columns:1fr auto;gap:8px 12px;font-size:15.5px}
+.bill .tot{font-family:var(--fd);font-weight:800;font-size:20px;border-top:1px dashed var(--line);padding-top:10px}
+.sheet-bg{position:fixed;inset:0;background:rgba(17,32,26,.5);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:520px;max-height:92%;overflow-y:auto;border-radius:20px 20px 0 0;padding:18px 16px 20px;animation:up .26s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.method{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:8px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;text-align:left;font-weight:700}
+.method.on{border-color:var(--leaf);background:var(--leaf-soft)}
+.method .dot{width:20px;height:20px;border-radius:50%;border:2px solid #9FB0A4;flex:none}
+.method.on .dot{border:6px solid var(--leaf)}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--leaf-soft);border-top-color:var(--leaf);animation:sp .8s linear infinite;margin:18px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:flex;gap:12px;padding-bottom:14px;position:relative;color:var(--mut)}
+.steps li::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid #B4C0B6;background:#fff;flex:none;margin-top:4px;z-index:1}
+.steps li::after{content:"";position:absolute;left:6px;top:18px;bottom:-4px;width:2px;background:#D3DCD2}
+.steps li:last-child{padding-bottom:0}.steps li:last-child::after{display:none}
+.steps li.done{color:var(--ink)}.steps li.done::before{background:var(--leaf);border-color:var(--leaf)}.steps li.done::after{background:var(--leaf)}
+.steps li.now{color:var(--ink);font-weight:700}.steps li.now::before{border-color:var(--leaf);box-shadow:0 0 0 4px var(--leaf-soft)}
+.hero{background:var(--leaf2);color:#fff;border-radius:var(--r);padding:18px}
+.hero h1{font-size:24px}.hero p{margin:6px 0 0;color:#CFE5D7}
+.ocard{display:block;width:100%;text-align:left}
+.stars{display:flex;gap:6px}.stars button{width:48px;height:48px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-weight:800;font-size:17px}
+.stars button.on{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.splash{position:fixed;inset:0;background:var(--leaf2);z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;animation:out .45s 1.15s forwards;pointer-events:none}
+.splash .wm{font-size:44px;animation:pop .6s cubic-bezier(.2,.9,.2,1) both}.splash .wm b{color:#FF6B73}.splash .wm i{color:#fff}
+.splash p{margin:0;color:#CFE5D7;font-weight:600;letter-spacing:.04em;animation:pop .6s .15s cubic-bezier(.2,.9,.2,1) both}
+@keyframes pop{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+@keyframes out{to{opacity:0;visibility:hidden}}
+</style>
+</head>
+<body>
+<div class="splash" aria-hidden="true"><div class="wm"><b>pakka</b> <i>fresh</i></div><p>fresh at doorstep</p></div>
+<div id="app" style="display:contents"></div>
+<div id="toast" class="toast" role="status"></div>
+<script src="../appcore/config.js"></script>
+<script src="../appcore/core.js"></script>
+<script>
+(() => {
+const {esc, money, clock, act, NODES, ITEM, CATS, CATALOG, SLOTS, METHODS, idx} = PF;
+const app = document.getElementById('app');
+const ui = {view:'shop', cat:'chicken', track:null, pay:null, err:''};
+let cart = PF.local.get('pf.cart', {});
+let d = Object.assign({name:'', phone:'', area:'gachibowli', line:'', landmark:'', pin:null, day:0, slot:1, coupon:''}, PF.local.get('pf.draft', {}));
+const keep = () => { PF.local.set('pf.cart', cart); PF.local.set('pf.draft', d); };
+const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); };
+const pinFor = () => d.pin || {x:NODES[d.area].x+.035, y:NODES[d.area].y+.03};
+const dayLabel = i => { const t = new Date(Date.now() + (i+1)*864e5); return (i ? 'Day after' : 'Tomorrow') + ', ' + t.toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'}); };
+const count = () => Object.keys(cart).reduce((n,k) => n + (cart[k] || 0), 0);
+const mine = s => s.orders.slice().sort((a,b) => b.created - a.created);
+window.addEventListener('pf-error', e => toast(e.detail));
+
+
+function header(s, title, back) {
+  if (back) return `<header class="top"><button class="back" data-a="go" data-v="${back}" aria-label="Back">‹</button><h2 style="font-size:19px">${esc(title)}</h2></header>`;
+  const opts = PF.AREA_IDS.slice().sort((a,b) => (s.areas[b]-s.areas[a]) || NODES[a].name.localeCompare(NODES[b].name)).map(a => `<option value="${a}" ${a===d.area?'selected':''} ${s.areas[a]?'':'disabled'}>${esc(NODES[a].name)}${s.areas[a]?'':' (coming soon)'}</option>`).join('');
+  return `<header class="top"><div class="wm grow"><b>pakka</b> <i>fresh</i></div><label class="small mut" for="areaSel">Deliver to</label><select id="areaSel">${opts}</select></header>`;
+}
+function stepper(id, s) {
+  const it = s.items[id], q = cart[id] || 0;
+  if (ITEM[id].soon) return PF.pill('Coming soon','mut');
+  if (!it.stock) return PF.pill('Sold out today','crit');
+  return q ? `<div class="step"><button data-a="dec" data-id="${id}" aria-label="Remove one">−</button><span class="num">${q}</span><button data-a="inc" data-id="${id}" aria-label="Add one">+</button></div>` : `<button class="add" data-a="inc" data-id="${id}">Add</button>`;
+}
+function shop(s) {
+  const rows = CATALOG.filter(i => i.cat === ui.cat).map(i => `<div class="rate"><div class="grow"><h3>${esc(i.name)}</h3><div class="small mut">${esc(i.note)} · ${esc(i.unit)}</div></div>${i.soon ? '' : `<div class="price num">${money(s.items[i.id].price)}</div>`}${stepper(i.id, s)}</div>`).join('');
+  return `<div class="locbar"><span class="small mut">Delivering to <b style="color:var(--ink)">${esc(NODES[d.area].name)}</b>${d.gps?' · from your location':''}</span><button class="btn sm loc" data-a="locate" ${ui.locating?'disabled':''}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg>${ui.locating?'Finding you…':'Use my current location'}</button></div><div class="board-head"><h1>Today's rates</h1><span class="small mut">${new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}</span></div>
+  <p class="small mut" style="margin:0">Pre-order now. We cut it fresh and deliver in your slot. Sample rates shown.</p>
+  <div class="cats">${CATS.map(c => `<button class="${c[0]===ui.cat?'on':''}" data-a="cat" data-c="${c[0]}">${c[1]}</button>`).join('')}</div>
+  <div class="rates">${rows}</div>`;
+}
+function cartView(s) {
+  const ids = Object.keys(cart).filter(k => cart[k] > 0 && s.items[k] && s.items[k].stock);
+  if (!ids.length) return `<div class="card stack" style="text-align:center;padding:32px 16px"><h2>Your cart is empty</h2><p class="mut" style="margin:0">Add items from today's rates.</p><button class="btn pri" data-a="go" data-v="shop">See today's rates</button></div>`;
+  const b = PF.bill(s, cart, d.coupon);
+  const items = ids.map(id => `<div class="rate"><div class="grow"><h3>${esc(ITEM[id].name)}</h3><div class="small mut">${esc(ITEM[id].unit)} · ${money(s.items[id].price)} each</div></div><div class="price num">${money(s.items[id].price*cart[id])}</div>${stepper(id, s)}</div>`).join('');
+  return `<div class="rates">${items}</div>
+  <h2 class="sec">1. Delivery slot</h2>
+  <div class="seg">${[0,1].map(i => `<button class="opt ${d.day===i?'on':''}" data-a="day" data-i="${i}">${dayLabel(i)}</button>`).join('')}</div>
+  <div class="seg" style="margin-top:8px">${SLOTS.map((x,i) => `<button class="opt ${d.slot===i?'on':''}" data-a="slot" data-i="${i}">${x}</button>`).join('')}</div>
+  <h2 class="sec">2. Delivery address</h2>
+  <div class="card stack">
+    <label class="field">Your name<input id="f-name" data-f="name" value="${esc(d.name)}" autocomplete="name" placeholder="Full name"></label>
+    <label class="field">Mobile number<input id="f-phone" data-f="phone" value="${esc(d.phone)}" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10 digit number"></label>
+    <label class="field">Flat, building, street<input id="f-line" data-f="line" value="${esc(d.line)}" autocomplete="street-address" placeholder="Flat 302, Sri Sai Residency"></label>
+    <label class="field">Landmark (optional)<input id="f-landmark" data-f="landmark" value="${esc(d.landmark)}" placeholder="Near the temple"></label>
+    <button class="btn loc block" data-a="locate" ${ui.locating?'disabled':''}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg>${ui.locating?'Finding you…':'Use my current location'}</button>
+    <div><div class="row between" style="margin-bottom:6px"><b>${esc(NODES[d.area].name)}</b><span class="small mut">Tap the map to set your exact spot</span></div><canvas class="map" id="pick" data-pick="1"></canvas></div>
+    ${PF.live ? '' : '<button class="link" data-a="sample" style="align-self:flex-start">Fill sample details for the demo</button>'}
+  </div>
+  <h2 class="sec">3. Coupon</h2>
+  <div class="row"><div class="field grow"><input id="f-coupon" data-f="coupon" value="${esc(d.coupon)}" placeholder="Try PAKKA50" autocapitalize="characters" aria-label="Coupon code"></div><button class="btn" data-a="render">Apply</button></div>
+  <h2 class="sec">Bill</h2>
+  <div class="card bill num"><span>Item total</span><span>${money(b.items)}</span><span>Delivery fee${b.delivery?'':' (free above ₹599)'}</span><span>${b.delivery?money(b.delivery):'Free'}</span><span>Handling</span><span>${money(b.handling)}</span>${b.discount?`<span style="color:var(--leaf)">Coupon PAKKA50</span><span style="color:var(--leaf)">−${money(b.discount)}</span>`:''}<span class="tot">To pay</span><span class="tot">${money(b.total)}</span></div>
+  ${ui.err ? `<p class="note" style="background:var(--cut-soft);color:#7A1119;margin:14px 0 0" role="alert">${esc(ui.err)}</p>` : ''}
+  <button class="btn pri block" style="margin-top:16px;min-height:56px;font-size:17px" data-a="checkout">Choose payment · ${money(b.total)}</button>`;
+}
+function paySheet(s) {
+  if (!ui.pay) return '';
+  const b = PF.bill(s, cart, d.coupon), p = ui.pay, m = s.settings.methods;
+  if (p.busy) return `<div class="sheet-bg"><div class="sheet" style="text-align:center"><div class="spin"></div><h2>Confirming payment</h2><p class="mut">Status: PAYMENT_PENDING. Waiting for ${esc(s.settings.gateway)} to confirm.</p></div></div>`;
+  const list = [];
+  if (m.upi) ['Google Pay','PhonePe','Paytm','BHIM or any UPI app'].forEach(a => list.push(['upi', a, 'UPI · ' + a]));
+  if (m.card) list.push(['card','', 'Credit or debit card']);
+  if (m.netbanking) list.push(['netbanking','', 'Net banking']);
+  if (m.wallet) list.push(['wallet','', 'Wallets']);
+  if (m.cod) list.push(['cod','', 'Pay on delivery (cash or UPI)']);
+  const cod = p.method === 'cod';
+  return `<div class="sheet-bg" data-a="closepay"><div class="sheet stack" role="dialog" aria-label="Payment">
+    <div class="row between"><h2>Pay ${money(b.total)}</h2><button class="back" data-a="closepay" aria-label="Close">×</button></div>
+    <p class="note" style="margin:0">Online payment is in test mode: no money is taken, and the order is marked as a test payment. It will go through <b>${esc(s.settings.gateway)}</b> once its live keys are linked. Pay on delivery works normally.</p>
+    ${p.failed ? `<p class="note" style="margin:0;background:var(--cut-soft);color:#7A1119" role="alert">Payment failed. No order was created and your cart is safe. Try again or pick another method.</p>` : ''}
+    ${list.map(x => `<button class="method ${p.method===x[0]&&p.app===x[1]?'on':''}" data-a="method" data-m="${x[0]}" data-app="${esc(x[1])}"><span class="dot"></span>${esc(x[2])}</button>`).join('')}
+    <button class="btn pri block" style="min-height:56px;font-size:17px" data-a="pay" data-ok="1">${cod ? 'Place order · pay ' + money(b.total) + ' on delivery' : 'Pay ' + money(b.total)}</button>
+    ${cod ? '' : `<button class="link" data-a="pay" data-ok="0" style="align-self:center">Simulate a failed payment</button>`}
+  </div></div>`;
+}
+const HEAD = {PLACED:['Order placed','Waiting for the outlet to confirm.'], ACCEPTED:['Order confirmed','Your slot is locked.'], PREPARING:['Being cut and packed','Fresh, just for your order.'], RIDER_ASSIGNED:['Rider assigned','He is heading to the outlet.'], RIDER_ARRIVED:['Rider is at the outlet','Picking up your order.'], PICKED_UP:['Order picked up','Leaving the outlet now.'], OUT_FOR_DELIVERY:['On the way',''], ARRIVED:['Rider is at your door','Share the delivery code below.'], DELIVERED:['Delivered','Enjoy your meal.'], COMPLETED:['Delivered','Thank you for ordering.'], CANCELLED:['Order cancelled','']};
+const STEPS = [['Order placed',1],['Confirmed by outlet',2],['Cutting and packing',3],['Rider assigned',4],['Picked up, on the way',6],['Delivered',9]];
+function track(s) {
+  const o = s.orders.find(x => x.id === ui.track); if (!o) return '';
+  const i = idx(o.status), h = HEAD[o.status], cx = o.status === 'CANCELLED', r = o.riderId ? o.rider : null;
+  const sub = cx ? esc(o.cancel.reason) + (o.pay.status === 'REFUNDED' ? '. ' + money(o.bill.total) + ' refunded to your ' + esc(o.pay.label) + '.' : '.') : o.status === 'OUT_FOR_DELIVERY' ? `<span data-eta="${o.id}">About ${PF.eta(o)} min away</span>` : esc(h[1]);
+  const steps = cx ? '' : `<ol class="steps card">${STEPS.map((st,k) => { const next = STEPS[k+1] ? STEPS[k+1][1] : 99; const cls = i >= next || i >= 9 ? 'done' : i >= st[1] ? 'now' : ''; const tl = o.timeline.find(t => idx(t.s) >= st[1]); return `<li class="${cls}"><span class="grow">${st[0]}</span>${tl && cls ? `<span class="small mut num">${clock(tl.t)}</span>` : ''}</li>`; }).join('')}</ol>`;
+  const rate = i >= 9 ? `<div class="card stack"><b>${o.rating ? 'Thanks for rating' : 'How was your order?'}</b><div class="stars">${[1,2,3,4,5].map(n => `<button class="${o.rating>=n?'on':''}" data-a="rate" data-n="${n}" aria-label="${n} out of 5">${n}</button>`).join('')}</div>${o.issue ? `<p class="small mut" style="margin:0">Issue reported: ${esc(o.issue.text)}. ${o.pay.status==='REFUNDED'?'Refund issued.':o.issue.open?'Our team is checking.':'Closed by support.'}</p>` : `<button class="link" data-a="issue" style="align-self:flex-start">Report a wrong or missing item</button>`}</div>` : '';
+  return `<div class="stack">
+    <div class="hero" style="${cx?'background:#3A4640':''}"><div class="small" style="color:#CFE5D7">${o.id} · ${esc(o.slot.day)}, ${esc(o.slot.label)}</div><h1>${h[0]}</h1><p>${sub}</p></div>
+    ${!cx && i < 9 ? `<canvas class="map" data-order="${o.id}"></canvas>` : ''}
+    ${!cx && i >= 1 && i < 9 ? `<div class="card row between"><div><b>Delivery code</b><div class="small mut">Tell this to the rider at your door</div></div><div class="code">${o.otp}</div></div>` : ''}
+    ${r && i < 9 ? `<div class="card row between"><div><b>${esc(r.name)}</b><div class="small mut">Your delivery partner · ${esc(r.bike)}</div></div><a class="tel num" href="tel:${esc(r.phone.replace(/\s/g,''))}">Call ${esc(r.phone)}</a></div>` : ''}
+    ${steps}${rate}
+    <div class="card stack"><b>Items</b>${o.items.map(x => `<div class="row between"><span>${x.qty} × ${esc(x.name)} <span class="small mut">${esc(x.unit)}</span></span><span class="num">${money(x.qty*x.price)}</span></div>`).join('')}
+      <div class="row between" style="border-top:1px dashed var(--line);padding-top:10px"><b>Total</b><b class="num">${money(o.bill.total)}</b></div>
+      <div class="row between small"><span class="mut">${esc(o.pay.label)}</span>${PF.payPill(o)}</div>
+      <div class="small mut">${esc(o.addr.line)}, ${esc(NODES[o.addr.area].name)}</div></div>
+    ${i >= 1 && i <= 2 ? `<button class="btn red block" data-a="cancel">Cancel order (free until packing starts)</button>` : ''}
+    ${i >= 3 && i < 9 ? `<p class="small mut" style="text-align:center;margin:0">Packing has started, so this order can no longer be cancelled in the app.</p>` : ''}
+  </div>`;
+}
+function orders(s) {
+  const list = mine(s);
+  if (!list.length) return `<div class="card stack" style="text-align:center;padding:32px 16px"><h2>No orders yet</h2><p class="mut" style="margin:0">Your orders and live tracking show up here.</p><button class="btn pri" data-a="go" data-v="shop">See today's rates</button></div>`;
+  return `<h1 style="font-size:26px;margin-bottom:12px">My orders</h1><div class="stack">${list.map(o => `<button class="card ocard" data-a="open" data-id="${o.id}"><div class="row between"><b>${o.id}</b>${PF.stPill(o)}</div><div class="small mut" style="margin-top:6px">${o.items.map(x => x.qty + ' × ' + esc(x.name)).join(', ')}</div><div class="row between" style="margin-top:8px"><span class="small mut">${esc(o.slot.day)}, ${esc(o.slot.label)}</span><b class="num">${money(o.bill.total)}</b></div></button>`).join('')}</div>`;
+}
+function locate() {
+  const fail = m => { ui.locating = false; render(); toast(m); };
+  if (!navigator.geolocation) return fail('This browser cannot share location. Pick your area instead.');
+  ui.locating = true; render();
+  try { navigator.geolocation.getCurrentPosition(p => {
+    const r = PF.fromGps(p.coords.latitude, p.coords.longitude);
+    if (!r) return fail('We do not deliver to your current location yet.');
+    if (!PF.get().areas[r.area]) return fail(NODES[r.area].name + ' is coming soon. Pick another area for now.');
+    d.area = r.area; d.pin = r.pin; d.gps = {lat:+p.coords.latitude.toFixed(5), lng:+p.coords.longitude.toFixed(5)}; keep();
+    fail('Location set to ' + NODES[r.area].name);
+  }, e => fail(e.code === 1 ? 'Location permission is blocked. Allow it for this site, or pick your area.' : 'Could not get your location. Pick your area instead.'), {enableHighAccuracy:true, timeout:10000, maximumAge:60000}); }
+  catch (e) { fail('Location is not available here. Pick your area instead.'); }
+}
+let filled = false;
+function render() {
+  const s = PF.get();
+  if (PF.gate(app, {title:'Create your account', sub:'Fresh chicken, mutton and fish, cut for your order and delivered in your slot.', cta:'Continue', fields:[{k:'name',label:'Your name',ph:'Full name'},{k:'phone',label:'Mobile number',ph:'10 digit number'}]})) return;
+  if (!filled) { filled = true; const m = s.me; if (!d.name) d.name = m.name || ''; if (!d.phone) d.phone = (m.phone || '').replace(/\s/g,''); if (!d.line && m.line) { d.line = m.line; d.landmark = m.landmark || ''; if (m.area && s.areas[m.area]) { d.area = m.area; d.pin = m.pin || null; } } }
+  if (!s.areas[d.area]) { d.area = PF.AREA_IDS.find(a => s.areas[a]) || d.area; d.pin = null; }
+  const n = count(), b = PF.bill(s, cart, d.coupon), v = ui.view;
+  const body = v === 'shop' ? shop(s) : v === 'cart' ? cartView(s) : v === 'track' ? track(s) : orders(s);
+  PF.paint(app, (PF.live ? '' : '<div class="demo">Demo mode. Orders stay on this phone.</div>') + (v === 'cart' ? header(s,'Your cart','shop') : v === 'track' ? header(s,'Track order','orders') : header(s)) +
+    `<main data-scroll="${v}">${body}</main>` +
+    (v === 'shop' && n ? `<button class="cartbar" data-a="go" data-v="cart"><span>${n} item${n>1?'s':''} · <span class="num">${money(b.items)}</span></span><span>View cart ›</span></button>` : '') +
+    (v === 'shop' || v === 'orders' ? `<nav><button class="${v==='shop'?'on':''}" data-a="go" data-v="shop">Shop</button><button class="${v==='orders'?'on':''}" data-a="go" data-v="orders">My orders${mine(s).some(o => idx(o.status) < 9 && o.status !== 'CANCELLED') ? ' •' : ''}</button></nav>` : '') + paySheet(s));
+}
+app.addEventListener('input', e => { const f = e.target.dataset.f; if (f) { d[f] = f === 'phone' ? e.target.value.replace(/\D/g,'') : e.target.value; keep(); } });
+app.addEventListener('change', e => { if (e.target.id === 'areaSel') { d.area = e.target.value; d.pin = null; d.gps = null; keep(); render(); toast('Delivering to ' + NODES[d.area].name); } });
+app.addEventListener('click', e => {
+  const cv = e.target.closest('canvas[data-pick]');
+  if (cv && cv._xy) { const p = cv._xy(e), n = PF.nearestArea(p), s = PF.get();
+    if (n.d > .13) return toast('Tap closer to an area we deliver to');
+    if (!s.areas[n.id]) return toast(NODES[n.id].name + ' is coming soon');
+    d.area = n.id; d.pin = p; d.gps = null; keep(); render(); return; }
+  const t = e.target.closest('[data-a]'); if (!t) return;
+  const a = t.dataset.a, s = PF.get();
+  if (a === 'closepay') { if (e.target !== t && !e.target.closest('.back')) return; ui.pay = null; }
+  else if (a === 'go') { ui.view = t.dataset.v; ui.err = ''; }
+  else if (a === 'locate') return locate();
+  else if (a === 'cat') ui.cat = t.dataset.c;
+  else if (a === 'inc') cart[t.dataset.id] = Math.min(20, (cart[t.dataset.id] || 0) + 1);
+  else if (a === 'dec') { cart[t.dataset.id] = Math.max(0, (cart[t.dataset.id] || 0) - 1); if (!cart[t.dataset.id]) delete cart[t.dataset.id]; }
+  else if (a === 'day') d.day = +t.dataset.i;
+  else if (a === 'slot') d.slot = +t.dataset.i;
+  else if (a === 'sample') Object.assign(d, {name:'Manu Y', phone:'9000000030', line:'Flat 1104, Lake View Towers', landmark:'Opposite the park'});
+  else if (a === 'checkout') {
+    ui.err = !d.name.trim() ? 'Enter your name.' : !/^\d{10}$/.test(d.phone) ? 'Enter a 10 digit mobile number.' : !d.line.trim() ? 'Enter your flat, building and street.' : '';
+    if (!ui.err) { const m = s.settings.methods; ui.pay = {method: m.upi ? 'upi' : m.cod ? 'cod' : 'card', app: m.upi ? 'Google Pay' : ''}; }
+    else setTimeout(() => { const n = app.querySelector('[role=alert]'); n && n.scrollIntoView({block:'center', behavior:'smooth'}); }, 30);
+  }
+  else if (a === 'method') { ui.pay.method = t.dataset.m; ui.pay.app = t.dataset.app; ui.pay.failed = false; }
+  else if (a === 'pay') {
+    const ok = t.dataset.ok === '1', p = ui.pay, total = PF.bill(s, cart, d.coupon).total;
+    const done = () => {
+      if (!ok) { ui.pay = {method:p.method, app:p.app, failed:true}; return render(); }
+      const live = {}; Object.keys(cart).forEach(k => { if (cart[k] > 0 && s.items[k].stock) live[k] = cart[k]; });
+      const pin = pinFor();
+      act.place(live, d.coupon, {name:d.name.trim(), phone:d.phone.replace(/(\d{5})/, '$1 '), area:d.area, line:d.line.trim(), landmark:d.landmark.trim(), pin, gps:d.gps || null}, {day:dayLabel(d.day), label:SLOTS[d.slot]}, p.method, p.app).then(id => {
+        if (!id) { ui.pay = {method:p.method, app:p.app}; return render(); }
+        act.saveProfile({line:d.line.trim(), landmark:d.landmark.trim(), area:d.area, pin});
+        cart = {}; d.coupon = ''; keep(); ui.pay = null; ui.view = 'track'; ui.track = id; render(); toast('Order ' + id + ' placed'); });
+    };
+    if (p.method === 'cod') return done();
+    ui.pay.busy = true; render(); setTimeout(done, 1500); return;
+  }
+  else if (a === 'open') { ui.view = 'track'; ui.track = t.dataset.id; }
+  else if (a === 'cancel') act.cancel(ui.track).then(ok => toast(ok === true ? 'Order cancelled' : 'This order can no longer be cancelled'));
+  else if (a === 'rate') act.complete(ui.track, +t.dataset.n);
+  else if (a === 'issue') { act.issue(ui.track, 'Wrong or missing item'); toast('Reported. Our team will check and refund if needed.'); }
+  keep(); render();
+});
+const sp = document.querySelector('.splash'); if (sp) { sp.addEventListener('animationend', e => { if (e.animationName === 'out') sp.remove(); }); setTimeout(() => sp.remove(), 2200); }
+PF.start('customer', render);
+PF.run(cv => { if (cv.dataset.pick) return {pin:pinFor(), area:d.area, anim:false, _k:d.area}; const o = PF.find(cv.dataset.order); return o ? PF.orderMap(o) : null; });
+})();
+</script>
+</body>
+</html>
