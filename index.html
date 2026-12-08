@@ -104,6 +104,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.12;text-wrap:b
 .stp button{width:38px;height:46px;border:0;background:none;color:#fff;font-size:21px;font-weight:600}
 .stp output{min-width:52px;text-align:center;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
 .side{display:none}
+.fly svg{width:26px;height:26px}span.fly{display:grid;place-items:center;background:var(--paper);color:var(--wine)}
 .fly{position:fixed;z-index:40;width:56px;height:56px;border-radius:12px;object-fit:cover;pointer-events:none;box-shadow:0 8px 16px -6px rgba(0,0,0,.4)}
 @media (min-width:860px){
   .tabs{top:60px}
@@ -304,14 +305,17 @@ const P=[
 ['natu-curry-cut','natu','Natu Kodi Curry Cut',650,'Country chicken, bone-in pieces, skin on, singed and cleaned.'],['natu-whole','natu','Natu Kodi, Whole Bird',620,'Singed, cleaned and kept whole. Cut to your liking on request.'],
 ['mutton-curry-cut','mutton','Mutton Curry Cut',950,'Bone-in pieces from leg and shoulder. The classic Sunday curry cut.'],['mutton-boneless','mutton','Mutton Boneless',1150,'Lean cubes for pepper fry, sukka and kebabs.'],['mutton-biryani-cut','mutton','Mutton Biryani Cut',980,'Larger bone-in pieces for dum biryani.'],
 ['mutton-keema','mutton','Mutton Keema',1000,'Freshly minced for kheema, haleem and shami kebab.'],['mutton-chops','mutton','Mutton Chops and Ribs',980,'For fry, roast and grill.'],['mutton-liver','mutton','Mutton Liver',800,'Cleaned and sliced, ready for fry.'],
+['mutton-head','mutton','Mutton Head (Talakaya)',400,'<span class="te" lang="te">తలకాయ</span>. Singed, cleaned and cut into pieces for talakaya kura.','','cut'],['mutton-boti','mutton','Mutton Boti',400,'<span class="te" lang="te">బోటి</span>. Cleaned thoroughly and cut, ready for boti curry and fry.','','cut'],['mutton-soup-bones','mutton','Mutton Bones for Soup',350,'Marrow and joint bones, cut to size for bone soup.','','cut'],
 ['fish-rohu','fish','Rohu',240,'Cleaned and cut into curry pieces or fry slices.'],['fish-katla','fish','Katla',260,'Curry pieces. Head on request.'],['fish-murrel','fish','Murrel (Korameenu)',650,'Cleaned and cut for pulusu.'],['fish-pomfret','fish','Pomfret',900,'Whole, scaled and cleaned for fry.'],['fish-seer','fish','Seer Fish (Vanjaram)',1100,'Steaks for tawa fry.'],
 ['prawns-medium','prawns','Medium Prawns',520,'Cleaned and deveined for curry and fry.'],['prawns-tiger','prawns','Tiger Prawns, Large',850,'Shell on or off, for grill and roast.'],['prawns-small','prawns','Small Prawns',420,'Cleaned, for fry, pulusu and pickle.'],
-['eggs-farm','eggs','Farm Eggs, White',6.5,'Fresh white farm eggs, checked and packed in a tray.','egg'],
+['eggs-farm','eggs','Farm Eggs, White',6.5,'Fresh white farm eggs, checked and packed in a tray.','egg'],['eggs-natu','eggs','Natu Kodi Eggs',18,'<span class="te" lang="te">నాటు కోడి గుడ్లు</span>. Country chicken eggs, checked and packed.','egg','egg'],
 ['pickle-chicken','pickles','Chicken Pickle',0,'చికెన్ పచ్చడి','soon'],['pickle-prawns','pickles','Prawns Pickle',0,'రొయ్యల పచ్చడి','soon'],['pickle-mutton','pickles','Mutton Pickle',0,'మటన్ పచ్చడి','soon']];
 /* with bone or boneless: shown as a label on each cut, and as a filter where a category has both */
-const BONE={};'chicken-curry-cut chicken-curry-skinless chicken-drumsticks chicken-wings chicken-whole natu-curry-cut natu-whole mutton-curry-cut mutton-biryani-cut mutton-chops'.split(' ').forEach(id=>BONE[id]='bone');
-'chicken-boneless chicken-keema chicken-liver-gizzard mutton-boneless mutton-keema mutton-liver'.split(' ').forEach(id=>BONE[id]='boneless');
+const BONE={};'chicken-curry-cut chicken-curry-skinless chicken-drumsticks chicken-wings chicken-whole natu-curry-cut natu-whole mutton-curry-cut mutton-biryani-cut mutton-chops mutton-head mutton-soup-bones'.split(' ').forEach(id=>BONE[id]='bone');
+'chicken-boneless chicken-keema chicken-liver-gizzard mutton-boneless mutton-keema mutton-liver mutton-boti'.split(' ').forEach(id=>BONE[id]='boneless');
 const BL={bone:'With bone',boneless:'Boneless'},BF=[['all','All','అన్నీ'],['bone','With bone','ఎముకలతో'],['boneless','Boneless','బోన్‌లెస్']];
+const ICO={cut:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 13.5a7.5 7.5 0 0 1 15 0v1h-15z"/><path d="M3 17.5h18M12 6V4"/></svg>',egg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3.5c3.2 0 6 5 6 9.2a6 6 0 0 1-12 0c0-4.200 2.800-9.200 6-9.200z"/></svg>'};
+const pic=p=>p[6]?`<span class="ph" aria-hidden="true">${ICO[p[6]]}</span>`:`<img src="assets/img/g-p-${p[0]}.webp" alt="" width="76" height="76" loading="lazy">`;
 const JAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5h8v3H8z"/><path d="M8.5 6.5C6.5 7.6 6 9 6 10.5V18a2.5 2.5 0 0 0 2.5 2.5h7A2.5 2.5 0 0 0 18 18v-7.5c0-1.5-.5-2.9-2.5-4"/><path d="M6 11.5h12M6 16.5h12"/></svg>';
 const SLOTS=['Early morning','Morning','Midday','Evening','Late evening'];
 const by=id=>P.find(p=>p[0]===id);
@@ -330,7 +334,7 @@ function menu(){
   bf.innerHTML=both?BF.map(([k,n,te])=>`<button type="button" data-bf="${k}" aria-pressed="${k===bone}">${n}<small lang="te">${te}</small></button>`).join(''):'';
   $('#list').innerHTML=all.filter(p=>bone==='all'||BONE[p[0]]===bone).map(p=>{const id=p[0],tg=BONE[id]?`<span class="tg">${BL[BONE[id]]}</span>`:'';
     if(p[5]==='soon')return `<li class="it"><span class="ph" aria-hidden="true">${JAR}</span><div><h3>${p[2]}</h3><p class="ds te" lang="te">${p[4]}</p></div><span class="soon">Coming soon</span></li>`;
-    const g=cart.get(id),u=U(id);return `<li class="it" data-row="${id}"><img src="assets/img/g-p-${id}.webp" alt="" width="76" height="76" loading="lazy"><div><h3>${p[2]}</h3><p class="ds">${p[4]}</p><p class="r">${u.rate(p[3])}${tg}</p></div>${g?stp(id,g):`<button class="addb" type="button" data-add="${id}" aria-label="Add ${p[2]}, ${u.fmt(u.def)}">Add</button>`}${g?`<div class="wts">${u.opts.map(w=>`<button type="button" data-set="${id}" data-g="${w}" aria-pressed="${g===w}">${u.fmt(w)}</button>`).join('')}<span>${u.fmt(g)} = ${inr(amt(id,g))}</span></div>`:''}</li>`}).join('');
+    const g=cart.get(id),u=U(id);return `<li class="it" data-row="${id}">${pic(p)}<div><h3>${p[2]}</h3><p class="ds">${p[4]}</p><p class="r">${u.rate(p[3])}${tg}</p></div>${g?stp(id,g):`<button class="addb" type="button" data-add="${id}" aria-label="Add ${p[2]}, ${u.fmt(u.def)}">Add</button>`}${g?`<div class="wts">${u.opts.map(w=>`<button type="button" data-set="${id}" data-g="${w}" aria-pressed="${g===w}">${u.fmt(w)}</button>`).join('')}<span>${u.fmt(g)} = ${inr(amt(id,g))}</span></div>`:''}</li>`}).join('');
 }
 function showList(){
   const l=$('#list'),b=$('#bf'),top=(b.hidden?l:b).getBoundingClientRect().top,off=60+$('#tabs').offsetHeight;
@@ -352,7 +356,7 @@ function lines(){
 function fly(img){
   if(RM||!img||!img.animate)return;
   const r=img.getBoundingClientRect(),wide=innerWidth>=860,tg=(wide?$('#hdBox'):$('#bar')).getBoundingClientRect();
-  const f=img.cloneNode();f.className='fly';f.style.left=r.left+'px';f.style.top=r.top+'px';document.body.appendChild(f);
+  const f=img.cloneNode(true);f.className='fly';f.style.left=r.left+'px';f.style.top=r.top+'px';document.body.appendChild(f);
   const dx=(tg.width?tg.left+(wide?tg.width/2:40):40)-r.left-28,dy=(tg.height?tg.top:innerHeight-70)-r.top,fin=()=>f.remove();
   f.animate([{transform:'none'},{transform:`translate(${dx}px,${dy}px) scale(.3)`,opacity:.3}],{duration:480,easing:'cubic-bezier(.5,0,.7,.4)'}).finished.then(fin,fin);
 }
@@ -398,7 +402,7 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(
 $('#bf').addEventListener('click',e=>{const b=e.target.closest('[data-bf]');if(b&&b.dataset.bf!==bone){bone=b.dataset.bf;menu();showList()}});
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-add]'),i=e.target.closest('[data-inc]'),d=e.target.closest('[data-dec]');
-  if(a){fly(a.closest('.it').querySelector('img'));change(a.dataset.add,U(a.dataset.add).def)}
+  if(a){fly(a.closest('.it').querySelector('img,.ph'));change(a.dataset.add,U(a.dataset.add).def)}
   else if(i)change(i.dataset.inc,U(i.dataset.inc).step);else if(d)change(d.dataset.dec,-U(d.dataset.dec).step);
   const w=e.target.closest('[data-set]');if(w)change(w.dataset.set,+w.dataset.g-(cart.get(w.dataset.set)||0));
 });
