@@ -11,6 +11,7 @@ const NODES = {
   yousufguda:{name:'Yousufguda',x:.77,y:.48},
   jubilee:{name:'Jubilee Hills',x:.65,y:.60},
   madhapur:{name:'Madhapur',x:.50,y:.50},
+  hitech:{name:'HITEC City',x:.38,y:.55},
   kphb:{name:'KPHB',x:.46,y:.26},
   pragathi:{name:'Pragathi Nagar',x:.44,y:.09},
   nizampet:{name:'Nizampet',x:.23,y:.13},
@@ -21,10 +22,10 @@ const NODES = {
   nanakramguda:{name:'Nanakramguda',x:.28,y:.84},
   manikonda:{name:'Manikonda',x:.49,y:.87}
 };
-const ROADS = [['outlet','yousufguda'],['yousufguda','jubilee'],['jubilee','madhapur'],['yousufguda','kphb'],['madhapur','kphb'],['kphb','pragathi'],['pragathi','nizampet'],['nizampet','miyapur'],['miyapur','kphb'],['miyapur','kondapur'],['kondapur','madhapur'],['kondapur','gachibowli'],['madhapur','gachibowli'],['gachibowli','findist'],['gachibowli','nanakramguda'],['findist','nanakramguda'],['nanakramguda','manikonda'],['manikonda','jubilee']];
+const ROADS = [['madhapur','hitech'],['hitech','kondapur'],['hitech','gachibowli'],['outlet','yousufguda'],['yousufguda','jubilee'],['jubilee','madhapur'],['yousufguda','kphb'],['madhapur','kphb'],['kphb','pragathi'],['pragathi','nizampet'],['nizampet','miyapur'],['miyapur','kphb'],['miyapur','kondapur'],['kondapur','madhapur'],['kondapur','gachibowli'],['madhapur','gachibowli'],['gachibowli','findist'],['gachibowli','nanakramguda'],['findist','nanakramguda'],['nanakramguda','manikonda'],['manikonda','jubilee']];
 const AREA_IDS = Object.keys(NODES).filter(k => k !== 'outlet');
 /* approximate centre of each area, used to turn a phone's GPS fix into an area and a map pin */
-const GEO = {madhapur:[17.4483,78.3915],gachibowli:[17.4401,78.3489],kondapur:[17.4622,78.3568],manikonda:[17.4023,78.3870],nanakramguda:[17.4159,78.3426],pragathi:[17.5180,78.3960],nizampet:[17.5190,78.3830],kphb:[17.4933,78.3990],miyapur:[17.4968,78.3614],jubilee:[17.4325,78.4070],findist:[17.4120,78.3380],yousufguda:[17.4370,78.4290]};
+const GEO = {madhapur:[17.4483,78.3915],hitech:[17.4474,78.3762],gachibowli:[17.4401,78.3489],kondapur:[17.4622,78.3568],manikonda:[17.4023,78.3870],nanakramguda:[17.4159,78.3426],pragathi:[17.5180,78.3960],nizampet:[17.5190,78.3830],kphb:[17.4933,78.3990],miyapur:[17.4968,78.3614],jubilee:[17.4325,78.4070],findist:[17.4120,78.3380],yousufguda:[17.4370,78.4290]};
 function fromGps(lat, lng) {
   let best = null, bd = 1e9, bx = 0, by = 0;
   Object.keys(GEO).forEach(id => { const ky = (lat-GEO[id][0])*111, kx = (lng-GEO[id][1])*106, d = Math.hypot(kx, ky); if (d < bd) { bd = d; best = id; bx = kx; by = ky; } });
@@ -32,7 +33,9 @@ function fromGps(lat, lng) {
   const c = v => Math.max(-.05, Math.min(.05, v*.014));
   return {area:best, km:bd, pin:{x:NODES[best].x + c(bx), y:NODES[best].y - c(by)}};
 }
-const LIVE0 = ['madhapur','gachibowli','kondapur','manikonda','nanakramguda','pragathi','nizampet'];
+/* live areas (Dec 2026): Pragathi Nagar and Nizampet moved to coming soon; Jubilee Hills and HITEC City added.
+   areas._v marks the plan: an older saved list is replaced by this one once; admin toggles after that are kept. */
+const LIVE0 = ['madhapur','hitech','jubilee','gachibowli','kondapur','manikonda','nanakramguda'];
 
 /* ---------- catalogue (sample rates, editable in Admin) ---------- */
 const CATS = [['chicken','Chicken'],['natu','Natu Kodi'],['mutton','Mutton'],['fish','Fish & Prawns'],['eggs','Eggs'],['pickles','Pickles']];
@@ -85,9 +88,9 @@ const mem = {ready:false, live:!!CFG, error:'', signedOut:false, login:null, me:
 const clean = o => JSON.parse(JSON.stringify(o));
 const lget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const lset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-function defaults() { const d = {items:{}, areas:{}, settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true,cod:true}}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); return d; }
+function defaults() { const d = {items:{}, areas:{}, settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true,cod:true}}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
 function setShared(sh) { const d = defaults(); sh = sh || {}; const st = sh.settings || {};
-  mem.items = Object.assign(d.items, sh.items); mem.areas = Object.assign(d.areas, sh.areas);
+  mem.items = Object.assign(d.items, sh.items); mem.areas = Object.assign(d.areas, sh.areas && sh.areas._v === 2 ? sh.areas : {});
   mem.settings = {gateway:st.gateway || d.settings.gateway, methods:Object.assign(d.settings.methods, st.methods)}; }
 function setOrders(list) { mem.orders = list.sort((a,b) => a.created - b.created); mem.txns = [];
   list.forEach(o => { if (o.pay.txn) mem.txns.push({id:o.pay.txn, order:o.id, amt:o.bill.total, method:o.pay.label, gateway:o.pay.gateway, status:'SUCCESS', t:o.created});
@@ -141,7 +144,7 @@ function seed() {
   c.timeline.push({s:'CANCELLED',t:c.created+4*m}); c.cancel = {by:'outlet',reason:'Item not available today'}; c.pay.status = 'REFUNDED'; c.pay.refundAt = c.created+4*m;
   mk(1043,'Sandeep Varma','90000 00013','gachibowli','Tower B 1204, Skyline Heights',[['c3',1],['f4',1]],'upi','OUT_FOR_DELIVERY',38,'r2',{trip:{start:t-12e3,dur:TRIP_MS}});
   mk(1044,'Farah Khan','90000 00014','manikonda','Villa 7, Green Meadows',[['n1',1],['e2',2]],'cod','RIDER_ASSIGNED',21,'r3');
-  mk(1045,'Kiran Rao','90000 00015','nizampet','H.No 4-56, Bandari Layout',[['m3',1],['c1',1]],'upi','PLACED',2,null);
+  mk(1045,'Kiran Rao','90000 00015','jubilee','H.No 4-56, Road No. 10',[['m3',1],['c1',1]],'upi','PLACED',2,null);
   return L;
 }
 
@@ -249,7 +252,7 @@ const act = {
   refund: id => ord(id, o => { if (o.issue) o.issue.open = false; if (o.pay.status === 'PAID' || o.pay.status === 'COLLECTED') { o.pay.status = 'REFUNDED'; o.pay.refundAt = now(); } }),
   closeIssue: id => ord(id, o => { if (o.issue) o.issue.open = false; }),
   setItem: (id, patch) => guard(drv.shared(sh => Object.assign(sh.items[id], patch))),
-  setArea: (id, on) => guard(drv.shared(sh => { sh.areas[id] = on; })),
+  setArea: (id, on) => guard(drv.shared(sh => { if (!sh.areas || sh.areas._v !== 2) sh.areas = defaults().areas; sh.areas[id] = on; })),
   setSettings: fn => guard(drv.shared(sh => fn(sh.settings))),
   setRider: (id, patch) => guard(drv.member('riders', id, patch)),
   /* the name, mobile and bike the outlet types in for an order; the customer sees it on the order screen */
