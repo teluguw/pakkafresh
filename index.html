@@ -73,25 +73,41 @@ if(Date.now()<window.PF_LAUNCH)document.documentElement.classList.add('pre');</s
 </div></header>
 <style>
 .cd0{display:none}
-html.pre .cd0{display:block;background:var(--ink);color:#fff;padding:22px 0 24px;text-align:center}
-.cd0 .eye{color:#9fd3a8}
-.cd0 h2{font-size:26px;margin:6px 0 2px;color:#fff}
-.cd0 .te{color:#cfc7ba;font-size:14.5px}
-.cd0 ol{list-style:none;padding:0;margin:16px auto 0;display:flex;justify-content:center;gap:10px}
-.cd0 li{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;width:74px;padding:10px 0 8px}
-.cd0 li b{display:block;font:700 30px/1.05 var(--display);font-variant-numeric:tabular-nums;color:#fff}
-.cd0 li span{display:block;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:#a9a195;margin-top:4px}
-.cd0 p.n{font-size:13.5px;color:#cfc7ba;margin-top:14px}
+html.pre .cd0{display:block;background:#f7f1e7;border-bottom:1px solid var(--line);position:relative;overflow:hidden}
+html.pre .cd0:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--leaf) 0 50%,var(--wine) 50% 100%)}
+.cd0 .wrap{display:grid;gap:20px;padding:26px 0 24px}
+.cd0 .eye{color:var(--leaf)}
+.cd0 h2{font-size:27px;line-height:1.12;margin:8px 0 0}
+.cd0 h2 em{display:block;color:var(--wine);font-style:italic}
+.cd0 .te{display:block;color:#5a544c;font-size:14.5px;margin-top:8px}
+.cdt{display:flex;align-items:flex-start;justify-content:space-between;max-width:420px}
+.cdt div{flex:1;text-align:center;position:relative}
+.cdt div+div:before{content:"";position:absolute;left:0;top:8px;height:38px;width:1px;background:#d9cfbf}
+.cdt b{display:block;font:600 44px/1 var(--display);color:var(--ink);font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.01em}
+.cdt b.tk{animation:tk .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes tk{from{opacity:.25;transform:translateY(-6px)}}
+.cdt span{display:block;margin-top:8px;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.cd0 .n{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 14px;font-size:13.5px;line-height:1.45;color:#3b362f;max-width:420px}
+.cd0 .n svg{flex:none;width:20px;height:20px;color:var(--wine);margin-top:1px}
 html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{display:none!important}
 .pre-tag{border:1.5px solid var(--leaf);color:#1f4a28;background:var(--leafbg);border-radius:12px;padding:7px 12px;font-weight:600;font-size:13px;line-height:1.25;text-align:center;white-space:nowrap}
-@media (min-width:860px){html.pre .shop{grid-template-columns:minmax(0,1fr);max-width:860px}.cd0 h2{font-size:34px}.cd0 li{width:92px}.cd0 li b{font-size:38px}}
+.vr{display:block;margin-top:5px;font-size:12.5px;line-height:1.35;color:var(--wine);font-weight:500}
+@media (min-width:860px){
+  html.pre .shop{grid-template-columns:minmax(0,1fr);max-width:860px}
+  html.pre .cd0 .wrap{max-width:860px;grid-template-columns:1fr auto;align-items:center;column-gap:40px;padding:40px 0 36px}
+  .cd0 h2{font-size:36px}.cdt{min-width:380px}.cdt b{font-size:52px}.cdt div+div:before{height:46px}
+  .cd0 .n{grid-column:1/-1;max-width:none}
+}
+@media (prefers-reduced-motion:reduce){.cdt b.tk{animation:none}}
 </style>
 <section class="cd0" id="cd0" aria-labelledby="cd0T"><div class="wrap">
-  <p class="eye">Launching in Hyderabad</p>
-  <h2 id="cd0T">Deliveries start 25 December</h2>
-  <p class="te" lang="te">డిసెంబర్ 25 నుంచి డెలివరీలు ప్రారంభం</p>
-  <ol id="cd0N" aria-live="off"><li><b id="cdD">00</b><span>Days</span></li><li><b id="cdH">00</b><span>Hours</span></li><li><b id="cdM">00</b><span>Minutes</span></li><li><b id="cdS">00</b><span>Seconds</span></li></ol>
-  <p class="n">Here are our rates. Ordering opens on launch day.</p>
+  <div>
+    <p class="eye">Opening day · Hyderabad</p>
+    <h2 id="cd0T">Fresh-cut deliveries begin <em>Friday, 25 December</em></h2>
+    <span class="te" lang="te">డిసెంబర్ 25 నుంచి డెలివరీలు ప్రారంభం</span>
+  </div>
+  <div class="cdt" role="timer" aria-label="Time left until launch"><div><b id="cdD">00</b><span>Days</span></div><div><b id="cdH">00</b><span>Hours</span></div><div><b id="cdM">00</b><span>Mins</span></div><div><b id="cdS">00</b><span>Secs</span></div></div>
+  <p class="n"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.2v.3"/></svg><span><b>Rates below are today's prices.</b> Meat and fish prices change daily, so the price on your delivery date may differ.</span></p>
 </div></section>
 <p class="strip">Pre-orders only. Order by 4 AM for 6–9 AM, by 7 AM for 9 AM–12 PM, by 2 PM for 3–7:30 PM.</p>
 
@@ -343,8 +359,7 @@ const LAUNCH=window.PF_LAUNCH||0;let pre=Date.now()<LAUNCH;
   const ms=LAUNCH-Date.now();
   if(ms<=0){pre=false;document.documentElement.classList.remove('pre');menu();box();return}
   const t=Math.floor(ms/1000),p=n=>String(n).padStart(2,'0');
-  document.getElementById('cdD').textContent=p(Math.floor(t/86400));document.getElementById('cdH').textContent=p(Math.floor(t%86400/3600));
-  document.getElementById('cdM').textContent=p(Math.floor(t%3600/60));document.getElementById('cdS').textContent=p(t%60);
+  [['cdD',Math.floor(t/86400)],['cdH',Math.floor(t%86400/3600)],['cdM',Math.floor(t%3600/60)],['cdS',t%60]].forEach(([k,v])=>{const e=document.getElementById(k),x=p(v);if(e.textContent!==x){e.textContent=x;e.classList.remove('tk');void e.offsetWidth;e.classList.add('tk')}});
   setTimeout(tick,1000-Date.now()%1000);
 })();
 let S=PF.get(),cat='chicken',bone='all',run=0,trackId=null,filled=false,busy=false;
@@ -367,7 +382,7 @@ function menu(){
   bf.innerHTML=both?BF.map(([k,n,te])=>`<button type="button" data-bf="${k}" aria-pressed="${k===bone}">${n}<small lang="te">${te}</small></button>`).join(''):'';
   $('#list').innerHTML=all.filter(i=>bone==='all'||i.bone===bone).map(i=>{const id=i.id,tg=i.bone?`<span class="tg">${BL[i.bone]}</span>`:'',st=S.items[id]||{};
     if(i.soon)return `<li class="it">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds te" lang="te">${esc(i.te)}</p></div><span class="soon">Coming soon</span></li>`;
-    if(pre)return `<li class="it" data-row="${id}">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds">${i.te?`<span class="te" lang="te">${esc(i.te)}</span>. `:''}${esc(i.note)}</p><p class="r">${rate(id)}${tg}</p></div><span class="pre-tag">From<br>25 Dec</span></li>`;
+    if(pre)return `<li class="it" data-row="${id}">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds">${i.te?`<span class="te" lang="te">${esc(i.te)}</span>. `:''}${esc(i.note)}</p><p class="r">${rate(id)}${tg}</p><span class="vr">Today's rate. Price may change by your delivery date.</span></div><span class="pre-tag">From<br>25 Dec</span></li>`;
     const q=cart.get(id),u=U(id),te=i.te?`<span class="te" lang="te">${esc(i.te)}</span>. `:'';
     if(!st.stock)return `<li class="it" data-row="${id}">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds">${te}${esc(i.note)}</p><p class="r">${rate(id)}${tg}</p></div><span class="soon">Sold out today</span></li>`;
     return `<li class="it" data-row="${id}">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds">${te}${esc(i.note)}</p><p class="r">${rate(id)}${tg}</p></div>${q?stp(id,q):`<button class="addb" type="button" data-add="${id}" aria-label="Add ${esc(i.name)}, ${u.fmt(u.def)}">Add</button>`}${q?`<div class="wts">${u.opts.map(w=>`<button type="button" data-set="${id}" data-g="${w}" aria-pressed="${q===w}">${u.fmt(w)}</button>`).join('')}<span>${u.fmt(q)} = ${inr(amt(id,q))}</span></div>`:''}</li>`}).join('');
