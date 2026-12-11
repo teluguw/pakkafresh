@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 380" fill="none" stroke="#5b4636" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+  <filter id="r" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="2.4"/></filter>
+  <pattern id="h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><path d="M0 0V6" stroke="#5b4636" stroke-width=".8"/></pattern>
+  <g id="art">
+    <!-- ground line -->
+    <path d="M0 352 C200 349 420 354 640 351 S1100 349 1600 352" stroke-width="1.3"/>
+    <path d="M30 360 H260 M520 362 H700 M980 360 H1180 M1380 361 H1560" stroke-width=".8" opacity=".6"/>
+
+    <!-- ===== Charminar ===== -->
+    <g stroke-width="1.6">
+      <!-- minarets -->
+      <path d="M92 352 V132 M118 352 V132 M322 352 V132 M348 352 V132"/>
+      <path d="M86 300 H124 M86 296 H124 M86 236 H124 M86 232 H124 M86 176 H124 M86 172 H124 M84 132 H126"/>
+      <path d="M316 300 H354 M316 296 H354 M316 236 H354 M316 232 H354 M316 176 H354 M316 172 H354 M314 132 H356"/>
+      <path d="M94 132 V108 M116 132 V108 M90 108 H120 M324 132 V108 M346 132 V108 M320 108 H350"/>
+      <path d="M90 108 C90 86 105 78 105 66 C105 78 120 86 120 108"/><path d="M105 66 V50 M101 56 H109"/>
+      <path d="M320 108 C320 86 335 78 335 66 C335 78 350 86 350 108"/><path d="M335 66 V50 M331 56 H339"/>
+      <path d="M98 120 V130 M105 118 V130 M112 120 V130 M328 120 V130 M335 118 V130 M342 120 V130" stroke-width="1"/>
+      <!-- body -->
+      <path d="M118 352 V196 H322 V352"/>
+      <path d="M168 352 V262 C168 232 190 214 220 206 C250 214 272 232 272 262 V352"/>
+      <path d="M178 352 V266 C178 240 196 226 220 218 C244 226 262 240 262 266 V352" stroke-width="1"/>
+      <path d="M128 352 V300 C128 286 134 280 143 276 C152 280 158 286 158 300 V352 M282 352 V300 C282 286 288 280 297 276 C306 280 312 286 312 300 V352" stroke-width="1.2"/>
+      <!-- upper storey with small arches -->
+      <path d="M118 196 V150 H322 V196"/>
+      <path d="M130 194 V176 C130 168 135 164 140 162 C145 164 150 168 150 176 V194 M162 194 V176 C162 168 167 164 172 162 C177 164 182 168 182 176 V194 M194 194 V176 C194 168 199 164 204 162 C209 164 214 168 214 176 V194 M226 194 V176 C226 168 231 164 236 162 C241 164 246 168 246 176 V194 M258 194 V176 C258 168 263 164 268 162 C273 164 278 168 278 176 V194 M290 194 V176 C290 168 295 164 300 162 C305 164 310 168 310 176 V194" stroke-width="1"/>
+      <path d="M118 150 H322 M122 144 H318"/>
+      <path d="M126 144 V136 H134 V144 M146 144 V136 H154 V144 M166 144 V136 H174 V144 M186 144 V136 H194 V144 M206 144 V136 H214 V144 M226 144 V136 H234 V144 M246 144 V136 H254 V144 M266 144 V136 H274 V144 M286 144 V136 H294 V144 M306 144 V136 H314 V144" stroke-width=".9"/>
+      <path d="M200 136 C200 120 212 112 220 106 C228 112 240 120 240 136" stroke-width="1.2"/><path d="M220 106 V96"/>
+      <rect x="196" y="226" width="48" height="0" />
+      <path d="M204 230 a16 16 0 1 0 32 0 a16 16 0 1 0 -32 0" stroke-width="1"/><path d="M220 216 V244 M206 230 H234" stroke-width=".7"/>
+    </g>
+    <path d="M272 262 V352 H282 V300 C282 290 284 284 288 280 Z M312 300 V352 H322 V196 H312 Z" fill="url(#h)" stroke="none" opacity=".7"/>
+    <path d="M118 196 H128 V352 H118 Z M118 150 H322 V156 H118 Z" fill="url(#h)" stroke="none" opacity=".55"/>
+
+    <!-- ===== old city low houses ===== -->
+    <g stroke-width="1.2">
+      <path d="M378 352 V300 H430 V352 M430 352 V318 H478 V352 M392 300 V286 H416 V300"/>
+      <path d="M388 314 h10 v12 h-10z M412 314 h10 v12 h-10z M444 330 h10 v10 h-10z M462 330 h10 v10 h-10z" stroke-width=".9"/>
+      <path d="M404 286 C404 276 410 270 410 264 C410 270 416 276 416 286" stroke-width="1"/>
+    </g>
+
+    <!-- ===== dotted delivery route ===== -->
+    <path d="M220 96 C300 30 420 40 470 120 S560 236 666 214 S880 96 960 110 S1280 40 1424 150" stroke-width="1.6" stroke-dasharray="2 9" opacity=".9"/>
+    <g stroke-width="1.5">
+      <path d="M470 120 c0 -14 -10 -20 -10 -30 a10 10 0 1 1 20 0 c0 10 -10 16 -10 30z"/><path d="M470 86 m-3.5 0 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0" stroke-width="1"/>
+      <path d="M960 110 c0 -14 -10 -20 -10 -30 a10 10 0 1 1 20 0 c0 10 -10 16 -10 30z"/><path d="M960 76 m-3.5 0 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0" stroke-width="1"/>
+      <path d="M1424 150 c0 -16 -12 -23 -12 -35 a12 12 0 1 1 24 0 c0 12 -12 19 -12 35z"/><path d="M1418 115 l4 4 l8 -9" stroke-width="1.3"/>
+    </g>
+
+    <!-- ===== delivery scooter with rider ===== -->
+    <g transform="translate(600 262)" stroke-width="1.6">
+      <path d="M-74 36 H-38 M-88 50 H-40 M-70 64 H-32" stroke-width="1.2" opacity=".75"/>
+      <circle cx="0" cy="72" r="18"/><circle cx="0" cy="72" r="5" stroke-width="1"/>
+      <circle cx="112" cy="72" r="18"/><circle cx="112" cy="72" r="5" stroke-width="1"/>
+      <path d="M-22 64 C-24 42 -6 32 18 32 H52 C60 32 62 40 60 48 L54 60"/>
+      <path d="M-14 58 C-10 46 10 44 16 58" stroke-width="1"/>
+      <path d="M54 60 H88"/>
+      <path d="M88 60 C94 42 98 22 100 0"/>
+      <path d="M96 66 C100 52 124 50 130 66"/>
+      <path d="M94 -4 L110 -8 M100 0 L96 -4"/>
+      <path d="M104 12 a4 4 0 1 0 0.1 0" stroke-width="1.2"/>
+      <path d="M12 30 C12 22 52 22 56 30" stroke-width="1.8"/>
+      <path d="M-28 32 H22" stroke-width="1.2"/>
+      <path d="M-28 32 V-12 H16 V32"/><path d="M-28 -12 L-18 -20 H26 L16 -12 M26 -20 V22 L16 32" stroke-width="1.3"/>
+      <path d="M-28 -12 H16 V32 H-28Z" fill="url(#h)" stroke="none" opacity=".35"/>
+      <path d="M-20 4 H8 M-20 10 H0" stroke-width="1"/>
+      <path d="M44 22 C46 2 52 -12 60 -24" stroke-width="2.2"/>
+      <path d="M44 22 L72 28 L76 58 L84 58" stroke-width="2"/>
+      <path d="M58 -18 L80 -6 L98 -6" stroke-width="1.8"/>
+      <path d="M54 -40 a13 13 0 1 0 26 0 a13 13 0 1 0 -26 0"/>
+      <path d="M54 -40 C54 -54 80 -56 81 -40 Z" fill="url(#h)" stroke-width="1.3"/>
+      <path d="M78 -42 H88" stroke-width="1.3"/>
+    </g>
+
+    <!-- ===== modern city ===== -->
+    <g stroke-width="1.3">
+      <path d="M800 352 V250 H846 V352 M808 262 H838 M808 274 H838 M808 286 H838 M808 298 H838 M808 310 H838 M808 322 H838 M808 334 H838" />
+      <path d="M856 352 V212 H900 V352 M862 222 V346 M872 222 V346 M882 222 V346 M892 222 V346" stroke-width=".9"/>
+      <path d="M856 352 V212 H900 V352" />
+      <path d="M1000 352 V170 L1030 150 H1076 V352" /><path d="M1000 170 H1046 L1076 150 M1046 170 V352" stroke-width="1"/>
+      <path d="M1052 186 H1070 M1052 202 H1070 M1052 218 H1070 M1052 234 H1070 M1052 250 H1070 M1052 266 H1070 M1052 282 H1070 M1052 298 H1070 M1052 314 H1070 M1052 330 H1070" stroke-width=".8"/>
+      <path d="M1046 170 H1076 V352 H1046 Z" fill="url(#h)" stroke="none" opacity=".45"/>
+      <!-- Cyber Towers style: curved stepped glass block -->
+      <path d="M1100 352 V150 C1140 124 1210 124 1250 150 V352" />
+      <path d="M1100 172 C1140 148 1210 148 1250 172 M1100 196 C1140 172 1210 172 1250 196 M1100 220 C1140 196 1210 196 1250 220 M1100 244 C1140 220 1210 220 1250 244 M1100 268 C1140 244 1210 244 1250 268 M1100 292 C1140 268 1210 268 1250 292 M1100 316 C1140 292 1210 292 1250 316 M1100 340 C1140 316 1210 316 1250 340" stroke-width=".9"/>
+      <path d="M1175 132 V352" stroke-width=".9"/>
+      <path d="M1160 136 V110 H1190 V136 M1175 110 V92" />
+      <path d="M1260 352 V196 H1320 V352 M1260 214 H1320 M1260 232 H1320 M1260 250 H1320 M1260 268 H1320 M1260 286 H1320 M1260 304 H1320 M1260 322 H1320 M1290 196 V352" stroke-width="1"/>
+      <path d="M1330 352 V120 L1350 104 L1370 120 V352 M1340 134 V340 M1350 116 V340 M1360 134 V340" stroke-width="1"/>
+    </g>
+    <!-- cable-stayed bridge -->
+    <g stroke-width="1.3">
+      <path d="M1390 326 H1600" /><path d="M1390 334 H1600" stroke-width=".9"/>
+      <path d="M1480 334 L1496 160 L1512 334 M1488 250 H1504" />
+      <path d="M1496 172 L1400 326 M1496 182 L1420 326 M1496 192 L1440 326 M1496 202 L1460 326 M1496 172 L1592 326 M1496 182 L1572 326 M1496 192 L1552 326 M1496 202 L1532 326" stroke-width=".8"/>
+      <path d="M1390 344 C1430 340 1460 348 1500 344 S1570 340 1600 344 M1420 352 C1450 348 1480 354 1520 350" stroke-width=".8" opacity=".7"/>
+    </g>
+    <!-- birds and sun -->
+    <path d="M700 70 q8 -8 16 0 q8 -8 16 0 M748 92 q6 -6 12 0 q6 -6 12 0 M640 100 q5 -5 10 0 q5 -5 10 0" stroke-width="1.1"/>
+    <path d="M1460 70 a26 26 0 1 0 52 0 a26 26 0 1 0 -52 0" stroke-width="1"/>
+  </g>
+</defs>
+<g filter="url(#r)"><use xlink:href="#art"/><use xlink:href="#art" transform="translate(1.2 .8)" opacity=".35"/></g>
+</svg>

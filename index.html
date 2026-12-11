@@ -100,7 +100,7 @@ html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{dis
 }
 @media (prefers-reduced-motion:reduce){.cdt b.tk{animation:none}}
 </style>
-<section class="cd0" id="cd0" aria-labelledby="cd0T"><span class="big25" aria-hidden="true">25</span><div class="wrap">
+<section class="cd0" id="cd0" aria-labelledby="cd0T"><div class="wrap">
   <div>
     <p class="eye">Opening day · Hyderabad</p>
     <h2 id="cd0T">Fresh-cut deliveries begin <em>Friday, 25 December</em></h2>
@@ -200,6 +200,7 @@ html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{dis
 .ft .lg{background:#fff;border-radius:14px;padding:8px 14px;height:56px;width:auto;box-sizing:content-box}.ft button{border:0;background:none;color:#fff;text-decoration:underline;padding:6px 0}
 @media (min-width:860px){.band h2,.ar h2{font-size:34px}.ft{padding-bottom:44px}}
 </style>
+<div class="skyl" aria-hidden="true"></div>
 <footer class="ft"><div class="wrap">
   <img class="lg" src="/assets/brand/logo-row.webp" width="521" height="176" alt="Pakka Fresh" loading="lazy">
   <p>Cut fresh. Never frozen. Pre-orders only, Hyderabad.<br>Write to us: <a href="mailto:info@pakkafresh.com" style="color:#fff">info@pakkafresh.com</a><span data-biz-if="phone" hidden> · <a data-biz="phone" href="#" style="color:#fff"></a></span>
@@ -220,19 +221,21 @@ html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{dis
 </style>
 <!-- ============ LAYOUT LAYER: depth, backgrounds, cards (CSS only, no images) ============ -->
 <style>
-body{background:#fbf8f3}
-body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
-  radial-gradient(900px 500px at 100% 0,rgba(142,27,44,.05),transparent 60%),
-  radial-gradient(800px 600px at 0 100%,rgba(47,107,58,.06),transparent 60%),
-  radial-gradient(circle,rgba(28,26,23,.06) 1px,transparent 1.3px) 0 0/22px 22px}
-.hd{background:rgba(251,248,243,.86)}
+body{background:#f4ecdf}
+body:before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background:
+  radial-gradient(900px 520px at 100% 0,rgba(142,27,44,.09),transparent 62%),
+  radial-gradient(800px 620px at 0 100%,rgba(47,107,58,.10),transparent 62%),
+  linear-gradient(180deg,#f6efe4,#f1e6d4)}
+body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url(/assets/img/sketch-routes.svg) 0 0/560px 560px repeat;opacity:.3}
+.hd{background:rgba(246,239,228,.9)}
 /* countdown band */
 html.pre .cd0{background:
   radial-gradient(520px 320px at 8% 10%,rgba(47,107,58,.16),transparent 70%),
   radial-gradient(560px 360px at 95% 95%,rgba(142,27,44,.15),transparent 70%),
   linear-gradient(180deg,#f6eee1,#f1e7d6);border-bottom:0;isolation:isolate}
-html.pre .cd0:after{content:"";position:absolute;inset:0;z-index:-1;opacity:.5;background:repeating-linear-gradient(135deg,rgba(142,27,44,.05) 0 1px,transparent 1px 14px);-webkit-mask:linear-gradient(90deg,transparent,#000 70%);mask:linear-gradient(90deg,transparent,#000 70%)}
-.big25{position:absolute;right:-2%;top:50%;transform:translateY(-52%);z-index:-1;font:italic 700 260px/1 var(--display);color:rgba(142,27,44,.07);letter-spacing:-.04em;pointer-events:none;user-select:none}
+html.pre .cd0:after{content:"";position:absolute;inset:0;z-index:-1;opacity:.42;pointer-events:none;background:url(/assets/img/sketch-city.svg) left bottom/auto 170px no-repeat}
+html.pre .cd0 .wrap{padding-bottom:150px}
+.big25{display:none;position:absolute;right:-2%;top:50%;transform:translateY(-52%);z-index:-1;font:italic 700 260px/1 var(--display);color:rgba(142,27,44,.07);letter-spacing:-.04em;pointer-events:none;user-select:none}
 .cd0 .wrap{position:relative}
 .cdt{gap:8px}
 .cdt div{background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.9);border-radius:16px;padding:12px 0 10px;box-shadow:0 1px 0 rgba(28,26,23,.04),0 14px 28px -18px rgba(80,40,20,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -245,7 +248,7 @@ html.pre .cd0+.strip+.wrap,html.pre .cd0~.wrap.shop{position:relative}
 /* menu */
 .rh .eye{margin-bottom:4px}
 #today{background:#fff;border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:13px;white-space:nowrap}
-.tabs{background:rgba(251,248,243,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:0;padding:12px 0 14px}
+.tabs{background:rgba(244,236,223,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:0;padding:12px 0 14px}
 .tabs button{background:#fff;box-shadow:0 6px 14px -12px rgba(28,26,23,.5)}
 .tabs button[aria-selected=true]{background:linear-gradient(160deg,#2a2622,var(--ink));box-shadow:0 10px 20px -12px rgba(28,26,23,.7)}
 .bf button{background:#fff}
@@ -260,10 +263,14 @@ html.pre .cd0+.strip+.wrap,html.pre .cd0~.wrap.shop{position:relative}
 .disc{background:rgba(255,255,255,.6);border:1px dashed #ddd2c1;border-radius:14px;padding:12px 14px;max-width:none}
 .bulkline{position:relative;overflow:hidden;background:linear-gradient(120deg,#fff 0 60%,#f4ece0);border:1px solid var(--line);border-left:4px solid var(--leaf);border-radius:16px;padding:16px 18px;box-shadow:0 16px 30px -26px rgba(60,30,15,.5)}
 .side{background:#fff;box-shadow:0 20px 40px -30px rgba(60,30,15,.55)}
+.skyl{height:150px;margin-top:10px;background:url(/assets/img/sketch-city.svg) right bottom/auto 150px no-repeat;opacity:.4;transform:scaleX(-1)}
+@media (min-width:860px){.skyl{height:230px;background-position:center bottom;background-size:min(1500px,100%) auto}}
 .ft{background:linear-gradient(180deg,#221f1b,#171512);position:relative}
 .ft:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--leaf) 0 50%,var(--wine) 50% 100%)}
 @media (min-width:860px){
-  .cdt b{font-size:48px}.cdt{min-width:400px}.big25{font-size:380px;right:4%}
+  .cdt b{font-size:48px}.cdt{min-width:400px}
+  html.pre .cd0:after{background-position:center bottom;background-size:min(1500px,100%) auto}
+  html.pre .cd0 .wrap{padding-bottom:clamp(170px,19vw,250px)}
   html.pre .list{grid-template-columns:1fr 1fr;gap:14px}
 }
 html.pre .it{grid-template-columns:76px minmax(0,1fr);align-items:start;align-content:start}
