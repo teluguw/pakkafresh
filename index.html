@@ -100,7 +100,7 @@ html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{dis
 }
 @media (prefers-reduced-motion:reduce){.cdt b.tk{animation:none}}
 </style>
-<section class="cd0" id="cd0" aria-labelledby="cd0T"><div class="wrap">
+<section class="cd0" id="cd0" aria-labelledby="cd0T"><span class="big25" aria-hidden="true">25</span><div class="wrap">
   <div>
     <p class="eye">Opening day · Hyderabad</p>
     <h2 id="cd0T">Fresh-cut deliveries begin <em>Friday, 25 December</em></h2>
@@ -168,7 +168,7 @@ html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{dis
 </style>
 <div class="wrap shop" id="rates">
   <section>
-    <div class="rh"><h2>Today's rates</h2><span class="note" id="today"></span></div>
+    <div class="rh"><div><p class="eye">The menu</p><h2>Today's rates</h2></div><span class="note" id="today"></span></div>
     <div class="tabs" id="tabs" role="tablist" aria-label="Category"></div>
     <div class="bf" id="bf" role="group" aria-label="With bone or boneless" hidden></div>
     <ul class="list" id="list"></ul>
@@ -217,6 +217,66 @@ html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{dis
 #bar.bump{animation:bump .3s}
 @keyframes barIn{from{transform:translateY(130%)}}@keyframes bump{50%{transform:scale(1.03)}}
 @media (min-width:860px){#bar{display:none}}
+</style>
+<!-- ============ LAYOUT LAYER: depth, backgrounds, cards (CSS only, no images) ============ -->
+<style>
+body{background:#fbf8f3}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(900px 500px at 100% 0,rgba(142,27,44,.05),transparent 60%),
+  radial-gradient(800px 600px at 0 100%,rgba(47,107,58,.06),transparent 60%),
+  radial-gradient(circle,rgba(28,26,23,.06) 1px,transparent 1.3px) 0 0/22px 22px}
+.hd{background:rgba(251,248,243,.86)}
+/* countdown band */
+html.pre .cd0{background:
+  radial-gradient(520px 320px at 8% 10%,rgba(47,107,58,.16),transparent 70%),
+  radial-gradient(560px 360px at 95% 95%,rgba(142,27,44,.15),transparent 70%),
+  linear-gradient(180deg,#f6eee1,#f1e7d6);border-bottom:0;isolation:isolate}
+html.pre .cd0:after{content:"";position:absolute;inset:0;z-index:-1;opacity:.5;background:repeating-linear-gradient(135deg,rgba(142,27,44,.05) 0 1px,transparent 1px 14px);-webkit-mask:linear-gradient(90deg,transparent,#000 70%);mask:linear-gradient(90deg,transparent,#000 70%)}
+.big25{position:absolute;right:-2%;top:50%;transform:translateY(-52%);z-index:-1;font:italic 700 260px/1 var(--display);color:rgba(142,27,44,.07);letter-spacing:-.04em;pointer-events:none;user-select:none}
+.cd0 .wrap{position:relative}
+.cdt{gap:8px}
+.cdt div{background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.9);border-radius:16px;padding:12px 0 10px;box-shadow:0 1px 0 rgba(28,26,23,.04),0 14px 28px -18px rgba(80,40,20,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.cdt div+div:before{display:none}
+.cdt div:last-child{background:var(--wine);border-color:var(--wine)}
+.cdt div:last-child b{color:#fff}.cdt div:last-child span{color:#f2c9cf}
+.cdt b{font-size:38px}
+.cd0 .n{background:rgba(255,255,255,.75);border-color:rgba(255,255,255,.9);box-shadow:0 10px 24px -18px rgba(80,40,20,.4);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+html.pre .cd0+.strip+.wrap,html.pre .cd0~.wrap.shop{position:relative}
+/* menu */
+.rh .eye{margin-bottom:4px}
+#today{background:#fff;border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:13px;white-space:nowrap}
+.tabs{background:rgba(251,248,243,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:0;padding:12px 0 14px}
+.tabs button{background:#fff;box-shadow:0 6px 14px -12px rgba(28,26,23,.5)}
+.tabs button[aria-selected=true]{background:linear-gradient(160deg,#2a2622,var(--ink));box-shadow:0 10px 20px -12px rgba(28,26,23,.7)}
+.bf button{background:#fff}
+.list{display:grid;gap:12px;margin-top:10px}
+.it{background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:0 1px 0 rgba(28,26,23,.03),0 16px 30px -26px rgba(60,30,15,.55);transition:transform .25s ease,box-shadow .25s ease,border-color .25s}
+.it img,.it .ph{border-radius:14px}
+@media (hover:hover){.it:not(.sk):hover{transform:translateY(-2px);border-color:#e2d8c8;box-shadow:0 1px 0 rgba(28,26,23,.03),0 22px 36px -24px rgba(60,30,15,.6)}}
+.list.first .it{animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
+.list.first .it:nth-child(2){animation-delay:.06s}.list.first .it:nth-child(3){animation-delay:.12s}.list.first .it:nth-child(4){animation-delay:.18s}.list.first .it:nth-child(5){animation-delay:.24s}.list.first .it:nth-child(n+6){animation-delay:.3s}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.pre-tag{padding:5px 11px;font-size:12.5px;border-radius:99px;background:linear-gradient(160deg,#f1f8f2,var(--leafbg));box-shadow:inset 0 0 0 1px rgba(47,107,58,.15)}
+.disc{background:rgba(255,255,255,.6);border:1px dashed #ddd2c1;border-radius:14px;padding:12px 14px;max-width:none}
+.bulkline{position:relative;overflow:hidden;background:linear-gradient(120deg,#fff 0 60%,#f4ece0);border:1px solid var(--line);border-left:4px solid var(--leaf);border-radius:16px;padding:16px 18px;box-shadow:0 16px 30px -26px rgba(60,30,15,.5)}
+.side{background:#fff;box-shadow:0 20px 40px -30px rgba(60,30,15,.55)}
+.ft{background:linear-gradient(180deg,#221f1b,#171512);position:relative}
+.ft:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--leaf) 0 50%,var(--wine) 50% 100%)}
+@media (min-width:860px){
+  .cdt b{font-size:48px}.cdt{min-width:400px}.big25{font-size:380px;right:4%}
+  html.pre .list{grid-template-columns:1fr 1fr;gap:14px}
+}
+html.pre .it{grid-template-columns:76px minmax(0,1fr);align-items:start;align-content:start}
+html.pre .it>.pre-tag,html.pre .it>.soon{grid-column:2;justify-self:start;margin-top:-4px}
+@media (max-width:859px){
+  .big25{display:none}
+  html.pre .cd0:after{opacity:.3}
+  .it{padding:12px;gap:12px}
+  .it h3{font-size:16px}
+  .cdt{max-width:none}
+}
+@media (max-width:370px){.cdt b{font-size:32px}.cdt span{letter-spacing:.08em;font-size:10.5px}.cd0 h2{font-size:24px}}
+@media (prefers-reduced-motion:reduce){.list.first .it{animation:none}.it{transition:none}}
 </style>
 <button id="bar" type="button" hidden><span id="barTxt"></span><b>Choose slot</b></button>
 
@@ -362,6 +422,7 @@ const LAUNCH=window.PF_LAUNCH||0;let pre=Date.now()<LAUNCH;
   [['cdD',Math.floor(t/86400)],['cdH',Math.floor(t%86400/3600)],['cdM',Math.floor(t%3600/60)],['cdS',t%60]].forEach(([k,v])=>{const e=document.getElementById(k),x=p(v);if(e.textContent!==x){e.textContent=x;e.classList.remove('tk');void e.offsetWidth;e.classList.add('tk')}});
   setTimeout(tick,1000-Date.now()%1000);
 })();
+let staggered=false;
 let S=PF.get(),cat='chicken',bone='all',run=0,trackId=null,filled=false,busy=false;
 const cart=new Map();
 const ready=()=>S&&S.ready&&S.items&&Object.keys(S.items).length;
@@ -380,9 +441,10 @@ function menu(){
   if(!both)bone='all';
   const bf=$('#bf');bf.hidden=!both;
   bf.innerHTML=both?BF.map(([k,n,te])=>`<button type="button" data-bf="${k}" aria-pressed="${k===bone}">${n}<small lang="te">${te}</small></button>`).join(''):'';
+  if(!staggered){staggered=true;const L=$('#list');L.classList.add('first');setTimeout(()=>L.classList.remove('first'),1400)}
   $('#list').innerHTML=all.filter(i=>bone==='all'||i.bone===bone).map(i=>{const id=i.id,tg=i.bone?`<span class="tg">${BL[i.bone]}</span>`:'',st=S.items[id]||{};
     if(i.soon)return `<li class="it">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds te" lang="te">${esc(i.te)}</p></div><span class="soon">Coming soon</span></li>`;
-    if(pre)return `<li class="it" data-row="${id}">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds">${i.te?`<span class="te" lang="te">${esc(i.te)}</span>. `:''}${esc(i.note)}</p><p class="r">${rate(id)}${tg}</p><span class="vr">Today's rate. Price may change by your delivery date.</span></div><span class="pre-tag">From<br>25 Dec</span></li>`;
+    if(pre)return `<li class="it" data-row="${id}">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds">${i.te?`<span class="te" lang="te">${esc(i.te)}</span>. `:''}${esc(i.note)}</p><p class="r">${rate(id)}${tg}</p><span class="vr">Today's rate · may change by delivery date</span></div><span class="pre-tag">Orders open 25 Dec</span></li>`;
     const q=cart.get(id),u=U(id),te=i.te?`<span class="te" lang="te">${esc(i.te)}</span>. `:'';
     if(!st.stock)return `<li class="it" data-row="${id}">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds">${te}${esc(i.note)}</p><p class="r">${rate(id)}${tg}</p></div><span class="soon">Sold out today</span></li>`;
     return `<li class="it" data-row="${id}">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds">${te}${esc(i.note)}</p><p class="r">${rate(id)}${tg}</p></div>${q?stp(id,q):`<button class="addb" type="button" data-add="${id}" aria-label="Add ${esc(i.name)}, ${u.fmt(u.def)}">Add</button>`}${q?`<div class="wts">${u.opts.map(w=>`<button type="button" data-set="${id}" data-g="${w}" aria-pressed="${q===w}">${u.fmt(w)}</button>`).join('')}<span>${u.fmt(q)} = ${inr(amt(id,q))}</span></div>`:''}</li>`}).join('');
