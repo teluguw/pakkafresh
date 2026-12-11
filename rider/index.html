@@ -14,7 +14,7 @@
 <style>
 body{display:flex;flex-direction:column;max-width:520px;margin:0 auto}
 .top{background:var(--ink);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px}
-.top .wm{font-size:20px}.top .wm b{color:#FF6B73}.top .wm i{color:#fff}
+.top .lg-chip{display:inline-block}.top .lg{height:28px}
 .top select{min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:#22332B;color:#fff;padding:0 8px;font-weight:700;max-width:150px}
 .duty{min-height:40px;padding:0 14px;border-radius:99px;border:0;font-weight:800;background:#3A4640;color:#C9D4CC}
 .duty.on{background:#2FA866;color:#fff}
@@ -83,7 +83,7 @@ function render() {
     <div class="stat"><div class="card"><b class="num">${st.done}</b><span class="mut small">Delivered today</span></div><div class="card"><b class="num">${money(st.earn)}</b><span class="mut small">Earned today</span></div></div>
     ${PF.live ? '' : '<p class="hint">Demo: place an order in the customer app, then accept and start packing it in the admin dashboard. The offer lands here.</p>'}`;
   if (off && hadOffer !== off.id) PF.beep(); hadOffer = off ? off.id : null;
-  PF.paint(app, `<header class="top"><div class="wm grow"><b>pakka</b> <i>fresh</i></div>${PF.live ? `<span class="small" style="color:#C9D4CC;font-weight:700">${esc(me.name)}</span>` : `<select id="who" aria-label="Signed in rider">${s.riders.map(r => `<option value="${r.id}" ${r.id===me.id?'selected':''}>${esc(r.name)}</option>`).join('')}</select>`}<button class="duty ${me.online?'on':''}" data-a="duty" ${cur?'disabled':''}>${me.online?'Online':'Offline'}</button></header><main data-scroll="m">${body}</main>`);
+  PF.paint(app, `<header class="top"><div class="grow"><span class="lg-chip"><img class="lg" src="../assets/brand/logo-row.webp" width="521" height="176" alt="Pakka Fresh"></span></div>${PF.live ? `<span class="small" style="color:#C9D4CC;font-weight:700">${esc(me.name)}</span>` : `<select id="who" aria-label="Signed in rider">${s.riders.map(r => `<option value="${r.id}" ${r.id===me.id?'selected':''}>${esc(r.name)}</option>`).join('')}</select>`}<button class="duty ${me.online?'on':''}" data-a="duty" ${cur?'disabled':''}>${me.online?'Online':'Offline'}</button></header><main data-scroll="m">${body}</main>`);
 }
 app.addEventListener('input', e => { const f = e.target.dataset.f; if (f) { ui[f] = e.target.value.replace(/\D/g,''); e.target.value = ui[f]; } });
 app.addEventListener('change', e => { if (e.target.id === 'who') { Object.assign(ui, {code:'', otp:'', collected:'', err:''}); PF.setLocalRider(e.target.value); } });

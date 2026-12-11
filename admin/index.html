@@ -6,13 +6,13 @@
 <title>Pakka Fresh Admin Portal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="icon" href="../icon-192.png">
+<link rel="icon" type="image/png" href="../assets/brand/favicon-64.png">
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="../appcore/core.css">
 <style>
 body{display:flex;flex-direction:column}
 .top{background:var(--ink);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px}
-.top .wm{font-size:21px}.top .wm b{color:#FF6B73}.top .wm i{color:#fff}
+.top .lg{height:30px}.top .who{font-size:13px;color:#C9D4CC;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40vw}
 .top .tag{font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#B9C7BE}
 .tabs{display:flex;gap:4px;background:var(--card);border-bottom:1px solid var(--line);padding:0 12px;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
@@ -52,10 +52,30 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 .sw.on{background:var(--leaf)}.sw.on::after{transform:translateX(20px)}
 .x{width:42px;height:42px;border-radius:11px;border:1px solid var(--line);background:var(--card);font-size:20px}
 .flag{background:var(--cut-soft);color:#7A1119;border-radius:10px;padding:10px 12px;font-size:14.5px;font-weight:600}
+/* overview */
+.ov{display:grid;gap:14px;grid-template-columns:repeat(12,1fr)}
+.ov>.card{grid-column:span 12;min-width:0}
+@media (min-width:900px){.ov .c6{grid-column:span 6}.ov .c4{grid-column:span 4}.ov .c8{grid-column:span 8}}
+.ov h3{font-size:15px;margin:0 0 10px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}.ov h3 small{font-weight:600;color:var(--mut);font-size:12.5px}
+.kpis.big{grid-template-columns:repeat(2,1fr)}@media (min-width:900px){.kpis.big{grid-template-columns:repeat(4,1fr)}}.kpi small{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+.bars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:150px;padding-top:10px}
+.bars div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;font-size:12px;color:var(--mut)}
+.bars i{display:block;width:100%;max-width:38px;background:var(--leaf);border-radius:6px 6px 2px 2px;min-height:2px;transition:height .4s ease}.bars div.t i{background:var(--cut)}
+.bars b{font-size:11.5px;color:var(--ink)}
+.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.pipe div{background:var(--bg);border-radius:10px;padding:8px 10px}.pipe b{display:block;font-family:var(--fd);font-size:22px}.pipe span{font-size:12.5px;color:var(--mut);font-weight:600}
+.meter{height:8px;background:var(--leaf-soft);border-radius:99px;overflow:hidden}.meter i{display:block;height:100%;background:var(--leaf);border-radius:99px}
+.feed{list-style:none;margin:0;padding:0;font-size:14px}.feed li{display:flex;gap:10px;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)}.feed li:first-child{border:0}
+.ov table td,.ov table th{padding:7px 8px}
+/* login */
+.login{width:100%;text-align:left}.login .row{justify-content:space-between}
+.pw{position:relative}.pw button{position:absolute;right:6px;bottom:6px;min-height:36px;border:0;background:none;font-weight:700;color:var(--leaf);padding:0 8px}
+.okmsg{background:var(--leaf-soft);color:var(--leaf2);border-radius:10px;padding:10px 12px;font-weight:600;font-size:14.5px}
+.secure{border-color:#D8C98F;background:#FFF9E6}
 </style>
 </head>
 <body>
-<header class="top"><div class="wm"><b>pakka</b> <i>fresh</i></div><span class="tag grow">Admin dashboard</span><button class="btn sm" id="reset" hidden style="background:transparent;color:#fff;border-color:rgba(255,255,255,.35)">Reset demo data</button></header>
+<header class="top"><span class="lg-chip"><img class="lg" src="../assets/brand/logo-row.webp" width="521" height="176" alt="Pakka Fresh"></span><span class="tag grow">Admin dashboard</span><span class="who" id="who"></span><button class="btn sm" id="out" hidden style="background:transparent;color:#fff;border-color:rgba(255,255,255,.35)">Sign out</button><button class="btn sm" id="reset" hidden style="background:transparent;color:#fff;border-color:rgba(255,255,255,.35)">Reset demo data</button></header>
 <div id="app" style="display:contents"></div>
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js"></script>
@@ -64,13 +84,68 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 (() => {
 const {esc, money, clock, ago, act, NODES, ITEM, CATS, CATALOG, idx, pill} = PF;
 const app = document.getElementById('app');
-const ui = {tab:'orders', filter:'action', sel:null};
+const ui = {tab:'overview', filter:'action', sel:null, dv:null, lm:'in', lerr:'', lok:'', lbusy:false, later:false};
+const lv = {}; /* typed values of the login and driver forms, kept across re-renders */
+document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.lv) lv[e.target.dataset.lv] = e.target.value; });
+const fillLv = () => app.querySelectorAll('[data-lv]').forEach(n => { if (lv[n.dataset.lv] != null && n.value !== lv[n.dataset.lv]) n.value = lv[n.dataset.lv]; });
 const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); };
 const needs = o => o.status === 'PLACED' || (o.noRider && !o.riderId && o.status === 'PREPARING') || (o.issue && o.issue.open) || (o.unreachable && idx(o.status) < 9 && o.status !== 'CANCELLED') || (o.status === 'ACCEPTED') || (!o.packed && idx(o.status) >= 3 && idx(o.status) <= 5);
 const group = o => o.status === 'CANCELLED' || idx(o.status) >= 9 ? 'done' : idx(o.status) >= 6 ? 'road' : idx(o.status) >= 2 ? 'packing' : 'new';
 const today = t => new Date(t).toDateString() === new Date().toDateString();
 window.addEventListener('pf-error', e => toast(e.detail));
 
+
+/* ---------- overview: everything at a glance ---------- */
+function overviewTab(s) {
+  const os = s.orders, day = t => new Date(t).toDateString(), td = day(Date.now());
+  const paid = o => (o.pay.status === 'PAID' || o.pay.status === 'COLLECTED') && o.status !== 'CANCELLED';
+  const tod = os.filter(o => day(o.created) === td), live = os.filter(o => o.status !== 'CANCELLED' && idx(o.status) < 9);
+  const rev = tod.filter(paid).reduce((n,o) => n + o.bill.total, 0), booked = tod.filter(o => o.status !== 'CANCELLED').reduce((n,o) => n + o.bill.total, 0);
+  const due = live.filter(o => o.pay.status === 'DUE').reduce((n,o) => n + o.bill.total, 0);
+  const cx = tod.filter(o => o.status === 'CANCELLED').length, delivered = tod.filter(o => idx(o.status) >= 9 && o.status !== 'CANCELLED').length;
+  const aov = tod.filter(o => o.status !== 'CANCELLED').length ? Math.round(booked / tod.filter(o => o.status !== 'CANCELLED').length) : 0;
+  const rated = os.filter(o => o.rating), avgR = rated.length ? (rated.reduce((n,o) => n + o.rating, 0) / rated.length).toFixed(1) : '–';
+  const kp = (v, l, sub, hot) => `<div class="kpi ${hot?'hot':''}"><b class="num">${v}</b><span>${l}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  /* last 7 days */
+  const days = [...Array(7)].map((_,k) => { const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() - 6 + k); return d; });
+  const dv = days.map(d => { const l = os.filter(o => day(o.created) === d.toDateString() && o.status !== 'CANCELLED'); return {d, n:l.length, amt:l.reduce((n,o) => n + o.bill.total, 0)}; });
+  const mx = Math.max(1, ...dv.map(x => x.amt)), wk = dv.reduce((n,x) => n + x.amt, 0), wkN = dv.reduce((n,x) => n + x.n, 0);
+  /* pipeline */
+  const st = [['New','PLACED'],['Confirmed','ACCEPTED'],['Packing','PREPARING'],['Rider set',['RIDER_ASSIGNED','RIDER_ARRIVED']],['On the road',['PICKED_UP','OUT_FOR_DELIVERY','ARRIVED']],['Delivered today','D']];
+  const cnt = x => x === 'D' ? delivered : os.filter(o => [].concat(x).includes(o.status)).length;
+  /* areas, items, payments (last 7 days, not cancelled) */
+  const wkO = os.filter(o => o.created >= days[0].getTime() && o.status !== 'CANCELLED');
+  const ar = {}; wkO.forEach(o => { const a = ar[o.addr.area] || (ar[o.addr.area] = {n:0, amt:0}); a.n++; a.amt += o.bill.total; });
+  const arL = Object.keys(ar).sort((a,b) => ar[b].amt - ar[a].amt), arMx = Math.max(1, ...arL.map(a => ar[a].amt));
+  const it = {}; wkO.forEach(o => o.items.forEach(x => { const r = it[x.name] || (it[x.name] = {q:0, amt:0, unit:x.unit}); r.q += x.qty; r.amt += x.qty * x.price; }));
+  const itL = Object.keys(it).sort((a,b) => it[b].amt - it[a].amt).slice(0, 8);
+  const pm = {}; wkO.forEach(o => { const k = o.pay.method === 'cod' ? 'Pay on delivery' : (o.pay.label || 'Online').split(' ·')[0]; pm[k] = (pm[k] || 0) + o.bill.total; });
+  /* slots for open orders */
+  const sl = {}; live.forEach(o => { const k = o.slot.day + ', ' + o.slot.label; sl[k] = (sl[k] || 0) + 1; });
+  /* riders, stock, attention */
+  const on = s.riders.filter(r => r.online && r.approved !== false), busyR = on.filter(r => PF.busy(r.id)).length;
+  const out = CATALOG.filter(i => !i.soon && s.items[i.id] && !s.items[i.id].stock);
+  const att = os.filter(needs).sort((a,b) => a.created - b.created).slice(0, 6);
+  const feed = [].concat(...os.map(o => o.timeline.map(t => ({o, t})))).sort((a,b) => b.t.t - a.t.t).slice(0, 12);
+  const noDriver = live.filter(o => idx(o.status) >= 1 && !(o.driver && o.driver.name) && !o.riderId).length;
+  return `<div class="ov">
+  <div class="card"><h3>Today <small>${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</small></h3><div class="kpis big" style="margin:0">
+    ${kp(tod.length,'Orders today', cx ? cx + ' cancelled' : 'none cancelled')}${kp(money(rev),'Collected today','Paid online or at the door')}${kp(money(booked),'Booked today','All live orders')}${kp(money(aov),'Average order')}
+    ${kp(s.orders.filter(needs).length,'Need your action','', s.orders.filter(needs).length)}${kp(money(due),'Cash to collect','Pay-on-delivery, still open')}${kp(delivered,'Delivered today')}${kp(avgR,'Average rating', rated.length + ' ratings')}</div></div>
+  <div class="card c8"><h3>Sales, last 7 days <small>${money(wk)} · ${wkN} orders</small></h3><div class="bars">${dv.map((x,k) => `<div class="${k===6?'t':''}"><b class="num">${x.amt ? money(x.amt) : ''}</b><i style="height:${Math.round(x.amt / mx * 100)}%"></i>${k===6 ? 'Today' : x.d.toLocaleDateString('en-IN',{weekday:'short'})}</div>`).join('')}</div></div>
+  <div class="card c4"><h3>Order pipeline <small>right now</small></h3><div class="pipe">${st.map(x => `<div><b class="num">${cnt(x[1])}</b><span>${x[0]}</span></div>`).join('')}</div>
+    ${noDriver ? `<p class="small" style="margin:10px 0 0;color:var(--warn);font-weight:700">${noDriver} open order${noDriver>1?'s have':' has'} no driver name yet.</p>` : ''}</div>
+  <div class="card c6"><h3>Needs your action <small>${att.length ? 'oldest first' : ''}</small></h3>${att.length ? `<div class="list">${att.map(o => `<button class="orow act" data-a="sel" data-id="${o.id}"><span><b>${o.id}</b> · ${esc(o.addr.name)}</span><span class="r">${PF.stPill(o)}</span><span class="small mut">${esc(NODES[o.addr.area].name)} · ${ago(o.created)}</span><span class="r num"><b>${money(o.bill.total)}</b></span></button>`).join('')}</div>` : '<p class="mut" style="margin:0">All clear. Nothing is waiting on you.</p>'}</div>
+  <div class="card c6"><h3>Delivery slots <small>open orders</small></h3>${Object.keys(sl).length ? `<table><tbody>${Object.keys(sl).map(k => `<tr><td>${esc(k)}</td><td style="width:45%"><div class="meter"><i style="width:${Math.round(sl[k] / Math.max(...Object.values(sl)) * 100)}%"></i></div></td><td class="num" style="text-align:right"><b>${sl[k]}</b></td></tr>`).join('')}</tbody></table>` : '<p class="mut" style="margin:0">No open orders.</p>'}</div>
+  <div class="card c6"><h3>Areas <small>last 7 days</small></h3>${arL.length ? `<table><thead><tr><th>Area</th><th></th><th>Orders</th><th>Sales</th></tr></thead><tbody>${arL.map(a => `<tr><td><b>${esc(NODES[a].name)}</b></td><td style="width:30%"><div class="meter"><i style="width:${Math.round(ar[a].amt / arMx * 100)}%"></i></div></td><td class="num">${ar[a].n}</td><td class="num">${money(ar[a].amt)}</td></tr>`).join('')}</tbody></table>` : '<p class="mut" style="margin:0">No orders yet.</p>'}</div>
+  <div class="card c6"><h3>Top items <small>last 7 days</small></h3>${itL.length ? `<table><thead><tr><th>Item</th><th>Qty</th><th>Sales</th></tr></thead><tbody>${itL.map(n => `<tr><td>${esc(n)} <span class="small mut">${esc(it[n].unit)}</span></td><td class="num">${it[n].q}</td><td class="num">${money(it[n].amt)}</td></tr>`).join('')}</tbody></table>` : '<p class="mut" style="margin:0">No sales yet.</p>'}</div>
+  <div class="card c4"><h3>Riders <small>${on.length} online</small></h3><div class="pipe"><div><b class="num">${on.length - busyR}</b><span>Free</span></div><div><b class="num">${busyR}</b><span>On a job</span></div><div><b class="num">${s.riders.filter(r => r.approved === false).length}</b><span>Waiting approval</span></div></div>
+    ${on.length ? `<ul class="feed" style="margin-top:8px">${on.map(r => `<li><span>${esc(r.name)}</span><span class="small mut">${PF.busy(r.id) ? 'On a job' : 'Free'} · ${PF.riderStats(r.id).done} today</span></li>`).join('')}</ul>` : ''}</div>
+  <div class="card c4"><h3>Stock <small>${out.length ? out.length + ' off' : 'all on'}</small></h3>${out.length ? `<ul class="feed">${out.map(i => `<li><span>${esc(i.name)}</span><span class="pill crit">Out of stock</span></li>`).join('')}</ul>` : '<p class="mut" style="margin:0">Every item is switched on.</p>'}<button class="link" data-a="tab" data-t="rates">Change rates and stock</button></div>
+  <div class="card c4"><h3>Payments <small>last 7 days</small></h3>${Object.keys(pm).length ? `<ul class="feed">${Object.keys(pm).map(k => `<li><span>${esc(k)}</span><b class="num">${money(pm[k])}</b></li>`).join('')}</ul>` : '<p class="mut" style="margin:0">No payments yet.</p>'}<p class="small mut" style="margin:8px 0 0">Online gateway: ${esc(s.settings.gateway)} (test mode)</p></div>
+  <div class="card"><h3>Latest activity</h3>${feed.length ? `<ul class="feed">${feed.map(x => `<li><span><button class="link" style="padding:0" data-a="sel" data-id="${x.o.id}">${x.o.id}</button> ${esc(PF.ST[x.t.s][0])} <span class="small mut">${esc(x.o.addr.name)}</span></span><span class="small mut num">${clock(x.t.t)} · ${ago(x.t.t)}</span></li>`).join('')}</ul>` : '<p class="mut" style="margin:0">No activity yet.</p>'}</div>
+  </div>`;
+}
 
 function ordersTab(s) {
   const os = s.orders.slice().sort((a,b) => b.created - a.created);
@@ -111,6 +186,12 @@ function detail(s) {
     ${nextCard(s, o)}
     ${live && i >= 3 && i <= 5 ? `<div class="card row between"><div><b>Pickup code</b><div class="small mut">Give this to the rider at the counter</div></div><div class="code">${o.pickup}</div></div>` : ''}
     ${live && i >= 3 && i <= 5 && !r ? `<div class="card stack"><b>Rider</b>${o.noRider ? '<div class="flag">No rider accepted. Pick one or search again.</div>' : ''}<div class="row" style="flex-wrap:wrap">${free.map(x => `<button class="btn sm" data-a="assign" data-r="${x.id}">Offer to ${esc(x.name)}</button>`).join('')}<button class="btn sm" data-a="assign" data-r="">Search again</button></div></div>` : ''}
+    ${live && i < 9 ? (() => { if (!ui.dv || ui.dv.id !== o.id) { ui.dv = {id:o.id}; const d = o.driver || {}; lv.dvn = d.name || ''; lv.dvp = d.phone || ''; lv.dvb = d.bike || ''; }
+      return `<div class="card stack"><div class="row between"><b>Driver shown to the customer</b>${o.driver && o.driver.name ? pill('Visible to customer','ok') : pill('Not set','warn')}</div>
+      <p class="small mut" style="margin:0">Type the driver's name and mobile. The customer sees them on their order screen straight away.</p>
+      <label class="field">Driver name<input id="dvn" data-lv="dvn" autocomplete="off" placeholder="For example, Ravi Kumar"></label>
+      <div class="row" style="gap:10px;align-items:stretch"><label class="field grow">Mobile<input id="dvp" data-lv="dvp" inputmode="numeric" maxlength="10" placeholder="10 digit number"></label><label class="field grow">Bike number<input id="dvb" data-lv="dvb" placeholder="Optional"></label></div>
+      <div class="row"><button class="btn pri sm" data-a="saveDriver">${o.driver && o.driver.name ? 'Update driver' : 'Show driver to customer'}</button>${o.driver && o.driver.name ? '<button class="btn sm red" data-a="clearDriver">Remove</button>' : ''}</div></div>`; })() : ''}
     ${r ? `<div class="card row between"><div><b>${esc(r.name)}</b><div class="small mut">Rider · ${esc(r.bike)}</div></div><a class="tel num" href="tel:${esc(String(r.phone).replace(/\s/g,''))}">${esc(r.phone)}</a></div>` : ''}
     <div class="card stack"><b>Deliver to</b><dl class="kv"><dt>Customer</dt><dd>${esc(o.addr.name)}</dd><dt>Mobile</dt><dd class="num"><a class="tel" href="tel:${esc(o.addr.phone.replace(/\s/g,''))}">${esc(o.addr.phone)}</a></dd><dt>Address</dt><dd>${esc(o.addr.line)}, ${esc(NODES[o.addr.area].name)}</dd>${o.addr.landmark ? `<dt>Landmark</dt><dd>${esc(o.addr.landmark)}</dd>` : ''}${o.addr.gps ? `<dt>GPS</dt><dd>`+`<a class="link" style="padding:0" href="https://www.google.com/maps?q=${o.addr.gps.lat},${o.addr.gps.lng}" target="_blank" rel="noopener">Open in Google Maps (${o.addr.gps.lat}, ${o.addr.gps.lng})</a>`+`</dd>` : ''}<dt>Slot</dt><dd>${esc(o.slot.day)}, ${esc(o.slot.label)}</dd><dt>Distance</dt><dd>about ${PF.route(o.addr).km} km from outlet</dd></dl>
       <canvas class="map" data-order="${o.id}"></canvas><div class="small mut">Customer's pinned location and the rider's route. ${o.status === 'OUT_FOR_DELIVERY' ? `<b data-eta="${o.id}"></b>` : ''}</div></div>
@@ -145,13 +226,70 @@ function payTab(s) {
   <h2 class="sec">Transactions</h2>
   <div class="list scroll"><table><thead><tr><th>Time</th><th>Reference</th><th>Order</th><th>Method</th><th>Gateway</th><th>Amount</th><th>Result</th></tr></thead><tbody>${tx.map(t => `<tr><td class="num mut">${clock(t.t)}</td><td class="num">${esc(t.id)}</td><td>${esc(t.order)}</td><td>${esc(t.method)}</td><td>${esc(t.gateway)}</td><td class="num"><b>${money(t.amt)}</b></td><td>${pill(t.status === 'SUCCESS' ? 'Success' : t.status === 'REFUND' ? 'Refunded' : 'Failed', t.status === 'SUCCESS' ? 'ok' : t.status === 'REFUND' ? 'mut' : 'crit')}</td></tr>`).join('')}</tbody></table></div>`;
 }
+
+/* ---------- login: email and password (Firebase), for the owner and approved staff ---------- */
+function loginScreen() {
+  const m = ui.lm, f = (k, label, type, ac, ph) => `<label class="field ${type==='password'?'pw':''}">${label}<input id="l-${k}" data-lv="l${k}" type="${type}" autocomplete="${ac}" ${type==='email'?'inputmode="email" autocapitalize="off" spellcheck="false"':''} placeholder="${ph||''}">${type==='password' ? '<button type="button" data-l="show">Show</button>' : ''}</label>`;
+  const body = m === 'reset' ? `${f('e','Email','email','username','you@example.com')}<button class="btn pri block" type="submit" ${ui.lbusy?'disabled':''}>${ui.lbusy?'Please wait…':'Send reset link'}</button><button class="link" type="button" data-l="mode" data-m="in">Back to sign in</button>`
+    : m === 'new' ? `${f('e','Email','email','username','you@example.com')}${f('p','Create a password','password','new-password','At least 8 characters')}${f('c','Type the password again','password','new-password')}<button class="btn pri block" type="submit" ${ui.lbusy?'disabled':''}>${ui.lbusy?'Please wait…':'Create login'}</button><p class="small mut" style="margin:0">After this you enter your name and mobile, and the owner approves you from the Team tab.</p><button class="link" type="button" data-l="mode" data-m="in">I already have a login</button>`
+    : `${f('e','Email','email','username','you@example.com')}${f('p','Password','password','current-password')}<button class="btn pri block" type="submit" ${ui.lbusy?'disabled':''}>${ui.lbusy?'Signing in…':'Sign in'}</button><div class="row"><button class="link" type="button" data-l="mode" data-m="reset">Forgot password?</button><button class="link" type="button" data-l="mode" data-m="new">New staff? Create a login</button></div>`;
+  PF.paint(app, `<div class="gate"><img class="lg-st" src="../assets/brand/logo-520.webp" width="520" height="714" alt="Pakka Fresh"><h1>${m === 'reset' ? 'Reset your password' : m === 'new' ? 'Create a staff login' : 'Sign in to the dashboard'}</h1><p class="mut">${m === 'reset' ? 'We will email you a link to set a new password.' : 'For the Pakka Fresh owner and approved staff.'}</p>
+    <form class="card stack login" id="lf" novalidate>${ui.lerr ? `<div class="err" role="alert">${esc(ui.lerr)}</div>` : ''}${ui.lok ? `<div class="okmsg" role="status">${esc(ui.lok)}</div>` : ''}${body}</form></div>`);
+  fillLv();
+}
+const mailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+async function loginSubmit() {
+  const e = (lv.le || '').trim(), p = lv.lp || '', c = lv.lc || ''; ui.lerr = ''; ui.lok = '';
+  if (!mailOk(e)) ui.lerr = 'Enter a valid email address.';
+  else if (ui.lm !== 'reset' && !p) ui.lerr = 'Enter your password.';
+  else if (ui.lm === 'new' && p.length < 8) ui.lerr = 'Use at least 8 characters for the password.';
+  else if (ui.lm === 'new' && p !== c) ui.lerr = 'The two passwords do not match.';
+  if (ui.lerr) return loginScreen();
+  ui.lbusy = true; loginScreen();
+  try {
+    if (ui.lm === 'reset') { await PF.login.resetPw(e); ui.lok = 'If this email has a login, a reset link is on its way. Check your inbox and spam folder.'; ui.lm = 'in'; }
+    else { await (ui.lm === 'new' ? PF.login.signUp(e, p) : PF.login.signIn(e, p)); lv.lp = lv.lc = ''; location.reload(); return; }
+  } catch (err) { ui.lerr = PF.authMsg(err); }
+  ui.lbusy = false; loginScreen();
+}
+app.addEventListener('submit', e => { if (e.target.id === 'lf') { e.preventDefault(); loginSubmit(); } else if (e.target.id === 'sf') { e.preventDefault(); secureSubmit(); } });
+app.addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (!b) return; e.stopPropagation();
+  if (b.dataset.l === 'mode') { ui.lm = b.dataset.m; ui.lerr = ''; ui.lok = ''; loginScreen(); }
+  else if (b.dataset.l === 'show') { const i = b.previousElementSibling; i.type = i.type === 'password' ? 'text' : 'password'; b.textContent = i.type === 'password' ? 'Show' : 'Hide'; }
+  else if (b.dataset.l === 'later') { ui.later = true; render(); } }, true);
+/* the owner's device was set up before logins existed: add an email and password to that same account */
+function secureCard(s) {
+  if (!PF.live || !s.login || !s.login.anon || ui.later) return '';
+  return `<form class="card stack secure" id="sf" novalidate style="margin-bottom:14px"><b>Set up your dashboard login</b><p class="small mut" style="margin:0">This browser is signed in without a password. Add an email and password to the same account, so you can open the dashboard on any phone or laptop and stay the owner.</p>
+    ${ui.serr ? `<div class="err" role="alert">${esc(ui.serr)}</div>` : ''}
+    <div class="row" style="gap:10px;flex-wrap:wrap;align-items:stretch"><label class="field grow">Email<input id="s-e" data-lv="se" type="email" autocomplete="username" inputmode="email" autocapitalize="off" placeholder="you@example.com"></label><label class="field grow pw">Password<input id="s-p" data-lv="sp" type="password" autocomplete="new-password" placeholder="At least 8 characters"><button type="button" data-l="show">Show</button></label><label class="field grow">Password again<input id="s-c" data-lv="sc" type="password" autocomplete="new-password"></label></div>
+    <div class="row"><button class="btn pri sm" type="submit" ${ui.sbusy?'disabled':''}>${ui.sbusy?'Saving…':'Save login'}</button><button class="btn sm" type="button" data-l="later">Later</button></div></form>`;
+}
+async function secureSubmit() {
+  const e = (lv.se || '').trim(), p = lv.sp || '', c = lv.sc || ''; ui.serr = '';
+  if (!mailOk(e)) ui.serr = 'Enter a valid email address.'; else if (p.length < 8) ui.serr = 'Use at least 8 characters for the password.'; else if (p !== c) ui.serr = 'The two passwords do not match.';
+  if (ui.serr) return render();
+  ui.sbusy = true; render();
+  try { await PF.login.link(e, p); lv.sp = lv.sc = ''; act.saveProfile({email:e}); toast('Login saved. Use ' + e + ' to sign in on any device.'); }
+  catch (err) { ui.serr = PF.authMsg(err); }
+  ui.sbusy = false; render();
+}
+function header(s) {
+  const w = document.getElementById('who'), o = document.getElementById('out'), em = s.login && !s.login.anon ? s.login.email : '';
+  w.textContent = em; o.hidden = !(PF.live && em);
+}
+document.getElementById('out').addEventListener('click', async () => { if (!confirm('Sign out of the dashboard on this device?')) return; try { await PF.login.signOut(); } catch (e) {} location.reload(); });
 function render() {
-  const s = PF.get();
-  if (PF.gate(app, {approval:true, title:s.owner ? 'Request admin access' : 'Set up the owner account', sub:s.owner ? 'The owner approves new admins from the Team tab.' : 'The first person to register here becomes the owner of the Pakka Fresh dashboard.', cta:s.owner ? 'Request access' : 'Become the owner', pending:'The owner must approve this device from the Team tab of the dashboard.', fields:[{k:'name',label:'Your name',ph:'Full name'},{k:'phone',label:'Mobile number',ph:'10 digit number'}]})) return;
+  const s = PF.get(); header(s);
+  if (PF.live && s.signedOut) return loginScreen();
+  /* a browser with no password login that is not an approved admin gets the sign-in screen, not a device request */
+  if (PF.live && s.ready && s.login && s.login.anon && !(s.me && s.me.approved)) return loginScreen();
+  if (PF.gate(app, {approval:true, title:s.owner ? 'Request admin access' : 'Set up the owner account', sub:s.owner ? 'The owner approves new admins from the Team tab.' : 'The first person to register here becomes the owner of the Pakka Fresh dashboard.', cta:s.owner ? 'Request access' : 'Become the owner', pending:'The owner must approve your login from the Team tab of the dashboard.', fields:[{k:'name',label:'Your name',ph:'Full name'},{k:'phone',label:'Mobile number',ph:'10 digit number'}]})) return;
   const n = s.orders.filter(needs).length, t = ui.tab, pend = s.riders.filter(r => r.approved === false).length + s.admins.filter(a => a.approved === false).length;
-  const tabs = [['orders','Orders'],['rates','Rates and stock'],['riders','Team'],['areas','Areas'],['pay','Payments']];
+  const tabs = [['overview','Overview'],['orders','Orders'],['rates','Rates and stock'],['riders','Team'],['areas','Areas'],['pay','Payments']];
   PF.paint(app, (PF.live ? '' : '<div class="demo">Demo mode. Data stays in this browser.</div>') + `<div class="tabs">${tabs.map(x => `<button class="${t===x[0]?'on':''}" data-a="tab" data-t="${x[0]}">${x[1]}${x[0]==='orders'&&n?`<span class="badge num">${n}</span>`:''}${x[0]==='riders'&&pend?`<span class="badge num">${pend}</span>`:''}</button>`).join('')}</div>
-  <main><div class="pane" data-scroll="${t}">${t === 'orders' ? ordersTab(s) : t === 'rates' ? ratesTab(s) : t === 'riders' ? ridersTab(s) : t === 'areas' ? areasTab(s) : payTab(s)}</div>${t === 'orders' ? detail(s) : ''}</main>`);
+  <main><div class="pane" data-scroll="${t}">${secureCard(s)}${t === 'overview' ? overviewTab(s) : t === 'orders' ? ordersTab(s) : t === 'rates' ? ratesTab(s) : t === 'riders' ? ridersTab(s) : t === 'areas' ? areasTab(s) : payTab(s)}</div>${t === 'orders' ? detail(s) : ''}</main>`);
+  fillLv();
 }
 app.addEventListener('change', e => { const id = e.target.dataset.price; if (id) { const v = Math.round(+e.target.value); if (v > 0 && v < 100000) { act.setItem(id, {price:v}); toast(ITEM[id].name + ' is now ' + money(v)); } else render(); } });
 app.addEventListener('click', e => {
@@ -168,6 +306,9 @@ app.addEventListener('click', e => {
   else if (a === 'complete') act.complete(id);
   else if (a === 'refund') { act.refund(id); toast('Refund issued'); }
   else if (a === 'closeIssue') act.closeIssue(id);
+  else if (a === 'saveDriver') { const n = (lv.dvn || '').trim(), ph = (lv.dvp || '').replace(/\D/g,''); if (!n) { toast('Type the driver name first'); return; } if (ph && !/^\d{10}$/.test(ph)) { toast('Mobile must be 10 digits'); return; }
+    act.setDriver(id, {name:n, phone:ph ? ph.replace(/(\d{5})/, '$1 ') : '', bike:(lv.dvb || '').trim()}); toast(n + ' is now shown to the customer'); }
+  else if (a === 'clearDriver') { act.setDriver(id, null); lv.dvn = lv.dvp = lv.dvb = ''; toast('Driver removed from the customer screen'); }
   else if (a === 'stock') act.setItem(t.dataset.id, {stock:!s.items[t.dataset.id].stock});
   else if (a === 'online') act.setRider(t.dataset.id, {online:!s.riders.find(r => r.id === t.dataset.id).online});
   else if (a === 'approve') { act.approve(t.dataset.k, t.dataset.id, true); toast('Approved'); }

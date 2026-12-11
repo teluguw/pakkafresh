@@ -13,7 +13,7 @@
 <style>
 body{display:flex;flex-direction:column;max-width:520px;margin:0 auto;background:var(--bg)}
 .top{background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:12px}
-.top .wm{font-size:24px}
+.top .lg{height:38px}
 .top select{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 8px;font-weight:600;font-size:14.5px;max-width:170px}
 .back{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;line-height:1}
 main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px 24px}
@@ -67,14 +67,14 @@ h2.sec{font-size:18px;margin:22px 0 10px}
 .stars{display:flex;gap:6px}.stars button{width:48px;height:48px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-weight:800;font-size:17px}
 .stars button.on{background:var(--leaf);border-color:var(--leaf);color:#fff}
 .splash{position:fixed;inset:0;background:var(--leaf2);z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;animation:out .45s 1.15s forwards;pointer-events:none}
-.splash .wm{font-size:44px;animation:pop .6s cubic-bezier(.2,.9,.2,1) both}.splash .wm b{color:#FF6B73}.splash .wm i{color:#fff}
+.splash .sl{background:#fff;border-radius:28px;padding:22px 26px;line-height:0;animation:pop .6s cubic-bezier(.2,.9,.2,1) both;box-shadow:0 18px 50px rgba(0,0,0,.25)}.splash .sl img{height:min(34vh,240px);width:auto}
 .splash p{margin:0;color:#CFE5D7;font-weight:600;letter-spacing:.04em;animation:pop .6s .15s cubic-bezier(.2,.9,.2,1) both}
 @keyframes pop{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
 @keyframes out{to{opacity:0;visibility:hidden}}
 </style>
 </head>
 <body>
-<div class="splash" aria-hidden="true"><div class="wm"><b>pakka</b> <i>fresh</i></div><p>fresh at doorstep</p></div>
+<div class="splash" aria-hidden="true"><div class="sl"><img src="../assets/brand/logo-520.webp" width="520" height="714" alt=""></div><p>fresh at doorstep</p></div>
 <div id="app" style="display:contents"></div>
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js"></script>
@@ -98,7 +98,7 @@ window.addEventListener('pf-error', e => toast(e.detail));
 function header(s, title, back) {
   if (back) return `<header class="top"><button class="back" data-a="go" data-v="${back}" aria-label="Back">‹</button><h2 style="font-size:19px">${esc(title)}</h2></header>`;
   const opts = PF.AREA_IDS.slice().sort((a,b) => (s.areas[b]-s.areas[a]) || NODES[a].name.localeCompare(NODES[b].name)).map(a => `<option value="${a}" ${a===d.area?'selected':''} ${s.areas[a]?'':'disabled'}>${esc(NODES[a].name)}${s.areas[a]?'':' (coming soon)'}</option>`).join('');
-  return `<header class="top"><div class="wm grow"><b>pakka</b> <i>fresh</i></div><label class="small mut" for="areaSel">Deliver to</label><select id="areaSel">${opts}</select></header>`;
+  return `<header class="top"><div class="grow"><img class="lg" src="../assets/brand/logo-row.webp" width="521" height="176" alt="Pakka Fresh"></div><label class="small mut" for="areaSel">Deliver to</label><select id="areaSel">${opts}</select></header>`;
 }
 function stepper(id, s) {
   const it = s.items[id], q = cart[id] || 0;
@@ -163,7 +163,7 @@ const HEAD = {PLACED:['Order placed','Waiting for the outlet to confirm.'], ACCE
 const STEPS = [['Order placed',1],['Confirmed by outlet',2],['Cutting and packing',3],['Rider assigned',4],['Picked up, on the way',6],['Delivered',9]];
 function track(s) {
   const o = s.orders.find(x => x.id === ui.track); if (!o) return '';
-  const i = idx(o.status), h = HEAD[o.status], cx = o.status === 'CANCELLED', r = o.riderId ? o.rider : null;
+  const i = idx(o.status), h = HEAD[o.status], cx = o.status === 'CANCELLED', r = o.driver && o.driver.name ? o.driver : o.riderId ? o.rider : null;
   const sub = cx ? esc(o.cancel.reason) + (o.pay.status === 'REFUNDED' ? '. ' + money(o.bill.total) + ' refunded to your ' + esc(o.pay.label) + '.' : '.') : o.status === 'OUT_FOR_DELIVERY' ? `<span data-eta="${o.id}">About ${PF.eta(o)} min away</span>` : esc(h[1]);
   const steps = cx ? '' : `<ol class="steps card">${STEPS.map((st,k) => { const next = STEPS[k+1] ? STEPS[k+1][1] : 99; const cls = i >= next || i >= 9 ? 'done' : i >= st[1] ? 'now' : ''; const tl = o.timeline.find(t => idx(t.s) >= st[1]); return `<li class="${cls}"><span class="grow">${st[0]}</span>${tl && cls ? `<span class="small mut num">${clock(tl.t)}</span>` : ''}</li>`; }).join('')}</ol>`;
   const rate = i >= 9 ? `<div class="card stack"><b>${o.rating ? 'Thanks for rating' : 'How was your order?'}</b><div class="stars">${[1,2,3,4,5].map(n => `<button class="${o.rating>=n?'on':''}" data-a="rate" data-n="${n}" aria-label="${n} out of 5">${n}</button>`).join('')}</div>${o.issue ? `<p class="small mut" style="margin:0">Issue reported: ${esc(o.issue.text)}. ${o.pay.status==='REFUNDED'?'Refund issued.':o.issue.open?'Our team is checking.':'Closed by support.'}</p>` : `<button class="link" data-a="issue" style="align-self:flex-start">Report a wrong or missing item</button>`}</div>` : '';
@@ -171,7 +171,7 @@ function track(s) {
     <div class="hero" style="${cx?'background:#3A4640':''}"><div class="small" style="color:#CFE5D7">${o.id} · ${esc(o.slot.day)}, ${esc(o.slot.label)}</div><h1>${h[0]}</h1><p>${sub}</p></div>
     ${!cx && i < 9 ? `<canvas class="map" data-order="${o.id}"></canvas>` : ''}
     ${!cx && i >= 1 && i < 9 ? `<div class="card row between"><div><b>Delivery code</b><div class="small mut">Tell this to the rider at your door</div></div><div class="code">${o.otp}</div></div>` : ''}
-    ${r && i < 9 ? `<div class="card row between"><div><b>${esc(r.name)}</b><div class="small mut">Your delivery partner · ${esc(r.bike)}</div></div><a class="tel num" href="tel:${esc(r.phone.replace(/\s/g,''))}">Call ${esc(r.phone)}</a></div>` : ''}
+    ${r && !cx && i < 9 ? `<div class="card row between"><div><b>${esc(r.name)}</b><div class="small mut">Your delivery partner${r.bike ? ' · ' + esc(r.bike) : ''}</div></div>${r.phone ? `<a class="tel num" href="tel:${esc(String(r.phone).replace(/\s/g,''))}">Call ${esc(r.phone)}</a>` : ''}</div>` : ''}
     ${steps}${rate}
     <div class="card stack"><b>Items</b>${o.items.map(x => `<div class="row between"><span>${x.qty} × ${esc(x.name)} <span class="small mut">${esc(x.unit)}</span></span><span class="num">${money(x.qty*x.price)}</span></div>`).join('')}
       <div class="row between" style="border-top:1px dashed var(--line);padding-top:10px"><b>Total</b><b class="num">${money(o.bill.total)}</b></div>

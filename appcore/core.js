@@ -81,7 +81,7 @@ const ACCEPT_MS = 5*60e3, OFFER_MS = 30e3, TRIP_MS = 45e3, CLOSE_MS = 45e3, RIDE
 /* ---------- state: one shape for every app, filled by the local or the live driver ---------- */
 const CFG = window.PF_FIREBASE || null;
 let role = 'customer', subs = [];
-const mem = {ready:false, live:!!CFG, error:'', me:null, owner:null, items:{}, areas:{}, settings:{}, riders:[], admins:[], orders:[], txns:[]};
+const mem = {ready:false, live:!!CFG, error:'', signedOut:false, login:null, me:null, owner:null, items:{}, areas:{}, settings:{}, riders:[], admins:[], orders:[], txns:[]};
 const clean = o => JSON.parse(JSON.stringify(o));
 const lget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const lset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -145,9 +145,9 @@ function seed() {
   return L;
 }
 
-/* ---------- live driver: Firebase (anonymous sign-in per phone + Firestore) ---------- */
+/* ---------- live driver: Firebase (anonymous sign-in per phone + Firestore; the admin dashboard signs in with email and password) ---------- */
 const live = (() => {
-  let db, uid = null, attached = false; const got = {shared:false, me:false};
+  let db, auth, uid = null, attached = false; const got = {shared:false, me:false};
   const fail = e => { console.error(e); mem.error = e && e.code === 'permission-denied' ? 'This phone does not have access yet.' : 'Connection problem. Check your internet.'; emit(); };
   const ready = () => { mem.ready = got.shared && got.me; if (mem.ready) mem.error = ''; emit(); };
   const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); });
@@ -156,11 +156,20 @@ const live = (() => {
     q.onSnapshot(s => { setOrders(s.docs.map(d => d.data())); emit(); }, fail);
     if (role !== 'customer') db.collection('riders').onSnapshot(s => { mem.riders = s.docs.map(d => Object.assign({id:d.id}, d.data())); emit(); }, fail);
     if (role === 'admin') db.collection('admins').onSnapshot(s => { mem.admins = s.docs.map(d => Object.assign({id:d.id}, d.data())); emit(); }, fail); }
-  return { uid:() => uid, reset() {},
+  const A = () => { if (!auth) throw Object.assign(new Error('Not connected'), {code:'auth/network-request-failed'}); return auth; };
+  const login = {
+    signIn: (e, p) => A().signInWithEmailAndPassword(e, p),
+    signUp: (e, p) => A().createUserWithEmailAndPassword(e, p),
+    resetPw: e => A().sendPasswordResetEmail(e),
+    /* keeps the same account (and owner rights) and adds an email and password to it, so it can be opened on any device */
+    link: async (e, p) => { const r = await A().currentUser.linkWithCredential(firebase.auth.EmailAuthProvider.credential(e, p)); mem.login = {anon:false, email:r.user.email || e}; emit(); return r; },
+    signOut: () => A().signOut() };
+  return { uid:() => uid, reset() {}, login,
     async start() { try { const v = 'https://www.gstatic.com/firebasejs/10.14.1/';
         await load(v + 'firebase-app-compat.js'); await Promise.all([load(v + 'firebase-auth-compat.js'), load(v + 'firebase-firestore-compat.js')]);
-        firebase.initializeApp(CFG); db = firebase.firestore(); const auth = firebase.auth();
-        auth.onAuthStateChanged(u => { if (!u) return auth.signInAnonymously().catch(fail); if (uid) return; uid = u.uid;
+        firebase.initializeApp(CFG); db = firebase.firestore(); auth = firebase.auth(); auth.languageCode = 'en';
+        auth.onAuthStateChanged(u => { if (!u) { if (role === 'admin') { mem.signedOut = true; mem.ready = true; mem.error = ''; return emit(); } return auth.signInAnonymously().catch(fail); }
+          if (uid) return; uid = u.uid; mem.signedOut = false; mem.login = {anon:u.isAnonymous, email:u.email || ''};
           db.doc('shared/main').onSnapshot(d => { setShared(d.exists ? d.data() : null); got.shared = true; ready(); }, fail);
           db.doc('meta/owner').onSnapshot(d => { mem.owner = d.exists ? d.data().uid : null; emit(); }, () => {});
           db.doc(collName() + '/' + uid).onSnapshot(d => { mem.me = d.exists ? Object.assign({uid}, d.data()) : null; got.me = true; attach(); ready(); }, fail); });
@@ -177,6 +186,9 @@ const live = (() => {
       else await ref.set(clean(Object.assign(p, {approved:false}))); } };
 })();
 const drv = CFG ? live : local;
+/* friendly text for Firebase sign-in errors */
+function authMsg(e) { const c = (e && e.code) || '';
+  return ({'auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'No login with this email. Check the spelling or create a login.','auth/invalid-email':'Enter a valid email address.','auth/email-already-in-use':'This email already has a login. Sign in instead.','auth/credential-already-in-use':'This email already has a login. Use a different email.','auth/weak-password':'Use at least 8 characters for the password.','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.','auth/network-request-failed':'No internet connection. Check it and try again.','auth/operation-not-allowed':'Email login is not switched on yet in Firebase.','auth/requires-recent-login':'Sign in again and retry.','auth/user-disabled':'This login has been switched off.'})[c] || 'Something went wrong. Please try again.'; }
 function start(r, render) { role = r; if (render) subs.push(render); drv.start(); }
 
 /* ---------- money ---------- */
@@ -240,6 +252,8 @@ const act = {
   setArea: (id, on) => guard(drv.shared(sh => { sh.areas[id] = on; })),
   setSettings: fn => guard(drv.shared(sh => fn(sh.settings))),
   setRider: (id, patch) => guard(drv.member('riders', id, patch)),
+  /* the name, mobile and bike the outlet types in for an order; the customer sees it on the order screen */
+  setDriver: (id, d) => ord(id, o => { o.driver = d && d.name ? {name:d.name, phone:d.phone || '', bike:d.bike || '', at:now()} : null; }),
   approve: (kind, id, ok) => guard(drv.member(kind, id, ok ? {approved:true} : null))
 };
 function riderStats(rid) { const today = new Date().toDateString(); const n = mem.orders.filter(o => o.riderId === rid && idx(o.status) >= 9 && new Date(o.created).toDateString() === today).length; return {done:n, earn:n*RIDER_FEE}; }
@@ -348,7 +362,7 @@ const store = {get:lget, set:lset};
 /* sign-up, loading and approval screens shared by all three apps */
 let gateVals = {}, gateErr = '', gateBusy = false, gateCfg = null;
 function gate(root, cfg) { gateCfg = cfg; const s = mem;
-  const wrap = h => { paint(root, '<div class="gate"><div class="wm" style="font-size:36px"><b>pakka</b> <i>fresh</i></div>' + h + '</div>'); return true; };
+  const wrap = h => { paint(root, '<div class="gate"><img class="lg-st" src="../assets/brand/logo-520.webp" width="520" height="714" alt="Pakka Fresh">' + h + '</div>'); return true; };
   if (s.error && !s.ready) return wrap('<p>' + esc(s.error) + '</p><button class="btn pri" data-gate="reload">Try again</button>');
   if (!s.ready) return wrap('<div class="spin"></div><p class="mut">Loading…</p>');
   if (!s.me) return wrap('<h1>' + esc(cfg.title) + '</h1><p class="mut">' + esc(cfg.sub) + '</p><div class="card stack" style="width:100%;text-align:left">' + cfg.fields.map(f => '<label class="field">' + esc(f.label) + '<input id="g-' + f.k + '" data-gate-f="' + f.k + '" value="' + esc(gateVals[f.k] || '') + '" ' + (f.k === 'phone' ? 'inputmode="numeric" maxlength="10" autocomplete="tel-national"' : f.k === 'name' ? 'autocomplete="name"' : '') + ' placeholder="' + esc(f.ph || '') + '"></label>').join('') + (gateErr ? '<div class="err" role="alert">' + esc(gateErr) + '</div>' : '') + '<button class="btn pri block" data-gate="go" ' + (gateBusy ? 'disabled' : '') + '>' + (gateBusy ? 'Please wait…' : esc(cfg.cta)) + '</button></div>' + (mem.live ? '' : '<p class="small mut">Demo mode. Data stays on this phone.</p>'));
@@ -365,5 +379,5 @@ function beep() { try { const C = window.AudioContext || window.webkitAudioConte
 
 window.PF = {NODES, AREA_IDS, CATS, CATALOG, ITEM, SLOTS, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, get, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
-  gate, beep, esc, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
+  gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();

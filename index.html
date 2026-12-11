@@ -22,7 +22,8 @@
 <meta name="twitter:image" content="https://pakkafresh.com/assets/img/og.jpg">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%238e1b2c'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='Georgia,serif' font-size='30' font-weight='700' fill='%23fff'%3EP%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/favicon-64.png">
+<link rel="preload" as="image" href="/assets/brand/logo-row.webp">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -57,13 +58,13 @@ h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.12;text-wrap:b
 <style>
 .hd{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .hd .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
-.hd .wm{font-size:24px}
+.hd .lg{height:44px;width:auto}
 .boxbtn{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:0 14px 0 12px;height:42px;font-weight:600;font-size:14.5px}
 .boxbtn svg{width:20px;height:20px}.boxbtn b{background:var(--wine);color:#fff;border-radius:99px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12.5px;padding:0 6px}
 .strip{background:var(--leafbg);color:#1f4a28;font-size:13.5px;font-weight:500;text-align:center;padding:7px 12px}
 </style>
 <header class="hd"><div class="wrap">
-  <span class="wm"><b>pakka</b> <i>fresh</i></span>
+  <a href="/" aria-label="Pakka Fresh home"><img class="lg" src="/assets/brand/logo-row.webp" width="521" height="176" alt="Pakka Fresh"></a>
   <button class="boxbtn" type="button" id="hdBox" aria-label="Open your cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-4.5L21 8v8.5L12 21l-9-4.5z"/><path d="M3 8l9 4.5L21 8M12 12.5V21"/></svg>Cart <b id="hdN">0</b></button>
 </div></header>
 <p class="strip">Pre-orders only. Order today, delivered in your slot tomorrow.</p>
@@ -144,11 +145,11 @@ h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.12;text-wrap:b
 .sub{font-weight:600;margin-top:22px}
 .ft{background:var(--ink);color:#cfc7ba;padding:36px 0 120px;font-size:14.5px}
 .ft .wrap{display:flex;flex-wrap:wrap;gap:14px 36px;justify-content:space-between;align-items:center}
-.ft .wm{background:#fff;border-radius:99px;padding:6px 16px}.ft button{border:0;background:none;color:#fff;text-decoration:underline;padding:6px 0}
+.ft .lg{background:#fff;border-radius:14px;padding:8px 14px;height:56px;width:auto;box-sizing:content-box}.ft button{border:0;background:none;color:#fff;text-decoration:underline;padding:6px 0}
 @media (min-width:860px){.band h2,.ar h2{font-size:34px}.ft{padding-bottom:44px}}
 </style>
 <footer class="ft"><div class="wrap">
-  <span class="wm"><b>pakka</b> <i>fresh</i></span>
+  <img class="lg" src="/assets/brand/logo-row.webp" width="521" height="176" alt="Pakka Fresh" loading="lazy">
   <p>Cut fresh. Never frozen. Pre-orders only, Hyderabad.</p>
   <button type="button" id="replay">Replay the intro</button>
 </div></footer>
@@ -211,9 +212,6 @@ select{width:100%;padding:0 40px 0 12px;border:1.5px solid var(--line);border-ra
 
 <!-- ============ ORDER STATUS ============ -->
 <style>
-.reel{position:relative;height:0;padding-top:56.25%;border-radius:18px;overflow:hidden;background:#e9dcc6;-webkit-mask-image:-webkit-radial-gradient(white,black)}
-.reel video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s}.reel video.on{opacity:1}
-#vRide.on{animation:drift 9s ease-out forwards}@keyframes drift{to{transform:scale(1.08)}}
 .okh{display:flex;gap:14px;align-items:center}.okh .ck{flex:none;width:46px;height:46px;border-radius:50%;background:var(--leaf);color:#fff;display:grid;place-items:center;font-size:24px}
 .okh h2{font-size:26px}
 .tl{list-style:none;padding:0;display:grid;gap:0}
@@ -228,7 +226,6 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 <div class="layer" id="ok" hidden role="dialog" aria-modal="true" aria-labelledby="okT">
   <div class="co" style="margin-top:22px">
     <div class="okh"><div class="ck" aria-hidden="true">✓</div><div><h2 id="okT">Order confirmed</h2><p class="note">Order <b id="dNo"></b> · demo, no money taken</p></div></div>
-    <div class="reel"><video id="vSeal" src="assets/v/seal.mp4" poster="assets/v/seal.jpg" muted playsinline webkit-playsinline preload="none" aria-label="The box being closed and taped"></video><video id="vRide" src="assets/v/ride.mp4" poster="assets/v/ride.jpg" muted playsinline webkit-playsinline preload="none" aria-label="A delivery rider leaving with the box"></video></div>
     <div class="cd"><h3>Delivery tracker</h3><ol class="tl" id="tl" aria-live="polite"><li class="d">Order confirmed</li><li>Cut and packed</li><li>Box sealed</li><li>Out for delivery in your slot</li></ol></div>
     <div class="cd"><dl class="sum"><dt>Slot</dt><dd id="dSlot"></dd><dt>Area</dt><dd id="dArea"></dd><dt>Address</dt><dd id="dAddr"></dd><dt>Total</dt><dd id="dTot"></dd><dt>Payment</dt><dd id="dPay"></dd></dl></div>
     <button class="btn o" type="button" id="again">Back to the shop</button>
@@ -237,23 +234,13 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 
 <!-- ============ INTRO ============ -->
 <style>
-#intro{position:fixed;top:0;right:0;bottom:0;left:0;z-index:30;background:linear-gradient(#f7dcb8,#f3dac1);overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:3vh;transition:opacity .6s;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
-#intro.out{opacity:0;pointer-events:none}
-.iw{text-align:center;padding:0 16px}
-.iw .wm{font-size:clamp(46px,13vw,104px);line-height:1;display:inline-block;-webkit-clip-path:inset(-10% 100% -10% 0);clip-path:inset(-10% 100% -10% 0)}
-.iw p{font:600 clamp(17px,4.4vw,24px) var(--display);color:#6b5a45;margin-top:10px;opacity:0;transition:opacity .6s}
-#intro.name .iw .wm{-webkit-clip-path:none!important;clip-path:none!important}#intro.name .iw p{opacity:1}
-#rooBox{position:relative;width:min(100%,110vh);height:min(56.25vw,62vh);flex:none;align-self:center}
-@media (min-aspect-ratio:11/10){#rooBox{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}}
-#roo,#rooC{width:100%;height:100%;object-fit:cover;display:block}
-#rooC{position:absolute;top:0;left:0;visibility:hidden}#rooC.on{visibility:visible}
-#rooBox::before,#rooBox::after{content:"";position:absolute;left:0;right:0;height:16%;pointer-events:none;z-index:1}
-#rooBox::before{top:-1px;background:linear-gradient(#f6dbba,rgba(246,219,186,0))}#rooBox::after{bottom:-1px;background:linear-gradient(rgba(244,218,191,0),#f4dabf)}
-@media (min-width:860px){.iw .wm{font-size:clamp(46px,7vw,96px)}}
+#intro{position:fixed;inset:0;z-index:30;background:var(--paper);display:grid;place-items:center;transition:opacity .55s ease,visibility .55s;cursor:pointer}
+#intro.out{opacity:0;visibility:hidden;pointer-events:none}
+#intro img{height:clamp(170px,34vh,300px);width:auto;max-width:78vw;opacity:0;transform:translateY(10px) scale(.97);transition:opacity .8s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
+#intro.in img{opacity:1;transform:none}
 </style>
 <div id="intro" hidden aria-label="Pakka Fresh. Cut fresh, never frozen. Tap to skip.">
-  <div class="iw"><span class="wm" id="iwm"><b>pakka</b> <i>fresh</i></span><p>Cut fresh. Never frozen.</p></div>
-  <div id="rooBox"><img id="roo" src="assets/v/roo-still.jpg" width="1024" height="576" alt="A natu kodi rooster"><canvas id="rooC" width="512" height="288" aria-hidden="true"></canvas></div>
+  <img src="/assets/brand/logo-520.webp" srcset="/assets/brand/logo-520.webp 520w, /assets/brand/logo-1040.webp 1040w" sizes="300px" width="520" height="714" alt="Pakka Fresh. Cut fresh, never frozen.">
 </div>
 
 <script>
@@ -264,33 +251,14 @@ const cl=(v,a,b)=>Math.min(b,Math.max(a,v));
 const lock=on=>document.documentElement.classList.toggle('lock',on);
 const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN'), wt=x=>x<1000?x+' g':(x/1000)+' kg';
 
-/* ---------- intro: plays once per visit (browser session); a tap skips it ---------- */
+/* ---------- intro: the logo fades in, holds, then the menu shows. Once per visit; a tap skips it ---------- */
 function intro(){
-  /* The rooster walk is a sheet of ordinary JPEG frames drawn on a canvas. It needs no video autoplay and no animated-image
-     support, so it plays the same on iPhone Safari and Chrome (Low Power Mode included) as on Android and desktop. */
-  const el=$('#intro'),wm=$('#iwm'),cv=$('#rooC'),N=56,COLS=8,FW=512,FH=288,FPS=16;let done=false,sheet=null,t1=0,last=-1,ctx=null;
-  const clip=v=>{wm.style.webkitClipPath=wm.style.clipPath=v};
-  el.hidden=false;el.classList.remove('out','name');cv.classList.remove('on');clip('');lock(true);
-  const end=()=>{if(done)return;done=true;el.classList.add('name','out');setTimeout(()=>{el.hidden=true;cv.classList.remove('on');if($('#co').hidden&&$('#ok').hidden)lock(false)},650)};
+  const el=$('#intro');let done=false;
+  el.hidden=false;el.classList.remove('out','in');lock(true);
+  const end=()=>{if(done)return;done=true;el.classList.add('out');setTimeout(()=>{el.hidden=true;if($('#co').hidden&&$('#ok').hidden)lock(false)},560)};
   el.onclick=end;
-  if(RM){el.classList.add('name');setTimeout(end,1500);return}
-  try{ctx=cv.getContext('2d')}catch(e){}
-  const im=new Image(),ready=()=>{if(im.naturalWidth)sheet=im};im.onload=ready;im.src='assets/v/roo-walk.jpg';if(im.decode)im.decode().then(ready,()=>{});
-  const t0=performance.now();setTimeout(end,7000);
-  (function step(){
-    if(done)return;
-    const now=performance.now(),t=(now-t0)/1000,p=cl((t-.2)/1.9,0,1);
-    clip(`inset(-10% ${((1-p)*100).toFixed(1)}% -10% 0)`);
-    if(p>=1)el.classList.add('name');
-    if(sheet&&ctx){
-      if(!t1)t1=now;
-      const f=Math.min(N-1,Math.floor((now-t1)/1000*FPS));
-      if(f!==last){last=f;try{ctx.drawImage(sheet,(f%COLS)*FW,Math.floor(f/COLS)*FH,FW,FH,0,0,FW,FH);cv.classList.add('on')}catch(e){ctx=null}}
-    }
-    /* the name is always up by 2.1s; the walk gets at least 2s of screen time if its frames arrive late, and the intro never passes 5s */
-    const stop=t1?cl((t1-t0)/1000+2,3.3,5):3.3;
-    if(t>=stop)end();else requestAnimationFrame(step);
-  })();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('in')));
+  setTimeout(end,RM?900:2000);
 }
 let seen=false;try{seen=sessionStorage.getItem('pf-intro')==='1';sessionStorage.setItem('pf-intro','1')}catch(e){}
 if(!seen)intro();
@@ -371,16 +339,8 @@ function change(id,d){
 function co(open){$('#co').hidden=!open;lock(open);if(open){lines();$('#co').scrollTop=0;$('#coBack').focus({preventScroll:true})}box()}
 function payLabel(){const t=`Pay ${inr(total())} by UPI (demo)`,b=$('#pay');if(b.textContent!==t)b.textContent=t}
 
-/* ---------- order status: confirmed at once, the footage plays alongside ---------- */
-const vSeal=$('#vSeal'),vRide=$('#vRide');let run=0;[vSeal,vRide].forEach(v=>{v.muted=true;v.defaultMuted=true;v.playsInline=true});
-const seek=(v,t)=>{try{v.currentTime=t}catch(e){}};
-function playTo(v,from,to,rate,onT){return new Promise(res=>{
-  if(RM){seek(v,to);res();return}
-  seek(v,from);v.playbackRate=rate;const p=v.play();if(p&&p.catch)p.catch(()=>{seek(v,to);res()});
-  const t0=performance.now(),max=(to-from)/rate*1000+1500;
-  (function w(){if(onT)onT(v.currentTime);if(v.currentTime>=to||v.ended||performance.now()-t0>max){v.pause();res()}else requestAnimationFrame(w)})();
-})}
-async function place(){
+/* ---------- order status: confirmed now; the next steps light up as the order moves (pre-order, so tomorrow) ---------- */
+function place(){
   const ph=$('#cPhone').value.replace(/\D/g,''),ad=$('#cAddr').value.trim(),er=$('#cErr');
   if(!/^[6-9]\d{9}$/.test(ph)){er.textContent='Enter a 10-digit mobile number so the rider can call you.';er.hidden=false;$('#cPhone').focus();return}
   if(ad.length<8){er.textContent='Enter your flat, building and street so we can find you.';er.hidden=false;$('#cAddr').focus();return}
@@ -388,13 +348,9 @@ async function place(){
   const slot=document.querySelector('[name=slot]:checked').value,id=++run,steps=[...$('#tl').children],mark=n=>steps.forEach((li,i)=>li.classList.toggle('d',i<=n));
   $('#dNo').textContent='PF-'+(1000+Math.floor(Math.random()*9000));$('#dSlot').textContent=slot+', tomorrow';$('#dArea').textContent=$('#area').value;$('#dAddr').textContent=ad;$('#dTot').textContent=inr(total());$('#dPay').textContent='UPI (demo)';
   $('#co').hidden=true;$('#ok').hidden=false;lock(true);$('#ok').scrollTop=0;$('#bar').hidden=true;$('#again').focus({preventScroll:true});
-  mark(0);vRide.classList.remove('on');vSeal.classList.add('on');
-  if(!RM){const pr=vRide.play();if(pr&&pr.then)pr.then(()=>{vRide.pause();seek(vRide,0)},()=>{})}
-  await playTo(vSeal,0,7.6,1.25,t=>{if(id===run)mark(t>4.6?2:t>1?1:0)});if(id!==run)return;
-  mark(3);vSeal.classList.remove('on');vRide.classList.add('on');
-  await playTo(vRide,0,1.45,.75);
+  mark(0);
 }
-function again(){run++;[vSeal,vRide].forEach(v=>{v.pause();seek(v,0);v.classList.remove('on')});cart.clear();$('#ok').hidden=true;lock(false);menu();box();scrollTo(0,0)}
+function again(){run++;cart.clear();$('#ok').hidden=true;lock(false);menu();box();scrollTo(0,0)}
 
 $('#today').textContent=new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
 $('#slots').innerHTML=SLOTS.map((s,i)=>`<label><input type="radio" name="slot" id="slot${i}" value="${s}"${i===1?' checked':''}><span>${s}</span></label>`).join('');
