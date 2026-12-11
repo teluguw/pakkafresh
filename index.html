@@ -51,9 +51,11 @@ h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.12;text-wrap:b
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"Pakka Fresh","url":"https://pakkafresh.com/","logo":"https://pakkafresh.com/assets/brand/logo-1040.webp","image":"https://pakkafresh.com/assets/img/og.jpg","email":"info@pakkafresh.com","description":"Never-frozen chicken, natu kodi, mutton, fish, prawns and eggs, pre-ordered and delivered in Hyderabad.","areaServed":"Hyderabad","address":{"@type":"PostalAddress","addressLocality":"Hyderabad","addressRegion":"Telangana","addressCountry":"IN"}}</script>
-<script>/* Launch: ordering opens at midnight IST on 25 Dec 2026. Until then the menu shows rates only, with a countdown. */
+<script>/* Launch: pre-orders open at midnight IST on 24 Dec 2026; deliveries start 25 Dec 2026.
+   html.pre  = before 24 Dec: rates only, no cart.  html.cdn = before 25 Dec: countdown band shows. */
+window.PF_ORDERS=Date.parse('2026-12-24T00:00:00+05:30');
 window.PF_LAUNCH=Date.parse('2026-12-25T00:00:00+05:30');
-if(Date.now()<window.PF_LAUNCH)document.documentElement.classList.add('pre');</script>
+(function(n,c){if(n<window.PF_ORDERS)c.add('pre');if(n<window.PF_LAUNCH)c.add('cdn')})(Date.now(),document.documentElement.classList);</script>
 </head>
 <body>
 <div id="page">
@@ -73,8 +75,8 @@ if(Date.now()<window.PF_LAUNCH)document.documentElement.classList.add('pre');</s
 </div></header>
 <style>
 .cd0{display:none}
-html.pre .cd0{display:block;background:#f7f1e7;border-bottom:1px solid var(--line);position:relative;overflow:hidden}
-html.pre .cd0:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--leaf) 0 50%,var(--wine) 50% 100%)}
+html.cdn .cd0{display:block;background:#f7f1e7;border-bottom:1px solid var(--line);position:relative;overflow:hidden}
+html.cdn .cd0:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--leaf) 0 50%,var(--wine) 50% 100%)}
 .cd0 .wrap{display:grid;gap:20px;padding:26px 0 24px}
 .cd0 .eye{color:var(--leaf)}
 .cd0 h2{font-size:27px;line-height:1.12;margin:8px 0 0}
@@ -88,13 +90,21 @@ html.pre .cd0:before{content:"";position:absolute;left:0;right:0;top:0;height:3p
 @keyframes tk{from{opacity:.25;transform:translateY(-6px)}}
 .cdt span{display:block;margin-top:8px;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
 .cd0 .n{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 14px;font-size:13.5px;line-height:1.45;color:#3b362f;max-width:420px}
+.cd0 .wrap>*{min-width:0}
+.po{max-width:100%;display:inline-flex;align-items:center;gap:10px;justify-self:start;align-self:start;background:var(--leaf);color:#fff;border-radius:99px;padding:9px 16px 9px 12px;font-size:14px;font-weight:600;line-height:1.3;box-shadow:0 12px 24px -16px rgba(31,74,40,.8)}
+.po:before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#bff0c8;box-shadow:0 0 0 4px rgba(191,240,200,.25);animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.35}}
+.po b{font-weight:800}
+.po-open{display:none}html.cdn:not(.pre) .po-open{display:inline}html.cdn:not(.pre) .po-pre{display:none}
+@media (min-width:860px){.po{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){.po:before{animation:none}}
 .cd0 .n svg{flex:none;width:20px;height:20px;color:var(--wine);margin-top:1px}
 html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{display:none!important}
 .pre-tag{border:1.5px solid var(--leaf);color:#1f4a28;background:var(--leafbg);border-radius:12px;padding:7px 12px;font-weight:600;font-size:13px;line-height:1.25;text-align:center;white-space:nowrap}
 .vr{display:block;margin-top:5px;font-size:12.5px;line-height:1.35;color:var(--wine);font-weight:500}
 @media (min-width:860px){
   html.pre .shop{grid-template-columns:minmax(0,1fr);max-width:860px}
-  html.pre .cd0 .wrap{max-width:860px;grid-template-columns:1fr auto;align-items:center;column-gap:40px;padding:40px 0 36px}
+  html.cdn .cd0 .wrap{max-width:860px;grid-template-columns:1fr auto;align-items:center;column-gap:40px;padding:40px 0 36px}
   .cd0 h2{font-size:36px}.cdt{min-width:380px}.cdt b{font-size:52px}.cdt div+div:before{height:46px}
   .cd0 .n{grid-column:1/-1;max-width:none}
 }
@@ -107,6 +117,7 @@ html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{dis
     <span class="te" lang="te">డిసెంబర్ 25 నుంచి డెలివరీలు ప్రారంభం</span>
   </div>
   <div class="cdt" role="timer" aria-label="Time left until launch"><div><b id="cdD">00</b><span>Days</span></div><div><b id="cdH">00</b><span>Hours</span></div><div><b id="cdM">00</b><span>Mins</span></div><div><b id="cdS">00</b><span>Secs</span></div></div>
+  <p class="po"><span class="po-pre">Pre-orders open <b>Thursday, 24 December</b> for 25 December delivery</span><span class="po-open">Pre-orders are open. Book your slot for <b>25 December</b></span></p>
   <p class="n"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.2v.3"/></svg><span><b>Rates below are today's prices.</b> Meat and fish prices change daily, so the price on your delivery date may differ.</span></p>
 </div></section>
 <p class="strip">Pre-orders only. Order by 4 AM for 6–9 AM, by 7 AM for 9 AM–12 PM, by 2 PM for 3–7:30 PM.</p>
@@ -229,12 +240,12 @@ body:before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;bac
 body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url(/assets/img/sketch-routes.svg) 0 0/560px 560px repeat;opacity:.3}
 .hd{background:rgba(246,239,228,.9)}
 /* countdown band */
-html.pre .cd0{background:
+html.cdn .cd0{background:
   radial-gradient(520px 320px at 8% 10%,rgba(47,107,58,.16),transparent 70%),
   radial-gradient(560px 360px at 95% 95%,rgba(142,27,44,.15),transparent 70%),
   linear-gradient(180deg,#f6eee1,#f1e7d6);border-bottom:0;isolation:isolate}
-html.pre .cd0:after{content:"";position:absolute;inset:0;z-index:-1;opacity:.42;pointer-events:none;background:url(/assets/img/sketch-city.svg) left bottom/auto 170px no-repeat}
-html.pre .cd0 .wrap{padding-bottom:150px}
+html.cdn .cd0:after{content:"";position:absolute;inset:0;z-index:-1;opacity:.42;pointer-events:none;background:url(/assets/img/sketch-city.svg) left bottom/auto 170px no-repeat}
+html.cdn .cd0 .wrap{padding-bottom:150px}
 .big25{display:none;position:absolute;right:-2%;top:50%;transform:translateY(-52%);z-index:-1;font:italic 700 260px/1 var(--display);color:rgba(142,27,44,.07);letter-spacing:-.04em;pointer-events:none;user-select:none}
 .cd0 .wrap{position:relative}
 .cdt{gap:8px}
@@ -244,7 +255,7 @@ html.pre .cd0 .wrap{padding-bottom:150px}
 .cdt div:last-child b{color:#fff}.cdt div:last-child span{color:#f2c9cf}
 .cdt b{font-size:38px}
 .cd0 .n{background:rgba(255,255,255,.75);border-color:rgba(255,255,255,.9);box-shadow:0 10px 24px -18px rgba(80,40,20,.4);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-html.pre .cd0+.strip+.wrap,html.pre .cd0~.wrap.shop{position:relative}
+html.cdn .cd0+.strip+.wrap,html.cdn .cd0~.wrap.shop{position:relative}
 /* menu */
 .rh .eye{margin-bottom:4px}
 #today{background:#fff;border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:13px;white-space:nowrap}
@@ -269,15 +280,15 @@ html.pre .cd0+.strip+.wrap,html.pre .cd0~.wrap.shop{position:relative}
 .ft:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--leaf) 0 50%,var(--wine) 50% 100%)}
 @media (min-width:860px){
   .cdt b{font-size:48px}.cdt{min-width:400px}
-  html.pre .cd0:after{background-position:center bottom;background-size:min(1500px,100%) auto}
-  html.pre .cd0 .wrap{padding-bottom:clamp(170px,19vw,250px)}
+  html.cdn .cd0:after{background-position:center bottom;background-size:min(1500px,100%) auto}
+  html.cdn .cd0 .wrap{padding-bottom:clamp(170px,19vw,250px)}
   html.pre .list{grid-template-columns:1fr 1fr;gap:14px}
 }
 html.pre .it{grid-template-columns:76px minmax(0,1fr);align-items:start;align-content:start}
 html.pre .it>.pre-tag,html.pre .it>.soon{grid-column:2;justify-self:start;margin-top:-4px}
 @media (max-width:859px){
   .big25{display:none}
-  html.pre .cd0:after{opacity:.3}
+  html.cdn .cd0:after{opacity:.3}
   .it{padding:12px;gap:12px}
   .it h3{font-size:16px}
   .cdt{max-width:none}
@@ -420,11 +431,11 @@ let seen=false;try{seen=sessionStorage.getItem('pf-intro')==='1';sessionStorage.
 if(!seen)intro();
 
 /* ---------- everything below comes from the dashboard: menu, rates, stock, areas, fees, payment methods ---------- */
-const LAUNCH=window.PF_LAUNCH||0;let pre=Date.now()<LAUNCH;
+const LAUNCH=window.PF_LAUNCH||0,OPENS=window.PF_ORDERS||0;let pre=Date.now()<OPENS;
 (function tick(){
-  if(!pre)return;
-  const ms=LAUNCH-Date.now();
-  if(ms<=0){pre=false;document.documentElement.classList.remove('pre');menu();box();return}
+  const now=Date.now(),ms=LAUNCH-now;
+  if(pre&&now>=OPENS){pre=false;document.documentElement.classList.remove('pre');menu();box()}
+  if(ms<=0){document.documentElement.classList.remove('cdn');return}
   const t=Math.floor(ms/1000),p=n=>String(n).padStart(2,'0');
   [['cdD',Math.floor(t/86400)],['cdH',Math.floor(t%86400/3600)],['cdM',Math.floor(t%3600/60)],['cdS',t%60]].forEach(([k,v])=>{const e=document.getElementById(k),x=p(v);if(e.textContent!==x){e.textContent=x;e.classList.remove('tk');void e.offsetWidth;e.classList.add('tk')}});
   setTimeout(tick,1000-Date.now()%1000);
@@ -451,7 +462,7 @@ function menu(){
   if(!staggered){staggered=true;const L=$('#list');L.classList.add('first');setTimeout(()=>L.classList.remove('first'),1400)}
   $('#list').innerHTML=all.filter(i=>bone==='all'||i.bone===bone).map(i=>{const id=i.id,tg=i.bone?`<span class="tg">${BL[i.bone]}</span>`:'',st=S.items[id]||{};
     if(i.soon)return `<li class="it">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds te" lang="te">${esc(i.te)}</p></div><span class="soon">Coming soon</span></li>`;
-    if(pre)return `<li class="it" data-row="${id}">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds">${i.te?`<span class="te" lang="te">${esc(i.te)}</span>. `:''}${esc(i.note)}</p><p class="r">${rate(id)}${tg}</p><span class="vr">Today's rate · may change by delivery date</span></div><span class="pre-tag">Orders open 25 Dec</span></li>`;
+    if(pre)return `<li class="it" data-row="${id}">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds">${i.te?`<span class="te" lang="te">${esc(i.te)}</span>. `:''}${esc(i.note)}</p><p class="r">${rate(id)}${tg}</p><span class="vr">Today's rate · may change by delivery date</span></div><span class="pre-tag">Pre-orders open 24 Dec</span></li>`;
     const q=cart.get(id),u=U(id),te=i.te?`<span class="te" lang="te">${esc(i.te)}</span>. `:'';
     if(!st.stock)return `<li class="it" data-row="${id}">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds">${te}${esc(i.note)}</p><p class="r">${rate(id)}${tg}</p></div><span class="soon">Sold out today</span></li>`;
     return `<li class="it" data-row="${id}">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds">${te}${esc(i.note)}</p><p class="r">${rate(id)}${tg}</p></div>${q?stp(id,q):`<button class="addb" type="button" data-add="${id}" aria-label="Add ${esc(i.name)}, ${u.fmt(u.def)}">Add</button>`}${q?`<div class="wts">${u.opts.map(w=>`<button type="button" data-set="${id}" data-g="${w}" aria-pressed="${q===w}">${u.fmt(w)}</button>`).join('')}<span>${u.fmt(q)} = ${inr(amt(id,q))}</span></div>`:''}</li>`}).join('');
@@ -494,18 +505,20 @@ function change(id,d){if(pre)return;
   if(d>0){const b=$('#bar');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}
 }
 function show(id,open){$(id).hidden=!open;lock(anyOpen());if(open)$(id).scrollTop=0;box()}
-function co(open){if(open&&pre){toast('Ordering opens on 25 December');return}if(open&&!ready()){toast("Today's rates are still loading");return}show('#co',open);if(open){fill();slots();areas();pays();lines();$('#coBack').focus({preventScroll:true})}}
+function co(open){if(open&&pre){toast('Pre-orders open on 24 December');return}if(open&&!ready()){toast("Today's rates are still loading");return}show('#co',open);if(open){fill();slots();areas();pays();lines();$('#coBack').focus({preventScroll:true})}}
 
 /* ---------- slots: today or tomorrow, each slot closes at its order time ---------- */
 const CUT=PF.CUTOFF;
-const isOpen=(dy,i)=>PF.slotOpen(dy,i);
+/* before deliveries start, 'today' has no slots: on 24 Dec only 25 Dec (tomorrow) can be booked */
+const noToday=()=>Date.now()<LAUNCH;
+const isOpen=(dy,i)=>dy===0&&noToday()?false:PF.slotOpen(dy,i);
 let day=0,si=0;
 function dd(d){return d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function slots(){
   if(!isOpen(day,si)){const i=SLOTS.findIndex((x,k)=>isOpen(day,k));if(i>=0)si=i;else{day=1;si=0}}
   const D=[0,1].map(i=>new Date(Date.now()+i*864e5)),none=!SLOTS.some((x,k)=>isOpen(0,k));
-  $('#days').innerHTML=['Today','Tomorrow'].map((n,i)=>`<label><input type="radio" name="day" value="${i}"${i===day?' checked':''}${i===0&&none?' disabled':''}><span>${n}<small>${i===0&&none?'All slots closed':dd(D[i])}</small></span></label>`).join('');
+  $('#days').innerHTML=['Today','Tomorrow'].map((n,i)=>`<label><input type="radio" name="day" value="${i}"${i===day?' checked':''}${i===0&&none?' disabled':''}><span>${n}<small>${i===0&&none?(noToday()?'Deliveries start 25 Dec':'All slots closed'):dd(D[i])}</small></span></label>`).join('');
   $('#slots').innerHTML=SLOTS.map((s,i)=>{const o=isOpen(day,i);return `<label><input type="radio" name="slot" value="${i}"${i===si?' checked':''}${o?'':' disabled'}><span>${s}<small>${o?'Order by '+CUTOFF_LABEL[i]+(day?' tomorrow':' today'):'Closed for today'}</small></span></label>`}).join('');
 }
 function areas(){
