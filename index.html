@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pakka Fresh | Fresh chicken, mutton, fish, prawns and eggs delivered in Hyderabad</title>
-<meta name="description" content="Never-frozen chicken, natu kodi, mutton, fish and prawns, plus farm eggs, in Hyderabad. See today's rates and pre-order for a delivery slot tomorrow.">
+<meta name="description" content="Never-frozen chicken, natu kodi, mutton, fish and prawns, plus farm eggs, in Hyderabad. See today's rates and pre-order for your delivery slot.">
 <link rel="canonical" href="https://pakkafresh.com/">
 <meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="light only">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Pakka Fresh">
 <meta property="og:title" content="Pakka Fresh | Cut fresh. Never frozen.">
-<meta property="og:description" content="Chicken, natu kodi, mutton, fish, prawns and eggs in Hyderabad. See today's rates and pre-order for a delivery slot tomorrow.">
+<meta property="og:description" content="Chicken, natu kodi, mutton, fish, prawns and eggs in Hyderabad. See today's rates and pre-order for your delivery slot.">
 <meta property="og:url" content="https://pakkafresh.com/">
 <meta property="og:image" content="https://pakkafresh.com/assets/img/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.12;text-wrap:b
   <a href="/" aria-label="Pakka Fresh home"><img class="lg" src="/assets/brand/logo-row.webp" width="521" height="176" alt="Pakka Fresh"></a>
   <button class="boxbtn" type="button" id="hdBox" aria-label="Open your cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-4.5L21 8v8.5L12 21l-9-4.5z"/><path d="M3 8l9 4.5L21 8M12 12.5V21"/></svg>Cart <b id="hdN">0</b></button>
 </div></header>
-<p class="strip">Pre-orders only. Order today, delivered in your slot tomorrow.</p>
+<p class="strip">Pre-orders only. Order by 4 AM for 6–9 AM, by 7 AM for 9 AM–12 PM, by 2 PM for 3–7:30 PM.</p>
 
 <!-- ============ RATES + BOX ============ -->
 <style>
@@ -190,6 +190,8 @@ h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.12;text-wrap:b
 .opts label{position:relative;display:block;cursor:pointer}
 .opts input{position:absolute;opacity:0;width:1px;height:1px}
 .opts span{border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-weight:600;font-size:15px;min-height:50px;display:flex;align-items:center;justify-content:center;text-align:center;background:#fff}
+.opts span{flex-direction:column;line-height:1.25;padding-block:6px}.opts small{font-weight:500;font-size:12.5px;opacity:.75}
+.opts input:disabled+span{opacity:.45;cursor:not-allowed}
 .opts input:checked+span{background:var(--leafbg);border-color:var(--leaf);color:#1f4a28}
 .opts input:focus-visible+span{outline:3px solid var(--leaf);outline-offset:2px}
 select{width:100%;padding:0 40px 0 12px;border:1.5px solid var(--line);border-radius:12px;min-height:50px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231c1a17' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 14px center/12px 8px}
@@ -205,7 +207,7 @@ select{width:100%;padding:0 40px 0 12px;border:1.5px solid var(--line);border-ra
   <div class="lh"><div><button class="back" type="button" id="coBack">‹ Shop</button><h2 id="coT">Your cart</h2></div></div>
   <div class="co">
     <div class="cd"><h3>Items</h3><div id="lines"></div></div>
-    <div class="cd"><h3>Delivery slot, <span id="tmr">tomorrow</span></h3><div class="opts" id="slots"></div></div>
+    <div class="cd"><h3>Delivery slot</h3><div class="opts" id="days"></div><div class="opts" id="slots" style="margin-top:8px"></div></div>
     <div class="cd"><h3><label for="area">Your area</label></h3><select id="area"><option>Madhapur</option><option>HITEC City</option><option>Jubilee Hills</option><option>Gachibowli</option><option>Kondapur</option><option>Manikonda</option><option>Nanakramguda</option></select></div>
     <div class="cd"><h3>Delivery details</h3>
       <div class="fld"><label for="cName">Name</label><input id="cName" type="text" autocomplete="name" placeholder="Your name"></div>
@@ -297,6 +299,10 @@ const ICO={cut:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 const pic=p=>p[6]?`<span class="ph" aria-hidden="true">${ICO[p[6]]}</span>`:`<img src="assets/img/g-p-${p[0]}.webp" alt="" width="76" height="76" loading="lazy">`;
 const JAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5h8v3H8z"/><path d="M8.5 6.5C6.5 7.6 6 9 6 10.5V18a2.5 2.5 0 0 0 2.5 2.5h7A2.5 2.5 0 0 0 18 18v-7.5c0-1.5-.5-2.9-2.5-4"/><path d="M6 11.5h12M6 16.5h12"/></svg>';
 const SLOTS=['6:00 – 9:00 AM','9:00 AM – 12:00 PM','3:00 – 7:30 PM'];
+/* last time to order each slot on the same day: 4 AM, 7 AM, 2 PM (same as the app) */
+const CUT=[240,420,840],CUTL=['4:00 AM','7:00 AM','2:00 PM'];
+const isOpen=(dy,i)=>{if(dy>0)return true;const n=new Date();return n.getHours()*60+n.getMinutes()<CUT[i]};
+let day=0,si=0;
 const by=id=>P.find(p=>p[0]===id);
 /* how each product is sold: by weight (grams) or by count (eggs) */
 const KG={step:250,min:250,max:5000,def:500,opts:[250,500,1000],fmt:wt,amt:(r,q)=>r*q/1000,rate:r=>`${inr(r)} <small>/kg</small>`,per:'/kg'};
@@ -349,7 +355,13 @@ function change(id,d){
   if(d>0){const b=$('#bar');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}
   if(!cart.size&&!$('#co').hidden)co(false);
 }
-function co(open){$('#co').hidden=!open;lock(open);if(open){lines();$('#co').scrollTop=0;$('#coBack').focus({preventScroll:true})}box()}
+function slots(){
+  if(!isOpen(day,si)){const i=SLOTS.findIndex((x,k)=>isOpen(day,k));if(i>=0)si=i;else{day=1;si=0}}
+  const D=[0,1].map(i=>new Date(Date.now()+i*864e5)),none=!SLOTS.some((x,k)=>isOpen(0,k));
+  $('#days').innerHTML=['Today','Tomorrow'].map((n,i)=>`<label><input type="radio" name="day" value="${i}"${i===day?' checked':''}${i===0&&none?' disabled':''}><span>${n}<small>${i===0&&none?'All slots closed':dd(D[i])}</small></span></label>`).join('');
+  $('#slots').innerHTML=SLOTS.map((s,i)=>{const o=isOpen(day,i);return `<label><input type="radio" name="slot" value="${i}"${i===si?' checked':''}${o?'':' disabled'}><span>${s}<small>${o?'Order by '+CUTL[i]+(day?' tomorrow':' today'):'Closed for today'}</small></span></label>`}).join('');
+}
+function co(open){$('#co').hidden=!open;lock(open);if(open){slots();lines();$('#co').scrollTop=0;$('#coBack').focus({preventScroll:true})}box()}
 function payLabel(){const t=`Pay ${inr(total())} by UPI (demo)`,b=$('#pay');if(b.textContent!==t)b.textContent=t}
 
 /* ---------- order status: confirmed now; the next steps light up as the order moves (pre-order, so tomorrow) ---------- */
@@ -357,17 +369,18 @@ function place(){
   const ph=$('#cPhone').value.replace(/\D/g,''),ad=$('#cAddr').value.trim(),er=$('#cErr');
   if(!/^[6-9]\d{9}$/.test(ph)){er.textContent='Enter a 10-digit mobile number so the rider can call you.';er.hidden=false;$('#cPhone').focus();return}
   if(ad.length<8){er.textContent='Enter your flat, building and street so we can find you.';er.hidden=false;$('#cAddr').focus();return}
+  if(!isOpen(day,si)){slots();er.textContent='That slot just closed. We moved you to the next open slot; please check it.';er.hidden=false;return}
   er.hidden=true;
-  const slot=document.querySelector('[name=slot]:checked').value,id=++run,steps=[...$('#tl').children],mark=n=>steps.forEach((li,i)=>li.classList.toggle('d',i<=n));
-  $('#dNo').textContent='PF-'+(1000+Math.floor(Math.random()*9000));$('#dSlot').textContent=slot+', '+dd(TMR);$('#dArea').textContent=$('#area').value;$('#dAddr').textContent=ad;$('#dTot').textContent=inr(total());$('#dPay').textContent='UPI (demo)';
+  const slot=SLOTS[si]+', '+dd(new Date(Date.now()+day*864e5)),id=++run,steps=[...$('#tl').children],mark=n=>steps.forEach((li,i)=>li.classList.toggle('d',i<=n));
+  $('#dNo').textContent='PF-'+(1000+Math.floor(Math.random()*9000));$('#dSlot').textContent=slot;$('#dArea').textContent=$('#area').value;$('#dAddr').textContent=ad;$('#dTot').textContent=inr(total());$('#dPay').textContent='UPI (demo)';
   $('#co').hidden=true;$('#ok').hidden=false;lock(true);$('#ok').scrollTop=0;$('#bar').hidden=true;$('#again').focus({preventScroll:true});
   mark(0);
 }
 function again(){run++;cart.clear();$('#ok').hidden=true;lock(false);menu();box();scrollTo(0,0)}
 
-const dd=d=>d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}),TMR=new Date(Date.now()+864e5);
-$('#today').textContent=dd(new Date());$('#tmr').textContent='tomorrow, '+dd(TMR);
-$('#slots').innerHTML=SLOTS.map((s,i)=>`<label><input type="radio" name="slot" id="slot${i}" value="${s}"${i===0?' checked':''}><span>${s}</span></label>`).join('');
+function dd(d){return d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}
+$('#today').textContent=dd(new Date());
+$('#days').addEventListener('change',e=>{day=+e.target.value;slots()});$('#slots').addEventListener('change',e=>{si=+e.target.value});
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b&&b.dataset.c!==cat){cat=b.dataset.c;bone='all';menu();showList()}});
 $('#bf').addEventListener('click',e=>{const b=e.target.closest('[data-bf]');if(b&&b.dataset.bf!==bone){bone=b.dataset.bf;menu();showList()}});
 document.addEventListener('click',e=>{
