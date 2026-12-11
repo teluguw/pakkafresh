@@ -72,6 +72,7 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 .pw{position:relative}.pw button{position:absolute;right:6px;bottom:6px;min-height:36px;border:0;background:none;font-weight:700;color:var(--leaf);padding:0 8px}
 .okmsg{background:var(--leaf-soft);color:var(--leaf2);border-radius:10px;padding:10px 12px;font-weight:600;font-size:14.5px}
 .secure{border-color:#D8C98F;background:#FFF9E6}
+a.btn{text-decoration:none;color:var(--ink)}a.btn.pri{color:#fff}
 </style>
 </head>
 <body>
@@ -84,12 +85,12 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 (() => {
 const {esc, money, clock, ago, act, NODES, ITEM, CATS, CATALOG, idx, pill} = PF;
 const app = document.getElementById('app');
-const ui = {tab:'overview', filter:'action', sel:null, dv:null, lm:'in', lerr:'', lok:'', lbusy:false, later:false};
+const ui = {tab:'overview', filter:'new', src:'all', day:null, chDriver:null, nerr:'', nbusy:false, sel:null, dv:null, lm:'in', lerr:'', lok:'', lbusy:false, later:false};
 const lv = {}; /* typed values of the login and driver forms, kept across re-renders */
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.lv) lv[e.target.dataset.lv] = e.target.value; });
 const fillLv = () => app.querySelectorAll('[data-lv]').forEach(n => { if (lv[n.dataset.lv] != null && n.value !== lv[n.dataset.lv]) n.value = lv[n.dataset.lv]; });
 const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); };
-const needs = o => o.status === 'PLACED' || (o.noRider && !o.riderId && o.status === 'PREPARING') || (o.issue && o.issue.open) || (o.unreachable && idx(o.status) < 9 && o.status !== 'CANCELLED') || (o.status === 'ACCEPTED') || (!o.packed && idx(o.status) >= 3 && idx(o.status) <= 5);
+const needs = o => o.status !== 'CANCELLED' && (idx(o.status) < 6 || (o.issue && o.issue.open) || (o.unreachable && idx(o.status) < 9));
 const group = o => o.status === 'CANCELLED' || idx(o.status) >= 9 ? 'done' : idx(o.status) >= 6 ? 'road' : idx(o.status) >= 2 ? 'packing' : 'new';
 const today = t => new Date(t).toDateString() === new Date().toDateString();
 window.addEventListener('pf-error', e => toast(e.detail));
@@ -111,13 +112,15 @@ function overviewTab(s) {
   const dv = days.map(d => { const l = os.filter(o => day(o.created) === d.toDateString() && o.status !== 'CANCELLED'); return {d, n:l.length, amt:l.reduce((n,o) => n + o.bill.total, 0)}; });
   const mx = Math.max(1, ...dv.map(x => x.amt)), wk = dv.reduce((n,x) => n + x.amt, 0), wkN = dv.reduce((n,x) => n + x.n, 0);
   /* pipeline */
-  const st = [['New','PLACED'],['Confirmed','ACCEPTED'],['Packing','PREPARING'],['Rider set',['RIDER_ASSIGNED','RIDER_ARRIVED']],['On the road',['PICKED_UP','OUT_FOR_DELIVERY','ARRIVED']],['Delivered today','D']];
-  const cnt = x => x === 'D' ? delivered : os.filter(o => [].concat(x).includes(o.status)).length;
+  const st = [['New orders','new'],['On the way','road'],['Delivered today','D']];
+  const cnt = x => x === 'D' ? delivered : os.filter(o => stage(o) === x).length;
   /* areas, items, payments (last 7 days, not cancelled) */
   const wkO = os.filter(o => o.created >= days[0].getTime() && o.status !== 'CANCELLED');
-  const ar = {}; wkO.forEach(o => { const a = ar[o.addr.area] || (ar[o.addr.area] = {n:0, amt:0}); a.n++; a.amt += o.bill.total; });
+  const ar = {}; wkO.filter(o => NODES[o.addr.area] && o.addr.area !== 'outlet').forEach(o => { const a = ar[o.addr.area] || (ar[o.addr.area] = {n:0, amt:0}); a.n++; a.amt += o.bill.total; });
   const arL = Object.keys(ar).sort((a,b) => ar[b].amt - ar[a].amt), arMx = Math.max(1, ...arL.map(a => ar[a].amt));
-  const it = {}; wkO.forEach(o => o.items.forEach(x => { const r = it[x.name] || (it[x.name] = {q:0, amt:0, unit:x.unit}); r.q += x.qty; r.amt += x.qty * x.price; }));
+  const it = {}; wkO.forEach(o => o.items.forEach(x => { const r = it[x.name] || (it[x.name] = {q:0, amt:0, sell:x.sell, n:0}); r.q += x.sell ? x.qty : 0; r.n++; r.amt += PF.lineAmt(x); }));
+  const ch = {}; wkO.forEach(o => { const k = srcName(o) + (o.bulk && o.src !== 'bulk' ? ' (bulk)' : ''); const c = ch[k] || (ch[k] = {n:0, amt:0}); c.n++; c.amt += o.bill.total; });
+  const chL = Object.keys(ch).sort((a,b) => ch[b].amt - ch[a].amt), chMx = Math.max(1, ...chL.map(k => ch[k].amt));
   const itL = Object.keys(it).sort((a,b) => it[b].amt - it[a].amt).slice(0, 8);
   const pm = {}; wkO.forEach(o => { const k = o.pay.method === 'cod' ? 'Pay on delivery' : (o.pay.label || 'Online').split(' ·')[0]; pm[k] = (pm[k] || 0) + o.bill.total; });
   /* slots for open orders */
@@ -127,90 +130,198 @@ function overviewTab(s) {
   const out = CATALOG.filter(i => !i.soon && s.items[i.id] && !s.items[i.id].stock);
   const att = os.filter(needs).sort((a,b) => a.created - b.created).slice(0, 6);
   const feed = [].concat(...os.map(o => o.timeline.map(t => ({o, t})))).sort((a,b) => b.t.t - a.t.t).slice(0, 12);
-  const noDriver = live.filter(o => idx(o.status) >= 1 && !(o.driver && o.driver.name) && !o.riderId).length;
+  const noDriver = live.filter(o => stage(o) === 'new').length;
   return `<div class="ov">
   <div class="card"><h3>Today <small>${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</small></h3><div class="kpis big" style="margin:0">
     ${kp(tod.length,'Orders today', cx ? cx + ' cancelled' : 'none cancelled')}${kp(money(rev),'Collected today','Paid online or at the door')}${kp(money(booked),'Booked today','All live orders')}${kp(money(aov),'Average order')}
     ${kp(s.orders.filter(needs).length,'Need your action','', s.orders.filter(needs).length)}${kp(money(due),'Cash to collect','Pay-on-delivery, still open')}${kp(delivered,'Delivered today')}${kp(avgR,'Average rating', rated.length + ' ratings')}</div></div>
   <div class="card c8"><h3>Sales, last 7 days <small>${money(wk)} · ${wkN} orders</small></h3><div class="bars">${dv.map((x,k) => `<div class="${k===6?'t':''}"><b class="num">${x.amt ? money(x.amt) : ''}</b><i style="height:${Math.round(x.amt / mx * 100)}%"></i>${k===6 ? 'Today' : x.d.toLocaleDateString('en-IN',{weekday:'short'})}</div>`).join('')}</div></div>
   <div class="card c4"><h3>Order pipeline <small>right now</small></h3><div class="pipe">${st.map(x => `<div><b class="num">${cnt(x[1])}</b><span>${x[0]}</span></div>`).join('')}</div>
-    ${noDriver ? `<p class="small" style="margin:10px 0 0;color:var(--warn);font-weight:700">${noDriver} open order${noDriver>1?'s have':' has'} no driver name yet.</p>` : ''}</div>
-  <div class="card c6"><h3>Needs your action <small>${att.length ? 'oldest first' : ''}</small></h3>${att.length ? `<div class="list">${att.map(o => `<button class="orow act" data-a="sel" data-id="${o.id}"><span><b>${o.id}</b> · ${esc(o.addr.name)}</span><span class="r">${PF.stPill(o)}</span><span class="small mut">${esc(NODES[o.addr.area].name)} · ${ago(o.created)}</span><span class="r num"><b>${money(o.bill.total)}</b></span></button>`).join('')}</div>` : '<p class="mut" style="margin:0">All clear. Nothing is waiting on you.</p>'}</div>
+    ${noDriver ? `<p class="small" style="margin:10px 0 0;color:var(--warn);font-weight:700">${noDriver} order${noDriver>1?'s':''} waiting to be sent out.</p>` : ''}</div>
+  <div class="card c6"><h3>Waiting to be sent out <small>${att.length ? 'oldest first' : ''}</small></h3>${att.length ? `<div class="list">${att.map(o => `<button class="orow act" data-a="sel" data-id="${o.id}"><span><b>${o.id}</b> · ${esc(o.addr.name)}</span><span class="r">${PF.stPill(o)}</span><span class="small mut">${srcName(o)} · ${esc(o.slot.day)}, ${esc(o.slot.label)}</span><span class="r num"><b>${money(o.bill.total)}</b></span></button>`).join('')}</div>` : '<p class="mut" style="margin:0">All clear. Nothing is waiting on you.</p>'}</div>
   <div class="card c6"><h3>Delivery slots <small>open orders</small></h3>${Object.keys(sl).length ? `<table><tbody>${Object.keys(sl).map(k => `<tr><td>${esc(k)}</td><td style="width:45%"><div class="meter"><i style="width:${Math.round(sl[k] / Math.max(...Object.values(sl)) * 100)}%"></i></div></td><td class="num" style="text-align:right"><b>${sl[k]}</b></td></tr>`).join('')}</tbody></table>` : '<p class="mut" style="margin:0">No open orders.</p>'}</div>
   <div class="card c6"><h3>Areas <small>last 7 days</small></h3>${arL.length ? `<table><thead><tr><th>Area</th><th></th><th>Orders</th><th>Sales</th></tr></thead><tbody>${arL.map(a => `<tr><td><b>${esc(NODES[a].name)}</b></td><td style="width:30%"><div class="meter"><i style="width:${Math.round(ar[a].amt / arMx * 100)}%"></i></div></td><td class="num">${ar[a].n}</td><td class="num">${money(ar[a].amt)}</td></tr>`).join('')}</tbody></table>` : '<p class="mut" style="margin:0">No orders yet.</p>'}</div>
-  <div class="card c6"><h3>Top items <small>last 7 days</small></h3>${itL.length ? `<table><thead><tr><th>Item</th><th>Qty</th><th>Sales</th></tr></thead><tbody>${itL.map(n => `<tr><td>${esc(n)} <span class="small mut">${esc(it[n].unit)}</span></td><td class="num">${it[n].q}</td><td class="num">${money(it[n].amt)}</td></tr>`).join('')}</tbody></table>` : '<p class="mut" style="margin:0">No sales yet.</p>'}</div>
-  <div class="card c4"><h3>Riders <small>${on.length} online</small></h3><div class="pipe"><div><b class="num">${on.length - busyR}</b><span>Free</span></div><div><b class="num">${busyR}</b><span>On a job</span></div><div><b class="num">${s.riders.filter(r => r.approved === false).length}</b><span>Waiting approval</span></div></div>
-    ${on.length ? `<ul class="feed" style="margin-top:8px">${on.map(r => `<li><span>${esc(r.name)}</span><span class="small mut">${PF.busy(r.id) ? 'On a job' : 'Free'} · ${PF.riderStats(r.id).done} today</span></li>`).join('')}</ul>` : ''}</div>
+  <div class="card c6"><h3>Top items <small>last 7 days</small></h3>${itL.length ? `<table><thead><tr><th>Item</th><th>Qty</th><th>Sales</th></tr></thead><tbody>${itL.map(n => `<tr><td>${esc(n)}</td><td class="num">${it[n].sell === 'egg' ? it[n].q + ' eggs' : it[n].sell ? PF.wt(it[n].q) : it[n].n}</td><td class="num">${money(it[n].amt)}</td></tr>`).join('')}</tbody></table>` : '<p class="mut" style="margin:0">No sales yet.</p>'}</div>
+  <div class="card c4"><h3>Orders by channel <small>last 7 days</small></h3>${chL.length ? `<table><tbody>${chL.map(k => `<tr><td><b>${esc(k)}</b></td><td style="width:34%"><div class="meter"><i style="width:${Math.round(ch[k].amt / chMx * 100)}%"></i></div></td><td class="num">${ch[k].n}</td><td class="num">${money(ch[k].amt)}</td></tr>`).join('')}</tbody></table>` : '<p class="mut" style="margin:0">No orders yet.</p>'}</div>
+  <div class="card c4"><h3>Delivery partners <small>today</small></h3>${partners(s).length ? `<ul class="feed">${partners(s).map(p => { const l = os.filter(o => o.driver && o.driver.name === p.name && (today(o.created) || (o.slot && o.slot.date === iso(Date.now())))); return `<li><span>${esc(p.name)}</span><span class="small mut">${l.filter(o => stage(o) === 'road').length} on the way · ${l.filter(o => stage(o) === 'done').length} delivered</span></li>`; }).join('')}</ul>` : '<p class="mut" style="margin:0">None added yet.</p>'}<button class="link" data-a="tab" data-t="riders">Manage delivery partners</button></div>
   <div class="card c4"><h3>Stock <small>${out.length ? out.length + ' off' : 'all on'}</small></h3>${out.length ? `<ul class="feed">${out.map(i => `<li><span>${esc(i.name)}</span><span class="pill crit">Out of stock</span></li>`).join('')}</ul>` : '<p class="mut" style="margin:0">Every item is switched on.</p>'}<button class="link" data-a="tab" data-t="rates">Change rates and stock</button></div>
   <div class="card c4"><h3>Payments <small>last 7 days</small></h3>${Object.keys(pm).length ? `<ul class="feed">${Object.keys(pm).map(k => `<li><span>${esc(k)}</span><b class="num">${money(pm[k])}</b></li>`).join('')}</ul>` : '<p class="mut" style="margin:0">No payments yet.</p>'}<p class="small mut" style="margin:8px 0 0">Online gateway: ${esc(s.settings.gateway)} (test mode)</p></div>
   <div class="card"><h3>Latest activity</h3>${feed.length ? `<ul class="feed">${feed.map(x => `<li><span><button class="link" style="padding:0" data-a="sel" data-id="${x.o.id}">${x.o.id}</button> ${esc(PF.ST[x.t.s][0])} <span class="small mut">${esc(x.o.addr.name)}</span></span><span class="small mut num">${clock(x.t.t)} · ${ago(x.t.t)}</span></li>`).join('')}</ul>` : '<p class="mut" style="margin:0">No activity yet.</p>'}</div>
   </div>`;
 }
 
+/* ---------- simple order steps: new order -> on the way -> delivered ---------- */
+const SRC = {website:['Website','info'], app:['App','ok'], whatsapp:['WhatsApp','ok'], phone:['Phone call','warn'], walkin:['Walk-in','mut'], bulk:['Bulk','crit']};
+const srcName = o => (SRC[o.src] || SRC.app)[0];
+const srcPill = o => pill(srcName(o), (SRC[o.src] || SRC.app)[1]) + (o.bulk && o.src !== 'bulk' ? ' ' + pill('Bulk','crit') : '');
+const stage = o => o.status === 'CANCELLED' ? 'cx' : idx(o.status) >= 9 ? 'done' : idx(o.status) >= 6 ? 'road' : 'new';
+const digits = p => String(p || '').replace(/\D/g,'').slice(-10);
+const waLink = (phone, text) => 'https://wa.me/91' + digits(phone) + '?text=' + encodeURIComponent(text);
+const iso = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0'); };
+const dayWords = date => { const t = iso(Date.now()), m = iso(Date.now() + 864e5), d = new Date(date + 'T12:00:00'); const w = d.toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'}); return (date === t ? 'Today, ' : date === m ? 'Tomorrow, ' : '') + w; };
+const slotDate = o => o.slot && o.slot.date ? o.slot.date : iso(o.created);
+const itemsTxt = o => o.items.map(x => PF.lineQty(x) + ' ' + x.name).join(', ');
+/* every delivery partner the outlet can pick: the roster typed in the dashboard, plus riders registered in the delivery app */
+const partners = s => s.partners.filter(p => p.active !== false).map(p => ({pid:p.id, name:p.name, phone:p.phone, bike:p.bike}))
+  .concat(s.riders.filter(r => r.approved !== false).map(r => ({pid:'r:' + r.id, name:r.name, phone:r.phone, bike:r.bike || ''})));
+
 function ordersTab(s) {
-  const os = s.orders.slice().sort((a,b) => b.created - a.created);
-  const k = {action:os.filter(needs).length, packing:os.filter(o => group(o) === 'packing').length, road:os.filter(o => group(o) === 'road').length,
-    done:os.filter(o => idx(o.status) >= 9 && today(o.created)).length,
+  const os = s.orders.slice().sort((a,b) => b.created - a.created), src = ui.src || 'all';
+  const bySrc = os.filter(o => src === 'all' || (src === 'bulk' ? o.bulk || o.src === 'bulk' : o.src === src || (src === 'app' && !o.src)));
+  const open = s.enquiries.filter(e => e.status === 'OPEN');
+  const k = {n:os.filter(o => stage(o) === 'new').length, r:os.filter(o => stage(o) === 'road').length, d:os.filter(o => stage(o) === 'done' && today(o.timeline[o.timeline.length-1].t)).length,
     money:os.filter(o => today(o.created) && (o.pay.status === 'PAID' || o.pay.status === 'COLLECTED') && o.status !== 'CANCELLED').reduce((n,o) => n + o.bill.total, 0)};
-  const f = ui.filter, list = os.filter(o => f === 'all' ? true : f === 'action' ? needs(o) : group(o) === f);
-  const chips = [['action','Needs action'],['packing','Packing'],['road','On the road'],['done','Finished'],['all','All orders']];
-  return `<div class="kpis"><div class="kpi ${k.action?'hot':''}"><b class="num">${k.action}</b><span>Need your action</span></div><div class="kpi"><b class="num">${k.packing}</b><span>In packing</span></div><div class="kpi"><b class="num">${k.road}</b><span>On the road</span></div><div class="kpi"><b class="num">${k.done}</b><span>Delivered today</span></div><div class="kpi"><b class="num">${money(k.money)}</b><span>Collected today</span></div></div>
-  <div class="chips">${chips.map(c => `<button class="${f===c[0]?'on':''}" data-a="filter" data-f="${c[0]}">${c[1]}</button>`).join('')}</div>
-  ${list.length ? `<div class="list">${list.map(o => `<button class="orow ${ui.sel===o.id?'sel':''} ${needs(o)?'act':''}" data-a="sel" data-id="${o.id}">
-    <span><b>${o.id}</b> · ${esc(o.addr.name)}${o.sample?' <span class="small mut">sample</span>':''}</span><span class="r">${PF.stPill(o)}</span>
-    <span class="small mut">${esc(NODES[o.addr.area].name)} · ${esc(o.slot.label)} · ${ago(o.created)}</span><span class="r num"><b>${money(o.bill.total)}</b></span></button>`).join('')}</div>` : `<div class="card mut" style="text-align:center;padding:28px">Nothing here right now. New orders from the customer app appear at once.</div>`}`;
+  const f = ui.filter === 'action' ? 'new' : ui.filter, list = bySrc.filter(o => f === 'all' ? true : f === 'new' ? stage(o) === 'new' : f === 'road' ? stage(o) === 'road' : f === 'done' ? stage(o) === 'done' || stage(o) === 'cx' : true);
+  const chips = [['new','New orders',k.n],['road','On the way',k.r],['done','Delivered and cancelled',0],['all','All',0],['bulkreq','Bulk requests',open.length]];
+  const srcs = [['all','All channels'],['website','Website'],['app','App'],['whatsapp','WhatsApp'],['phone','Phone'],['walkin','Walk-in'],['bulk','Bulk']];
+  return `<div class="row between" style="margin-bottom:12px;flex-wrap:wrap;gap:10px"><div class="kpis" style="flex:1;margin:0"><div class="kpi ${k.n?'hot':''}"><b class="num">${k.n}</b><span>New orders</span></div><div class="kpi"><b class="num">${k.r}</b><span>On the way</span></div><div class="kpi"><b class="num">${k.d}</b><span>Delivered today</span></div><div class="kpi"><b class="num">${money(k.money)}</b><span>Collected today</span></div></div>
+    <button class="btn pri" data-a="newOrder">+ New order</button></div>
+  <div class="chips">${chips.map(c => `<button class="${f===c[0]?'on':''}" data-a="filter" data-f="${c[0]}">${c[1]}${c[2] ? ' · ' + c[2] : ''}</button>`).join('')}</div>
+  ${f === 'bulkreq' ? bulkList(s) : `<div class="chips" style="margin-top:-4px">${srcs.map(c => `<button class="${src===c[0]?'on':''}" data-a="srcf" data-f="${c[0]}" style="min-height:32px;font-size:13px">${c[1]}</button>`).join('')}</div>
+  ${list.length ? `<div class="list">${list.map(o => `<button class="orow ${ui.sel===o.id?'sel':''} ${stage(o)==='new'?'act':''}" data-a="sel" data-id="${o.id}">
+    <span><b>${o.id}</b> · ${esc(o.addr.name)} ${srcPill(o)}${o.sample?' <span class="small mut">sample</span>':''}</span><span class="r">${PF.stPill(o)}</span>
+    <span class="small mut">${esc(NODES[o.addr.area] ? NODES[o.addr.area].name : o.addr.area)} · ${esc(o.slot.day)}, ${esc(o.slot.label)}${o.driver && o.driver.name ? ' · ' + esc(o.driver.name) : ''}</span><span class="r num"><b>${money(o.bill.total)}</b></span></button>`).join('')}</div>` : `<div class="card mut" style="text-align:center;padding:28px">Nothing here. Orders from the website, the app and the New order button appear here at once.</div>`}`}`;
+}
+function bulkList(s) {
+  const l = s.enquiries.slice().sort((a,b) => (a.status === 'OPEN' ? 0 : 1) - (b.status === 'OPEN' ? 0 : 1) || b.created - a.created);
+  if (!l.length) return `<div class="card mut" style="text-align:center;padding:28px">No bulk requests yet. They come from the Bulk orders form on the website.</div>`;
+  return `<div class="stack">${l.map(e => `<div class="card stack"><div class="row between"><b>${esc(e.name)} · ${esc(e.id)}</b>${e.status === 'OPEN' ? pill('Waiting for your call','crit') : pill(e.closeNote ? e.closeNote : 'Closed','mut')}</div>
+    <div class="small mut">${ago(e.created)} · ${esc(e.area || '')}${e.when ? ' · needed ' + esc(e.when) : ''}</div><div>${esc(e.need)}</div>
+    <div class="row" style="flex-wrap:wrap;gap:8px"><a class="btn sm" href="tel:${digits(e.phone)}">Call ${esc(e.phone)}</a><a class="btn sm" target="_blank" rel="noopener" href="${waLink(e.phone, 'Hello ' + e.name + ', this is Pakka Fresh about your bulk order request (' + e.id + ').')}">WhatsApp</a>
+    ${e.status === 'OPEN' ? `<button class="btn sm pri" data-a="enqOrder" data-id="${e.id}">Make an order from this</button><button class="btn sm red" data-a="enqClose" data-id="${e.id}">Close request</button>` : ''}</div></div>`).join('')}</div>`;
 }
 function nextCard(s, o) {
-  const i = idx(o.status), r = o.riderId ? (s.riders.find(x => x.id === o.riderId) || o.rider) : null, off = s.riders.find(x => x.id === o.offerTo);
-  const btn = (a, label, cls) => `<button class="btn ${cls||'pri'}" data-a="${a}">${label}</button>`;
-  if (o.status === 'CANCELLED') return `<div class="next stop"><h3>Cancelled by ${esc(o.cancel.by)}</h3><p>${esc(o.cancel.reason)}. ${o.pay.status === 'REFUNDED' ? money(o.bill.total) + ' refunded to ' + esc(o.pay.label) + '.' : 'Nothing was collected.'}</p></div>`;
-  if (o.status === 'PLACED') return `<div class="next"><h3>Accept this order?</h3><p>${o.sample ? 'Sample order.' : `Auto-cancels with a full refund in <b data-cd="${o.created+PF.ACCEPT_MS}"></b>.`} After you accept, the customer sees "Order confirmed" and the slot is locked.</p><div class="row">${btn('accept','Accept order')}${btn('reject','Reject and refund','gh')}</div></div>`;
-  if (o.status === 'ACCEPTED') return `<div class="next"><h3>Start cutting and packing</h3><p>Starting now also offers the job to the nearest free rider, so he reaches the outlet as the pack is ready.</p><div class="row">${btn('startPrep','Start packing')}${btn('reject','Cancel and refund','gh')}</div></div>`;
-  if (i >= 3 && i <= 5) {
-    const riderLine = r ? `${esc(r.name)} ${i === 5 ? 'is at the counter' : 'is on his way to the outlet'}.` : off ? `Offered to ${esc(off.name)}. He has <b data-cd="${o.offerAt+PF.OFFER_MS}"></b> to accept in the delivery app.` : 'No rider is free.';
-    if (!o.packed) return `<div class="next"><h3>Packing in progress</h3><p>${riderLine} Mark the order packed when it is sealed.</p><div class="row">${btn('packed','Mark packed')}${btn('reject','Cancel and refund','gh')}</div></div>`;
-    return `<div class="next wait"><h3>Packed. ${r ? 'Hand over with the pickup code' : 'Waiting for a rider'}</h3><p>${riderLine} ${r ? 'He must enter the pickup code below before the order leaves.' : ''}</p></div>`;
-  }
-  if (i >= 6 && i <= 8) return `<div class="next wait"><h3>${i === 8 ? 'Rider is at the customer\'s door' : i === 7 ? 'On the road' : 'Picked up'}</h3><p>${esc(r ? r.name : 'Rider')} completes the delivery with the customer's code${o.pay.status === 'DUE' ? ' after collecting ' + money(o.bill.total) : ''}. Nothing for you to do.</p></div>`;
-  if (o.status === 'DELIVERED') return `<div class="next"><h3>Delivered</h3><p>Closes by itself in <b data-cd="${o.timeline[o.timeline.length-1].t+45000}"></b>, then the rider payout of ${money(PF.RIDER_FEE)} is queued.</p>${btn('complete','Close order now')}</div>`;
-  return `<div class="next wait"><h3>Completed</h3><p>Invoice sent. Rider payout of ${money(PF.RIDER_FEE)} queued.${o.rating ? ' Customer rated ' + o.rating + ' out of 5.' : ''}</p></div>`;
+  const btn = (a, label, cls, extra) => `<button class="btn ${cls||'pri'}" data-a="${a}" ${extra||''}>${label}</button>`;
+  const st = stage(o), d = o.driver && o.driver.name ? o.driver : o.rider;
+  if (st === 'cx') return `<div class="next stop"><h3>Cancelled by ${esc(o.cancel.by)}</h3><p>${esc(o.cancel.reason)}. ${o.pay.status === 'REFUNDED' ? money(o.bill.total) + ' to refund to ' + esc(o.pay.label) + '.' : 'Nothing was collected.'}</p></div>`;
+  if (st === 'new' || (ui.chDriver === o.id && st === 'road')) return pickCard(s, st === 'new' ? 'Send it out for delivery' : 'Change the driver', st === 'new');
+  if (st === 'road') return `<div class="next wait"><h3>On the way${d ? ' with ' + esc(d.name) : ''}</h3><p>${o.pay.status === 'DUE' ? 'Collect ' + money(o.bill.total) + ' at the door, then mark it delivered.' : 'Already paid. Mark it delivered when it is handed over.'}</p>
+    <div class="row" style="flex-wrap:wrap;gap:8px">${o.pay.status === 'DUE' ? btn('delivered','Delivered · cash','pri','data-how="Cash"') + btn('delivered','Delivered · UPI','pri','data-how="UPI"') : btn('delivered','Delivered')}${btn('unreach','Customer not reachable','gh')}${btn('changeDriver','Change driver','gh')}</div></div>`;
+  return `<div class="next wait"><h3>Delivered</h3><p>${d ? 'By ' + esc(d.name) + '. ' : ''}${esc(o.pay.label)}.${o.rating ? ' Customer rated ' + o.rating + ' out of 5.' : ''}</p></div>`;
 }
+function pickCard(s, title, isNew) {
+  const ps = partners(s), btn = (a, label, cls) => `<button class="btn ${cls}" data-a="${a}">${label}</button>`;
+  return `<div class="next"><h3>${title}</h3><p>Pick the delivery partner when the order leaves. The customer then sees <b>On the way</b> with his name and number.</p>
+    ${ps.length ? `<div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">${ps.map(p => `<button class="btn sm pri" data-a="sendOut" data-p="${esc(p.pid)}">${isNew ? 'On the way with ' : ''}${esc(p.name)}</button>`).join('')}</div>` : `<p style="margin-top:0">No delivery partners yet. Add them under Team, or type a name below.</p>`}
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:stretch"><input id="dvn" data-lv="dvn" placeholder="Other driver name" style="flex:1;min-width:140px;min-height:40px;border-radius:10px;border:0;padding:0 10px"><input id="dvp" data-lv="dvp" inputmode="numeric" maxlength="10" placeholder="Mobile" style="width:130px;min-height:40px;border-radius:10px;border:0;padding:0 10px">${btn('sendOutTyped','Send','gh')}</div>
+    <div class="row" style="margin-top:10px">${isNew ? btn('reject','Cancel order','gh') : btn('keepDriver','Keep the current driver','gh')}</div></div>`;
+}
+function msgFor(o) { const n = o.addr.name.split(' ')[0], d = o.driver && o.driver.name ? o.driver : null, st = stage(o);
+  if (st === 'new') return `Hello ${n}, your Pakka Fresh order ${o.id} is booked for ${o.slot.day}, ${o.slot.label}. Items: ${itemsTxt(o)}. Total ${money(o.bill.total)}. Thank you!`;
+  if (st === 'road') return `Hello ${n}, your Pakka Fresh order ${o.id} is on the way${d ? ' with ' + d.name + (d.phone ? ' (' + d.phone + ')' : '') : ''}. ${o.pay.status === 'DUE' ? 'Please keep ' + money(o.bill.total) + ' ready (cash or UPI).' : 'It is already paid.'}`;
+  if (st === 'done') return `Hello ${n}, your Pakka Fresh order ${o.id} is delivered. Please put it in the fridge within an hour. Thank you for ordering!`;
+  return `Hello ${n}, your Pakka Fresh order ${o.id} was cancelled. Sorry for the trouble.`; }
 function detail(s) {
+  if (ui.sel === '__new') return newOrderForm(s);
   const o = s.orders.find(x => x.id === ui.sel); if (!o) return '';
-  const i = idx(o.status), r = o.riderId ? (s.riders.find(x => x.id === o.riderId) || o.rider) : null, live = o.status !== 'CANCELLED';
-  const free = s.riders.filter(x => x.online && x.approved !== false && !PF.busy(x.id));
+  const d = o.driver && o.driver.name ? o.driver : o.rider, st = stage(o);
   return `<aside class="detail" data-scroll="detail"><div class="stack">
-    <div class="row between"><div><h2>${o.id}</h2><div class="small mut">Placed ${clock(o.created)} · ${ago(o.created)}</div></div><div class="row">${PF.stPill(o)}<button class="x" data-a="close" aria-label="Close order">×</button></div></div>
-    ${o.unreachable && live && i < 9 ? `<div class="flag">Rider reports the customer is not reachable. Call ${esc(o.addr.phone)}.</div>` : ''}
+    <div class="row between"><div><h2>${o.id}</h2><div class="small mut">${srcName(o)} · ${clock(o.created)} · ${ago(o.created)}${o.by ? ' · entered by ' + esc(o.by) : ''}</div></div><div class="row">${PF.stPill(o)}<button class="x" data-a="close" aria-label="Close order">×</button></div></div>
+    ${o.bulk ? `<div class="flag" style="background:var(--warn-soft);color:#5E3B04">Bulk order</div>` : ''}${o.note ? `<div class="card small"><b>Note:</b> ${esc(o.note)}</div>` : ''}
+    ${o.unreachable && st !== 'done' && st !== 'cx' ? `<div class="flag">Marked not reachable ${o.unreachable} time${o.unreachable > 1 ? 's' : ''}. Call ${esc(o.addr.phone)}.</div>` : ''}
     ${o.issue && o.issue.open ? `<div class="flag stack">Customer reported: ${esc(o.issue.text)}.<div class="row"><button class="btn sm" data-a="refund">Refund ${money(o.bill.total)}</button><button class="btn sm" data-a="closeIssue">Close without refund</button></div></div>` : ''}
     ${nextCard(s, o)}
-    ${live && i >= 3 && i <= 5 ? `<div class="card row between"><div><b>Pickup code</b><div class="small mut">Give this to the rider at the counter</div></div><div class="code">${o.pickup}</div></div>` : ''}
-    ${live && i >= 3 && i <= 5 && !r ? `<div class="card stack"><b>Rider</b>${o.noRider ? '<div class="flag">No rider accepted. Pick one or search again.</div>' : ''}<div class="row" style="flex-wrap:wrap">${free.map(x => `<button class="btn sm" data-a="assign" data-r="${x.id}">Offer to ${esc(x.name)}</button>`).join('')}<button class="btn sm" data-a="assign" data-r="">Search again</button></div></div>` : ''}
-    ${live && i < 9 ? (() => { if (!ui.dv || ui.dv.id !== o.id) { ui.dv = {id:o.id}; const d = o.driver || {}; lv.dvn = d.name || ''; lv.dvp = d.phone || ''; lv.dvb = d.bike || ''; }
-      return `<div class="card stack"><div class="row between"><b>Driver shown to the customer</b>${o.driver && o.driver.name ? pill('Visible to customer','ok') : pill('Not set','warn')}</div>
-      <p class="small mut" style="margin:0">Type the driver's name and mobile. The customer sees them on their order screen straight away.</p>
-      <label class="field">Driver name<input id="dvn" data-lv="dvn" autocomplete="off" placeholder="For example, Ravi Kumar"></label>
-      <div class="row" style="gap:10px;align-items:stretch"><label class="field grow">Mobile<input id="dvp" data-lv="dvp" inputmode="numeric" maxlength="10" placeholder="10 digit number"></label><label class="field grow">Bike number<input id="dvb" data-lv="dvb" placeholder="Optional"></label></div>
-      <div class="row"><button class="btn pri sm" data-a="saveDriver">${o.driver && o.driver.name ? 'Update driver' : 'Show driver to customer'}</button>${o.driver && o.driver.name ? '<button class="btn sm red" data-a="clearDriver">Remove</button>' : ''}</div></div>`; })() : ''}
-    ${r ? `<div class="card row between"><div><b>${esc(r.name)}</b><div class="small mut">Rider · ${esc(r.bike)}</div></div><a class="tel num" href="tel:${esc(String(r.phone).replace(/\s/g,''))}">${esc(r.phone)}</a></div>` : ''}
-    <div class="card stack"><b>Deliver to</b><dl class="kv"><dt>Customer</dt><dd>${esc(o.addr.name)}</dd><dt>Mobile</dt><dd class="num"><a class="tel" href="tel:${esc(o.addr.phone.replace(/\s/g,''))}">${esc(o.addr.phone)}</a></dd><dt>Address</dt><dd>${esc(o.addr.line)}, ${esc(NODES[o.addr.area].name)}</dd>${o.addr.landmark ? `<dt>Landmark</dt><dd>${esc(o.addr.landmark)}</dd>` : ''}${o.addr.gps ? `<dt>GPS</dt><dd>`+`<a class="link" style="padding:0" href="https://www.google.com/maps?q=${o.addr.gps.lat},${o.addr.gps.lng}" target="_blank" rel="noopener">Open in Google Maps (${o.addr.gps.lat}, ${o.addr.gps.lng})</a>`+`</dd>` : ''}<dt>Slot</dt><dd>${esc(o.slot.day)}, ${esc(o.slot.label)}</dd><dt>Distance</dt><dd>about ${PF.route(o.addr).km} km from outlet</dd></dl>
-      <canvas class="map" data-order="${o.id}"></canvas><div class="small mut">Customer's pinned location and the rider's route. ${o.status === 'OUT_FOR_DELIVERY' ? `<b data-eta="${o.id}"></b>` : ''}</div></div>
-    <div class="card stack"><b>Items to pack</b>${o.items.map(x => `<div class="row between"><span><b>${x.qty} ×</b> ${esc(x.name)} <span class="small mut">${esc(x.unit)}</span></span><span class="num">${money(x.qty*x.price)}</span></div>`).join('')}
-      <dl class="kv num" style="border-top:1px dashed var(--line);padding-top:10px"><dt>Items</dt><dd>${money(o.bill.items)}</dd><dt>Delivery</dt><dd>${o.bill.delivery ? money(o.bill.delivery) : 'Free'}</dd><dt>Handling</dt><dd>${money(o.bill.handling)}</dd>${o.bill.discount ? `<dt>Coupon</dt><dd>−${money(o.bill.discount)}</dd>` : ''}<dt><b style="color:var(--ink)">Total</b></dt><dd><b>${money(o.bill.total)}</b></dd></dl></div>
-    <div class="card stack"><div class="row between"><b>Payment</b>${PF.payPill(o)}</div><dl class="kv"><dt>Method</dt><dd>${esc(o.pay.label)}</dd>${o.pay.gateway ? `<dt>Gateway</dt><dd>${esc(o.pay.gateway)} (test mode)</dd><dt>Reference</dt><dd class="num">${esc(o.pay.txn)}</dd>` : ''}</dl></div>
-    <div class="card"><b>Timeline</b><ul class="tl" style="margin-top:8px">${o.timeline.map(t => `<li><span>${esc(PF.ST[t.s][0])} <span class="small mut">${t.s}</span></span><span class="num mut">${clock(t.t)}</span></li>`).join('')}</ul></div>
+    ${d && st !== 'new' ? `<div class="card row between"><div><b>${esc(d.name)}</b><div class="small mut">Delivery partner${d.bike ? ' · ' + esc(d.bike) : ''}</div></div>${d.phone ? `<a class="tel num" href="tel:${digits(d.phone)}">${esc(d.phone)}</a>` : ''}</div>` : ''}
+    <div class="card stack"><div class="row between"><b>Customer</b><div class="row" style="gap:8px"><a class="btn sm" href="tel:${digits(o.addr.phone)}">Call</a><a class="btn sm pri" target="_blank" rel="noopener" href="${waLink(o.addr.phone, msgFor(o))}">WhatsApp update</a></div></div>
+      <dl class="kv"><dt>Name</dt><dd>${esc(o.addr.name)}</dd><dt>Mobile</dt><dd class="num">${esc(o.addr.phone)}</dd><dt>Address</dt><dd>${esc(o.addr.line)}${NODES[o.addr.area] ? ', ' + esc(NODES[o.addr.area].name) : ''}</dd>${o.addr.landmark ? `<dt>Landmark</dt><dd>${esc(o.addr.landmark)}</dd>` : ''}${o.addr.gps ? `<dt>GPS</dt><dd><a class="link" style="padding:0" href="https://www.google.com/maps?q=${o.addr.gps.lat},${o.addr.gps.lng}" target="_blank" rel="noopener">Open in Google Maps</a></dd>` : ''}<dt>Slot</dt><dd>${esc(o.slot.day)}, ${esc(o.slot.label)}</dd></dl>
+      ${d && d.phone && st !== 'done' && st !== 'cx' ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(d.phone, 'Delivery ' + o.id + ': ' + o.addr.name + ', ' + o.addr.phone + '. ' + o.addr.line + (NODES[o.addr.area] ? ', ' + NODES[o.addr.area].name : '') + (o.addr.landmark ? ' (near ' + o.addr.landmark + ')' : '') + '. ' + (o.addr.gps ? 'Map: https://www.google.com/maps?q=' + o.addr.gps.lat + ',' + o.addr.gps.lng + '. ' : '') + 'Items: ' + itemsTxt(o) + '. ' + (o.pay.status === 'DUE' ? 'Collect ' + money(o.bill.total) + '.' : 'Paid already.'))}">Send address to ${esc(d.name)} on WhatsApp</a>` : ''}</div>
+    <div class="card stack"><b>Items</b>${o.items.map(x => `<div class="row between"><span><b>${esc(PF.lineQty(x))}</b> ${esc(x.name)}${x.rate ? ` <span class="small mut">${PF.rateTxt(x.id, x.rate)}</span>` : ''}</span><span class="num">${money(PF.lineAmt(x))}</span></div>`).join('')}
+      <dl class="kv num" style="border-top:1px dashed var(--line);padding-top:10px"><dt>Items</dt><dd>${money(o.bill.items)}</dd><dt>Delivery</dt><dd>${o.bill.delivery ? money(o.bill.delivery) : 'Free'}</dd><dt>Handling</dt><dd>${money(o.bill.handling)}</dd>${o.bill.discount ? `<dt>Discount</dt><dd>−${money(o.bill.discount)}</dd>` : ''}<dt><b style="color:var(--ink)">Total</b></dt><dd><b>${money(o.bill.total)}</b></dd></dl></div>
+    <div class="card stack"><div class="row between"><b>Payment</b>${PF.payPill(o)}</div><dl class="kv"><dt>Method</dt><dd>${esc(o.pay.label)}</dd>${o.pay.gateway ? `<dt>Gateway</dt><dd>${esc(o.pay.gateway)} (test mode)</dd>` : ''}</dl></div>
+    <div class="card"><b>History</b><ul class="tl" style="margin-top:8px">${o.timeline.map(t => `<li><span>${esc(PF.ST[t.s] ? PF.ST[t.s][0] : t.s)}</span><span class="num mut">${clock(t.t)}</span></li>`).join('')}</ul></div>
   </div></aside>`;
 }
+
+/* ---------- New order: WhatsApp, phone, walk-in and bulk orders typed in by the outlet ---------- */
+const NW = {rows:[{k:0}], next:1, bulk:false, enquiry:null, found:null};
+function nwReset() { NW.rows = [{k:0}]; NW.next = 1; NW.bulk = false; NW.enquiry = null; NW.found = null; Object.keys(lv).filter(k => /^n/.test(k)).forEach(k => delete lv[k]); }
+function nwLines(s) { return NW.rows.map(r => { const id = lv['ni' + r.k], q = parseFloat(lv['nq' + r.k] || ''), it = ITEM[id];
+  if (!it || !(q > 0)) return null; const qty = it.sell === 'egg' ? Math.round(q) : Math.round(q * 1000); return {id, qty, amt:PF.amtOf(s, id, qty)}; }).filter(Boolean); }
+function newOrderForm(s) {
+  const src = lv.nsrc || 'whatsapp', walk = src === 'walkin', lines = nwLines(s), items = lines.reduce((n,l) => n + l.amt, 0), f = PF.fees(s, items);
+  const del = walk ? 0 : lv.ndel != null && lv.ndel !== '' ? Math.max(0, +lv.ndel || 0) : f.delivery, hand = lv.nhand != null && lv.nhand !== '' ? Math.max(0, +lv.nhand || 0) : f.handling, dis = Math.max(0, +(lv.ndis || 0) || 0);
+  const opts = CATALOG.filter(i => !i.soon).map(i => `<option value="${i.id}">${esc(i.name)} · ${PF.rateTxt(i.id, s.items[i.id].price)}${s.items[i.id].stock ? '' : ' · sold out'}</option>`).join('');
+  const t = iso(Date.now()), m = iso(Date.now() + 864e5), day = lv.nday || t;
+  const sel = (k, list, def) => `<select id="${k}" data-lv="${k}">${list.map(x => `<option value="${esc(x[0])}" ${(lv[k] || def) === x[0] ? 'selected' : ''}>${esc(x[1])}</option>`).join('')}</select>`;
+  return `<aside class="detail" data-scroll="detail"><div class="stack">
+    <div class="row between"><div><h2>New order</h2><div class="small mut">For orders by WhatsApp, phone, at the counter, or bulk</div></div><button class="x" data-a="close" aria-label="Close">×</button></div>
+    ${NW.enquiry ? `<div class="flag" style="background:var(--warn-soft);color:#5E3B04">From bulk request ${esc(NW.enquiry)}</div>` : ''}
+    <div class="card stack"><label class="field">Order came by${sel('nsrc', [['whatsapp','WhatsApp'],['phone','Phone call'],['walkin','Walk-in at the counter'],['bulk','Bulk order']], 'whatsapp')}</label>
+      <button class="btn sm ${NW.bulk || src === 'bulk' ? 'pri' : ''}" data-a="nwBulk" style="align-self:flex-start">${NW.bulk || src === 'bulk' ? '✓ ' : ''}Bulk order</button></div>
+    <div class="card stack"><b>Customer</b>
+      <label class="field">Mobile number<input id="nph" data-lv="nph" inputmode="numeric" maxlength="10" placeholder="10 digit number${walk ? ' (optional)' : ''}"></label>
+      ${NW.found ? `<div class="okmsg small">Returning customer: ${NW.found.n} earlier order${NW.found.n > 1 ? 's' : ''}, last on ${esc(NW.found.last)}. Details filled in.</div>` : ''}
+      <label class="field">Name<input id="nnm" data-lv="nnm" placeholder="Customer name"></label>
+      ${walk ? '' : `<label class="field">Area${sel('nar', PF.AREA_IDS.map(a => [a, NODES[a].name + (s.areas[a] ? '' : ' (not live)')]), PF.AREA_IDS.find(a => s.areas[a]))}</label>
+      <label class="field">Flat, building, street<input id="nln" data-lv="nln" placeholder="Flat 302, Sri Sai Residency"></label>
+      <label class="field">Landmark (optional)<input id="nlm" data-lv="nlm" placeholder="Near the temple"></label>`}</div>
+    ${walk ? '' : `<div class="card stack"><b>Delivery slot</b><div class="row" style="gap:8px;align-items:stretch"><label class="field grow">Day<input id="nday" data-lv="nday" type="date" min="${t}" value="${esc(day)}"></label><label class="field grow">Slot${sel('nslot', PF.SLOTS.map((x,i) => [String(i), x]), '0')}</label></div>
+      <div class="row" style="gap:8px"><button class="btn sm" data-a="nwDay" data-d="${t}">Today</button><button class="btn sm" data-a="nwDay" data-d="${m}">Tomorrow</button></div></div>`}
+    <div class="card stack"><b>Items</b>${NW.rows.map(r => { const it = ITEM[lv['ni' + r.k]]; const l = lines.find(x => x.id === lv['ni' + r.k]);
+      return `<div class="row" style="gap:8px;align-items:flex-end"><label class="field grow">Item<select id="ni${r.k}" data-lv="ni${r.k}"><option value="">Pick an item</option>${opts}</select></label><label class="field" style="width:96px">${it && it.sell === 'egg' ? 'Eggs' : 'Kg'}<input id="nq${r.k}" data-lv="nq${r.k}" inputmode="decimal" placeholder="${it && it.sell === 'egg' ? '12' : '1.5'}"></label><span class="num" style="min-width:64px;text-align:right;padding-bottom:12px">${l ? money(l.amt) : ''}</span>${NW.rows.length > 1 ? `<button class="x" data-a="nwDel" data-k="${r.k}" aria-label="Remove item" style="margin-bottom:3px">×</button>` : ''}</div>`; }).join('')}
+      <button class="link" data-a="nwAdd" style="align-self:flex-start">+ Add another item</button></div>
+    <div class="card stack"><b>Bill</b>
+      <div class="row" style="gap:8px;align-items:stretch">${walk ? '' : `<label class="field grow">Delivery ₹<input id="ndel" data-lv="ndel" inputmode="numeric" placeholder="${f.delivery}"></label>`}<label class="field grow">Handling ₹<input id="nhand" data-lv="nhand" inputmode="numeric" placeholder="${f.handling}"></label><label class="field grow">Discount ₹<input id="ndis" data-lv="ndis" inputmode="numeric" placeholder="0"></label></div>
+      <dl class="kv num"><dt>Items</dt><dd>${money(items)}</dd><dt>Delivery</dt><dd>${del ? money(del) : 'Free'}</dd><dt>Handling</dt><dd>${money(hand)}</dd>${dis ? `<dt>Discount</dt><dd>−${money(dis)}</dd>` : ''}<dt><b style="color:var(--ink)">Total</b></dt><dd><b>${money(Math.max(0, items + del + hand - dis))}</b></dd></dl>
+      <label class="field">Payment${sel('npay', walk ? [['cash','Paid by cash'],['upi','Paid by UPI']] : [['cod','Pay on delivery (cash or UPI)'],['upi','Already paid by UPI'],['cash','Already paid by cash']], walk ? 'cash' : 'cod')}</label>
+      <label class="field">Note for the team (optional)<textarea id="nnote" data-lv="nnote" rows="2" placeholder="Small pieces, head separately, call before coming"></textarea></label></div>
+    ${ui.nerr ? `<div class="err" role="alert">${esc(ui.nerr)}</div>` : ''}
+    <button class="btn pri block" data-a="nwSave" ${ui.nbusy ? 'disabled' : ''}>${ui.nbusy ? 'Saving…' : walk ? 'Save counter sale' : 'Create order'}</button>
+  </div></aside>`;
+}
+function nwLookup(s) { const p = digits(lv.nph); NW.found = null; if (p.length !== 10) return;
+  const mine = s.orders.filter(o => digits(o.addr.phone) === p).sort((a,b) => b.created - a.created); if (!mine.length) return;
+  const o = mine[0]; NW.found = {n:mine.length, last:new Date(o.created).toLocaleDateString('en-IN', {day:'numeric', month:'short'})};
+  if (!lv.nnm) lv.nnm = o.addr.name; if (!lv.nln && o.addr.line && o.src !== 'walkin') { lv.nln = o.addr.line; lv.nlm = o.addr.landmark || ''; if (NODES[o.addr.area] && o.addr.area !== 'outlet') lv.nar = o.addr.area; } }
+async function nwSave(s) {
+  const src = lv.nsrc || 'whatsapp', walk = src === 'walkin', p = digits(lv.nph), name = (lv.nnm || '').trim(), lines = nwLines(s);
+  ui.nerr = !walk && p.length !== 10 ? 'Enter the customer\'s 10 digit mobile number.' : !name && !walk ? 'Enter the customer\'s name.' : !walk && !(lv.nln || '').trim() ? 'Enter the delivery address.' : !lines.length ? 'Add at least one item with its kg or eggs.' : '';
+  if (ui.nerr) return render();
+  const cart = {}; lines.forEach(l => cart[l.id] = (cart[l.id] || 0) + l.qty);
+  const day = lv.nday || iso(Date.now()), si = +(lv.nslot || 0), pay = lv.npay || (walk ? 'cash' : 'cod');
+  const items = lines.reduce((n,l) => n + l.amt, 0), f = PF.fees(s, items);
+  ui.nbusy = true; render();
+  const id = await act.placeManual({cart, src, bulk:NW.bulk || src === 'bulk', note:(lv.nnote || '').trim(), enquiry:NW.enquiry,
+    addr:walk ? {name:name || 'Counter customer', phone:p ? p.replace(/(\d{5})/, '$1 ') : '', area:'outlet', line:'Walk-in at the outlet', landmark:''} : {name, phone:p.replace(/(\d{5})/, '$1 '), area:lv.nar || PF.AREA_IDS.find(a => s.areas[a]), line:lv.nln.trim(), landmark:(lv.nlm || '').trim()},
+    slot:walk ? {day:dayWords(iso(Date.now())), label:'At the counter', date:iso(Date.now()), i:-1} : {day:dayWords(day), label:PF.SLOTS[si], date:day, i:si},
+    method:pay, paid:pay !== 'cod', delivery:walk ? 0 : lv.ndel !== undefined && lv.ndel !== '' ? +lv.ndel : f.delivery, handling:lv.nhand !== undefined && lv.nhand !== '' ? +lv.nhand : f.handling, discount:+(lv.ndis || 0) || 0});
+  ui.nbusy = false;
+  if (!id) { ui.nerr = 'Could not save. Check your internet and try again.'; return render(); }
+  if (NW.enquiry) act.closeEnquiry(NW.enquiry, 'Order ' + id);
+  nwReset(); ui.nerr = ''; ui.sel = id; ui.filter = walk ? 'done' : 'new'; ui.src = 'all'; toast(walk ? 'Counter sale saved' : 'Order ' + id + ' created'); render();
+}
+
+/* ---------- Slots: what to cut and deliver, per day and slot ---------- */
+function slotsTab(s) {
+  const t = iso(Date.now()), m = iso(Date.now() + 864e5), day = ui.day || t;
+  const os = s.orders.filter(o => o.status !== 'CANCELLED' && o.src !== 'walkin' && slotDate(o) === day);
+  const sum = list => { const it = {}; list.forEach(o => o.items.forEach(x => { const r = it[x.id || x.name] || (it[x.id || x.name] = {name:x.name, sell:x.sell, q:0, n:0}); r.q += x.sell ? x.qty : 0; r.n++; })); return Object.values(it).sort((a,b) => b.q - a.q); };
+  const qtxt = r => r.sell === 'egg' ? r.q + ' eggs' : r.sell ? PF.wt(r.q) : r.n + ' lines';
+  const table = l => l.length ? `<table><thead><tr><th>Item</th><th>Total</th><th>Orders</th></tr></thead><tbody>${l.map(r => `<tr><td><b>${esc(r.name)}</b></td><td class="num"><b>${qtxt(r)}</b></td><td class="num mut">${r.n}</td></tr>`).join('')}</tbody></table>` : '<p class="mut small" style="margin:0">Nothing booked.</p>';
+  const slots = PF.SLOTS.map((label, i) => ({label, i, cut:PF.CUTOFF_LABEL[i], list:os.filter(o => (o.slot.i != null ? o.slot.i : PF.SLOTS.indexOf(o.slot.label)) === i)}));
+  return `<div class="row between" style="flex-wrap:wrap;gap:10px;margin-bottom:12px"><div class="chips" style="margin:0"><button class="${day===t?'on':''}" data-a="day" data-d="${t}">Today</button><button class="${day===m?'on':''}" data-a="day" data-d="${m}">Tomorrow</button></div><span class="mut small">${dayWords(day)} · ${os.length} orders</span></div>
+  <div class="card" style="margin-bottom:14px"><h2 class="sec" style="margin-top:0">What to buy for ${esc(dayWords(day))}</h2>${table(sum(os))}</div>
+  ${slots.map(sl => `<div class="card" style="margin-bottom:14px"><div class="row between"><h2 class="sec" style="margin:0">${esc(sl.label)}</h2><span class="small mut">Orders close ${sl.cut} · ${sl.list.length} orders · ${sl.list.filter(o => stage(o) === 'new').length} to send</span></div>
+    <div style="margin-top:10px">${table(sum(sl.list))}</div>
+    ${sl.list.length ? `<div class="list" style="margin-top:10px">${sl.list.map(o => `<button class="orow" data-a="sel" data-id="${o.id}"><span><b>${o.id}</b> · ${esc(o.addr.name)} ${srcPill(o)}</span><span class="r">${PF.stPill(o)}</span><span class="small mut">${esc(NODES[o.addr.area] ? NODES[o.addr.area].name : '')} · ${esc(itemsTxt(o))}</span><span class="r small">${o.driver && o.driver.name ? esc(o.driver.name) : '<span class="mut">no driver</span>'}</span></button>`).join('')}</div>` : ''}</div>`).join('')}`;
+}
+
 function ratesTab(s) {
-  return `<p class="mut small" style="margin:0 0 10px">Change a rate or switch an item off. The customer app updates at once.</p>` + CATS.map(c => `<h2 class="sec">${c[1]}</h2><div class="list scroll"><table><thead><tr><th>Item</th><th>Unit</th><th>Rate (₹)</th><th>In stock</th></tr></thead><tbody>${CATALOG.filter(i => i.cat === c[0]).map(i => `<tr><td><b>${esc(i.name)}</b></td><td class="mut">${esc(i.unit)}</td><td>${i.soon ? '<span class="mut">Coming soon</span>' : `<input class="p num" id="p-${i.id}" data-price="${i.id}" inputmode="numeric" value="${s.items[i.id].price}" aria-label="Rate for ${esc(i.name)}">`}</td><td>${i.soon ? '' : `<button class="sw ${s.items[i.id].stock?'on':''}" data-a="stock" data-id="${i.id}" role="switch" aria-checked="${s.items[i.id].stock}" aria-label="${esc(i.name)} in stock"></button>`}</td></tr>`).join('')}</tbody></table></div>`).join('');
+  return `<p class="mut small" style="margin:0 0 10px">Change a rate or switch an item off. The website and the app update at once. Meat and fish are per kg; eggs are per egg.</p>` + CATS.map(c => `<h2 class="sec">${c[1]} <span class="mut" style="font-weight:500">${c[2] || ''}</span></h2><div class="list scroll"><table><thead><tr><th>Item</th><th>Sold</th><th>Rate (₹)</th><th>In stock</th></tr></thead><tbody>${CATALOG.filter(i => i.cat === c[0]).map(i => `<tr><td><b>${esc(i.name)}</b>${i.te ? ` <span class="small mut">${esc(i.te)}</span>` : ''}${i.bone ? `<div class="small mut">${i.bone === 'bone' ? 'With bone' : 'Boneless'}</div>` : ''}</td><td class="mut">${esc(i.unit)}</td><td>${i.soon ? '<span class="mut">Coming soon</span>' : `<input class="p num" id="p-${i.id}" data-price="${i.id}" inputmode="decimal" value="${s.items[i.id].price}" aria-label="Rate for ${esc(i.name)}">`}</td><td>${i.soon ? '' : `<button class="sw ${s.items[i.id].stock?'on':''}" data-a="stock" data-id="${i.id}" role="switch" aria-checked="${s.items[i.id].stock}" aria-label="${esc(i.name)} in stock"></button>`}</td></tr>`).join('')}</tbody></table></div>`).join('');
 }
 function ridersTab(s) {
   const pr = s.riders.filter(r => r.approved === false), pa = s.admins.filter(a => a.approved === false), ok = s.riders.filter(r => r.approved !== false);
   const ask = (kind, x, what) => `<div class="card row between" style="flex-wrap:wrap"><div><b>${esc(x.name)}</b> ${pill(what,'warn')}<div class="small mut num">${esc(x.phone)}${x.bike ? ' · ' + esc(x.bike) : ''}</div></div><div class="row"><button class="btn sm pri" data-a="approve" data-k="${kind}" data-id="${x.id}">Approve</button><button class="btn sm red" data-a="deny" data-k="${kind}" data-id="${x.id}">Remove</button></div></div>`;
-  return `${pr.length || pa.length ? `<h2 class="sec" style="margin-top:0">Waiting for your approval</h2><div class="stack">${pr.map(r => ask('riders', r, 'New rider')).join('')}${pa.map(a => ask('admins', a, 'Wants admin access')).join('')}</div><h2 class="sec">Riders</h2>` : ''}
-  ${ok.length ? `<div class="list scroll"><table><thead><tr><th>Rider</th><th>Status</th><th>Current order</th><th>Today</th><th>Online</th><th></th></tr></thead><tbody>${ok.map(r => { const cur = s.orders.find(o => o.riderId === r.id && idx(o.status) >= 4 && idx(o.status) <= 8), off = s.orders.find(o => o.offerTo === r.id && !o.riderId && o.status !== 'CANCELLED'), st = PF.riderStats(r.id);
-    return `<tr><td><b>${esc(r.name)}</b><div class="small mut num">${esc(r.phone)} · ${esc(r.bike || '')}</div></td><td>${!r.online ? pill('Offline','mut') : cur ? pill('On a delivery','info') : off ? pill('Offer sent','warn') : pill('Free','ok')}</td><td>${cur ? `<button class="link" data-a="sel" data-id="${cur.id}">${cur.id}</button>` : off ? off.id : '<span class="mut">None</span>'}</td><td class="num">${st.done} delivered · ${money(st.earn)}</td><td><button class="sw ${r.online?'on':''}" data-a="online" data-id="${r.id}" role="switch" aria-checked="${!!r.online}" aria-label="${esc(r.name)} online"></button></td><td>${PF.live && !cur ? `<button class="btn sm red" data-a="deny" data-k="riders" data-id="${r.id}">Remove</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="card mut" style="text-align:center;padding:28px">No riders yet. A rider installs the delivery app and registers, then appears here for your approval.</div>`}
-  <p class="small mut">Payout is ${money(PF.RIDER_FEE)} per delivery for now. Admins with access: ${s.admins.filter(a => a.approved).map(a => esc(a.name) + (a.owner ? ' (owner)' : '')).join(', ')}.</p>`;
+  const td = s.orders.filter(o => today(o.created) || (o.slot && o.slot.date === iso(Date.now())));
+  const stat = name => { const l = td.filter(o => o.driver && o.driver.name === name), done = l.filter(o => stage(o) === 'done'), cash = done.filter(o => /Cash/.test(o.pay.label || '')).reduce((n,o) => n + o.bill.total, 0), upi = done.filter(o => /Pay on delivery · UPI/.test(o.pay.label || '')).reduce((n,o) => n + o.bill.total, 0);
+    return {road:l.filter(o => stage(o) === 'road').length, done:done.length, cash, upi}; };
+  return `${pr.length || pa.length ? `<h2 class="sec" style="margin-top:0">Waiting for your approval</h2><div class="stack">${pr.map(r => ask('riders', r, 'New rider')).join('')}${pa.map(a => ask('admins', a, 'Wants admin access')).join('')}</div>` : ''}
+  <h2 class="sec" style="margin-top:0">Delivery partners</h2>
+  <p class="small mut" style="margin:0 0 10px">Add the delivery partners you already have. Pick one on any order to send it out; the customer sees his name and number. No app needed.</p>
+  <div class="card row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px"><label class="field grow" style="min-width:160px">Name<input id="dpn" data-lv="dpn" placeholder="Ravi Kumar"></label><label class="field" style="width:150px">Mobile<input id="dpp" data-lv="dpp" inputmode="numeric" maxlength="10" placeholder="10 digits"></label><label class="field" style="width:150px">Bike number<input id="dpb" data-lv="dpb" placeholder="Optional"></label><button class="btn pri" data-a="addPartner">Add partner</button></div>
+  ${s.partners.length || ok.length ? `<div class="list scroll"><table><thead><tr><th>Partner</th><th>On the way now</th><th>Delivered today</th><th>Collected today</th><th>Working today</th><th></th></tr></thead><tbody>${s.partners.map(p => { const st = stat(p.name); return `<tr><td><b>${esc(p.name)}</b><div class="small mut num">${esc(p.phone)}${p.bike ? ' · ' + esc(p.bike) : ''}</div></td><td class="num">${st.road}</td><td class="num">${st.done}</td><td class="num">${money(st.cash)} cash${st.upi ? ' · ' + money(st.upi) + ' UPI' : ''}</td><td><button class="sw ${p.active !== false?'on':''}" data-a="partnerOn" data-id="${p.id}" role="switch" aria-checked="${p.active !== false}" aria-label="${esc(p.name)} working today"></button></td><td><button class="btn sm red" data-a="partnerDel" data-id="${p.id}">Remove</button></td></tr>`; }).join('')}
+  ${ok.map(r => { const st = stat(r.name); return `<tr><td><b>${esc(r.name)}</b> <span class="small mut">delivery app</span><div class="small mut num">${esc(r.phone)}${r.bike ? ' · ' + esc(r.bike) : ''}</div></td><td class="num">${st.road}</td><td class="num">${st.done}</td><td class="num">${money(st.cash)} cash</td><td><button class="sw ${r.online?'on':''}" data-a="online" data-id="${r.id}" role="switch" aria-checked="${!!r.online}" aria-label="${esc(r.name)} online"></button></td><td>${PF.live ? `<button class="btn sm red" data-a="deny" data-k="riders" data-id="${r.id}">Remove</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="card mut" style="text-align:center;padding:22px">No delivery partners yet. Add the first one above.</div>`}
+  <p class="small mut">Admins with access: ${s.admins.filter(a => a.approved).map(a => esc(a.name) + (a.owner ? ' (owner)' : '')).join(', ')}.</p>`;
 }
 function areasTab(s) {
   return `<p class="mut small" style="margin:0 0 10px">Live areas can be picked in the customer app. The rest show as coming soon.</p><div class="list"><table><thead><tr><th>Area</th><th>From outlet</th><th>Live</th></tr></thead><tbody>${PF.AREA_IDS.map(a => `<tr><td><b>${esc(NODES[a].name)}</b></td><td class="mut num">about ${PF.route({area:a, pin:{x:NODES[a].x, y:NODES[a].y}}).km} km</td><td><button class="sw ${s.areas[a]?'on':''}" data-a="area" data-id="${a}" role="switch" aria-checked="${s.areas[a]}" aria-label="${esc(NODES[a].name)} live"></button></td></tr>`).join('')}</tbody></table></div>
@@ -218,7 +329,11 @@ function areasTab(s) {
 }
 function payTab(s) {
   const g = s.settings, tx = s.txns.slice().sort((a,b) => b.t - a.t);
-  return `<p class="note" style="margin:0 0 14px">Online payments are in test mode. No live keys are linked, so no money is taken and those orders are marked "Test payment". Switch the online methods off below before real customers order, and keep Pay on delivery on. Live keys go on a server when you link a gateway. They are never typed into this page.</p>
+  const f = g.fees || PF.FEES0;
+  return `<h2 class="sec" style="margin-top:0">Delivery and handling charges</h2>
+  <div class="card row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:6px"><label class="field" style="width:150px">Delivery ₹<input id="fd" data-lv="fd" inputmode="numeric" placeholder="${f.delivery}"></label><label class="field" style="width:190px">Free delivery from ₹<input id="ff" data-lv="ff" inputmode="numeric" placeholder="${f.freeAt}"></label><label class="field" style="width:150px">Handling ₹<input id="fh" data-lv="fh" inputmode="numeric" placeholder="${f.handling}"></label><button class="btn pri" data-a="saveFees">Save charges</button></div>
+  <p class="small mut" style="margin:0 0 18px">Now: ${money(f.delivery)} delivery below ${money(f.freeAt)}, free from ${money(f.freeAt)}; ${money(f.handling)} handling per order. The website and the app use these at once.</p>
+  <p class="note" style="margin:0 0 14px">Online payments are in test mode. No live keys are linked, so no money is taken and those orders are marked "Test payment". Switch the online methods off below before real customers order, and keep Pay on delivery on. Live keys go on a server when you link a gateway. They are never typed into this page.</p>
   <h2 class="sec" style="margin-top:0">Payment gateways</h2>
   <div class="list"><table><thead><tr><th>Gateway</th><th>Status</th><th>Route online payments here</th></tr></thead><tbody>${PF.GATEWAYS.map(n => `<tr><td><b>${esc(n)}</b></td><td>${pill('Test mode · keys not linked','warn')}</td><td>${g.gateway === n ? pill('Default','ok') : `<button class="btn sm" data-a="gateway" data-g="${esc(n)}">Make default</button>`}</td></tr>`).join('')}</tbody></table></div>
   <h2 class="sec">Payment methods shown to customers</h2>
@@ -226,7 +341,6 @@ function payTab(s) {
   <h2 class="sec">Transactions</h2>
   <div class="list scroll"><table><thead><tr><th>Time</th><th>Reference</th><th>Order</th><th>Method</th><th>Gateway</th><th>Amount</th><th>Result</th></tr></thead><tbody>${tx.map(t => `<tr><td class="num mut">${clock(t.t)}</td><td class="num">${esc(t.id)}</td><td>${esc(t.order)}</td><td>${esc(t.method)}</td><td>${esc(t.gateway)}</td><td class="num"><b>${money(t.amt)}</b></td><td>${pill(t.status === 'SUCCESS' ? 'Success' : t.status === 'REFUND' ? 'Refunded' : 'Failed', t.status === 'SUCCESS' ? 'ok' : t.status === 'REFUND' ? 'mut' : 'crit')}</td></tr>`).join('')}</tbody></table></div>`;
 }
-
 /* ---------- login: email and password (Firebase), for the owner and approved staff ---------- */
 function loginScreen() {
   const m = ui.lm, f = (k, label, type, ac, ph) => `<label class="field ${type==='password'?'pw':''}">${label}<input id="l-${k}" data-lv="l${k}" type="${type}" autocomplete="${ac}" ${type==='email'?'inputmode="email" autocapitalize="off" spellcheck="false"':''} placeholder="${ph||''}">${type==='password' ? '<button type="button" data-l="show">Show</button>' : ''}</label>`;
@@ -286,29 +400,47 @@ function render() {
   if (PF.live && s.ready && s.login && s.login.anon && !(s.me && s.me.approved)) return loginScreen();
   if (PF.gate(app, {approval:true, title:s.owner ? 'Request admin access' : 'Set up the owner account', sub:s.owner ? 'The owner approves new admins from the Team tab.' : 'The first person to register here becomes the owner of the Pakka Fresh dashboard.', cta:s.owner ? 'Request access' : 'Become the owner', pending:'The owner must approve your login from the Team tab of the dashboard.', fields:[{k:'name',label:'Your name',ph:'Full name'},{k:'phone',label:'Mobile number',ph:'10 digit number'}]})) return;
   const n = s.orders.filter(needs).length, t = ui.tab, pend = s.riders.filter(r => r.approved === false).length + s.admins.filter(a => a.approved === false).length;
-  const tabs = [['overview','Overview'],['orders','Orders'],['rates','Rates and stock'],['riders','Team'],['areas','Areas'],['pay','Payments']];
-  PF.paint(app, (PF.live ? '' : '<div class="demo">Demo mode. Data stays in this browser.</div>') + `<div class="tabs">${tabs.map(x => `<button class="${t===x[0]?'on':''}" data-a="tab" data-t="${x[0]}">${x[1]}${x[0]==='orders'&&n?`<span class="badge num">${n}</span>`:''}${x[0]==='riders'&&pend?`<span class="badge num">${pend}</span>`:''}</button>`).join('')}</div>
-  <main><div class="pane" data-scroll="${t}">${secureCard(s)}${t === 'overview' ? overviewTab(s) : t === 'orders' ? ordersTab(s) : t === 'rates' ? ratesTab(s) : t === 'riders' ? ridersTab(s) : t === 'areas' ? areasTab(s) : payTab(s)}</div>${t === 'orders' ? detail(s) : ''}</main>`);
+  const tabs = [['overview','Overview'],['orders','Orders'],['slots','Slots and buying'],['rates','Rates and stock'],['riders','Team and delivery'],['areas','Areas'],['pay','Charges and payments']];
+  PF.paint(app, (PF.live ? '' : '<div class="demo">Demo mode. Data stays in this browser.</div>') + `<div class="tabs">${tabs.map(x => `<button class="${t===x[0]?'on':''}" data-a="tab" data-t="${x[0]}">${x[1]}${x[0]==='orders'&&(n+s.enquiries.filter(e => e.status === 'OPEN').length)?`<span class="badge num">${n+s.enquiries.filter(e => e.status === 'OPEN').length}</span>`:''}${x[0]==='riders'&&pend?`<span class="badge num">${pend}</span>`:''}</button>`).join('')}</div>
+  <main><div class="pane" data-scroll="${t}">${secureCard(s)}${t === 'overview' ? overviewTab(s) : t === 'orders' ? ordersTab(s) : t === 'slots' ? slotsTab(s) : t === 'rates' ? ratesTab(s) : t === 'riders' ? ridersTab(s) : t === 'areas' ? areasTab(s) : payTab(s)}</div>${t === 'orders' || (t === 'slots' && ui.sel) ? detail(s) : ''}</main>`);
   fillLv();
 }
-app.addEventListener('change', e => { const id = e.target.dataset.price; if (id) { const v = Math.round(+e.target.value); if (v > 0 && v < 100000) { act.setItem(id, {price:v}); toast(ITEM[id].name + ' is now ' + money(v)); } else render(); } });
+app.addEventListener('change', e => { const id = e.target.dataset.price; if (id) { const v = Math.round(+e.target.value * 100) / 100; if (v > 0 && v < 100000) { act.setItem(id, {price:v}); toast(ITEM[id].name + ' is now ' + PF.rateTxt(id, v)); } else render(); } });
+/* the new-order form recalculates as you type */
+app.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.lv; if (!k || !/^n/.test(k)) return; lv[k] = e.target.value; if (k === 'nph') { lv.nph = e.target.value = e.target.value.replace(/\D/g,''); nwLookup(PF.get()); } if (/^(nph|nq|ndel|nhand|ndis)/.test(k)) render(); });
+app.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.lv; if (k && /^(nsrc|ni|nar|nslot|nday|npay)/.test(k)) { lv[k] = e.target.value; render(); } });
 app.addEventListener('click', e => {
   const t = e.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a, id = ui.sel, s = PF.get();
   if (a === 'tab') ui.tab = t.dataset.t;
   else if (a === 'filter') ui.filter = t.dataset.f;
-  else if (a === 'sel') { ui.sel = t.dataset.id; ui.tab = 'orders'; if (!s.orders.filter(o => ui.filter === 'action' ? needs(o) : true).some(o => o.id === ui.sel) && ui.filter === 'action') ui.filter = 'all'; }
-  else if (a === 'close') ui.sel = null;
-  else if (a === 'accept') { act.accept(id); toast(id + ' accepted. Customer notified.'); }
-  else if (a === 'reject') { act.reject(id, 'Outlet could not take this order'); toast(id + ' cancelled'); }
-  else if (a === 'startPrep') { act.startPrep(id); toast('Packing started. Rider offer sent.'); }
-  else if (a === 'packed') { act.packed(id); toast(id + ' packed'); }
-  else if (a === 'assign') act.findRider(id, t.dataset.r || null);
-  else if (a === 'complete') act.complete(id);
-  else if (a === 'refund') { act.refund(id); toast('Refund issued'); }
+  else if (a === 'sel') { ui.sel = t.dataset.id; ui.chDriver = null; if (ui.tab !== 'slots') ui.tab = 'orders'; }
+  else if (a === 'close') { ui.sel = null; ui.chDriver = null; }
+  else if (a === 'srcf') ui.src = t.dataset.f;
+  else if (a === 'day') ui.day = t.dataset.d;
+  else if (a === 'newOrder') { if (ui.sel !== '__new') nwReset(); ui.sel = '__new'; ui.tab = 'orders'; ui.nerr = ''; }
+  else if (a === 'nwAdd') NW.rows.push({k:NW.next++});
+  else if (a === 'nwDel') { NW.rows = NW.rows.filter(r => String(r.k) !== t.dataset.k); }
+  else if (a === 'nwBulk') NW.bulk = !NW.bulk;
+  else if (a === 'nwDay') lv.nday = t.dataset.d;
+  else if (a === 'nwSave') { nwSave(s); return; }
+  else if (a === 'enqOrder') { const e = s.enquiries.find(x => x.id === t.dataset.id); nwReset(); NW.enquiry = e.id; NW.bulk = true; lv.nsrc = 'bulk'; lv.nph = digits(e.phone); lv.nnm = e.name; lv.nnote = e.need + (e.when ? ' (needed ' + e.when + ')' : ''); const ar = PF.AREA_IDS.find(k => NODES[k].name.toLowerCase() === String(e.area || '').toLowerCase()); if (ar) lv.nar = ar; nwLookup(s); ui.sel = '__new'; }
+  else if (a === 'enqClose') { if (confirm('Close this bulk request without an order?')) act.closeEnquiry(t.dataset.id, 'Closed without order'); }
+  else if (a === 'sendOut') { const p = partners(s).find(x => x.pid === t.dataset.p); if (p) { act.sendOut(id, {name:p.name, phone:p.phone, bike:p.bike, pid:p.pid}); ui.chDriver = null; toast(id + ' is on the way with ' + p.name); } }
+  else if (a === 'sendOutTyped') { const n = (lv.dvn || '').trim(), ph = digits(lv.dvp); if (!n) { toast('Type the driver name first'); return; } if (ph && ph.length !== 10) { toast('Mobile must be 10 digits'); return; }
+    act.sendOut(id, {name:n, phone:ph ? ph.replace(/(\d{5})/, '$1 ') : ''}); lv.dvn = lv.dvp = ''; ui.chDriver = null; toast(id + ' is on the way with ' + n); }
+  else if (a === 'changeDriver') ui.chDriver = id;
+  else if (a === 'keepDriver') ui.chDriver = null;
+  else if (a === 'delivered') { act.outletDeliver(id, t.dataset.how || ''); toast(id + ' delivered'); }
+  else if (a === 'unreach') { act.notReachable(id); toast('Marked not reachable. Call the customer.'); }
+  else if (a === 'reject') { if (!confirm('Cancel order ' + id + '?')) return; act.reject(id, 'Cancelled by Pakka Fresh'); toast(id + ' cancelled'); }
+  else if (a === 'refund') { act.refund(id); toast('Refund marked'); }
   else if (a === 'closeIssue') act.closeIssue(id);
-  else if (a === 'saveDriver') { const n = (lv.dvn || '').trim(), ph = (lv.dvp || '').replace(/\D/g,''); if (!n) { toast('Type the driver name first'); return; } if (ph && !/^\d{10}$/.test(ph)) { toast('Mobile must be 10 digits'); return; }
-    act.setDriver(id, {name:n, phone:ph ? ph.replace(/(\d{5})/, '$1 ') : '', bike:(lv.dvb || '').trim()}); toast(n + ' is now shown to the customer'); }
-  else if (a === 'clearDriver') { act.setDriver(id, null); lv.dvn = lv.dvp = lv.dvb = ''; toast('Driver removed from the customer screen'); }
+  else if (a === 'addPartner') { const n = (lv.dpn || '').trim(), ph = digits(lv.dpp); if (!n) { toast('Type the partner name'); return; } if (ph.length !== 10) { toast('Enter a 10 digit mobile number'); return; }
+    act.addPartner({name:n, phone:ph.replace(/(\d{5})/, '$1 '), bike:(lv.dpb || '').trim()}); lv.dpn = lv.dpp = lv.dpb = ''; toast(n + ' added'); }
+  else if (a === 'partnerOn') { const p = s.partners.find(x => x.id === t.dataset.id); act.setPartner(p.id, {active:p.active === false}); }
+  else if (a === 'partnerDel') { const p = s.partners.find(x => x.id === t.dataset.id); if (confirm('Remove ' + p.name + ' from delivery partners?')) act.removePartner(p.id); }
+  else if (a === 'saveFees') { const f = Object.assign({}, s.settings.fees), v = k => lv[k] !== undefined && lv[k] !== '' ? Math.max(0, Math.round(+lv[k] || 0)) : null;
+    if (v('fd') != null) f.delivery = v('fd'); if (v('ff') != null) f.freeAt = v('ff'); if (v('fh') != null) f.handling = v('fh'); act.setFees(f); lv.fd = lv.ff = lv.fh = ''; toast('Charges saved. Website and app updated.'); }
   else if (a === 'stock') act.setItem(t.dataset.id, {stock:!s.items[t.dataset.id].stock});
   else if (a === 'online') act.setRider(t.dataset.id, {online:!s.riders.find(r => r.id === t.dataset.id).online});
   else if (a === 'approve') { act.approve(t.dataset.k, t.dataset.id, true); toast('Approved'); }

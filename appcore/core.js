@@ -37,34 +37,54 @@ function fromGps(lat, lng) {
    areas._v marks the plan: an older saved list is replaced by this one once; admin toggles after that are kept. */
 const LIVE0 = ['madhapur','hitech','jubilee','gachibowli','kondapur','manikonda','nanakramguda'];
 
-/* ---------- catalogue (sample rates, editable in Admin) ---------- */
-const CATS = [['chicken','Chicken'],['natu','Natu Kodi'],['mutton','Mutton'],['fish','Fish & Prawns'],['eggs','Eggs'],['pickles','Pickles']];
+/* ---------- catalogue: ONE list for the website, the app and the dashboard. Rates and stock are set in the dashboard. ---------- */
+const CATS = [['chicken','Chicken','కోడి మాంసం'],['natu','Natu Kodi','నాటు కోడి'],['mutton','Mutton','మటన్'],['fish','Fish','చేపలు'],['prawns','Prawns','రొయ్యలు'],['eggs','Eggs','గుడ్లు'],['pickles','Pickles','పచ్చళ్లు']];
+/* id, category, name, default rate (per kg, or per egg), note, sold by ('kg' or 'egg'), bone ('bone','boneless',''), Telugu name, photo? */
 const CATALOG = [
-  ['c1','chicken','Curry cut, with skin','Mixed pieces for curry','500 g',120],
-  ['c2','chicken','Curry cut, skinless','Mixed pieces, skin removed','500 g',140],
-  ['c3','chicken','Boneless breast','Cubes or whole fillet','500 g',190],
-  ['c4','chicken','Drumsticks','4 to 5 pieces','500 g',170],
-  ['c5','chicken','Chicken keema','Freshly minced','500 g',200],
-  ['c6','chicken','Liver and gizzard','Cleaned','250 g',50],
-  ['n1','natu','Natu kodi curry cut','Country chicken, with bone','500 g',320],
-  ['n2','natu','Natu kodi, whole bird','Dressed, cut on request','about 1 kg',620],
-  ['m1','mutton','Mutton curry cut','With bone','500 g',480],
-  ['m2','mutton','Mutton boneless','Lean pieces','500 g',560],
-  ['m3','mutton','Mutton keema','Freshly minced','500 g',540],
-  ['m4','mutton','Thalakaya (head)','Cleaned and cut','1 piece',350],
-  ['m5','mutton','Boti','Cleaned','500 g',260],
-  ['m6','mutton','Soup bones','For paya and soup','500 g',220],
-  ['f1','fish','Rohu curry cut','River fish, sliced','500 g',160],
-  ['f2','fish','Korameenu (murrel)','Sliced','500 g',380],
-  ['f3','fish','Pomfret','Whole, cleaned','500 g',420],
-  ['f4','fish','Prawns, medium','Cleaned and deveined','250 g',240],
-  ['e1','eggs','Farm eggs','Tray of 12','12 eggs',84],
-  ['e2','eggs','Natu kodi eggs','Country eggs','6 eggs',90],
-  ['p1','pickles','Chicken pickle','Coming soon','250 g',0],
-  ['p2','pickles','Prawns pickle','Coming soon','250 g',0],
-  ['p3','pickles','Mutton pickle','Coming soon','250 g',0]
-].map(a => ({id:a[0],cat:a[1],name:a[2],note:a[3],unit:a[4],price:a[5],soon:a[1]==='pickles'}));
+  ['chicken-curry-cut','chicken','Chicken Curry Cut, with Skin',240,'Bone-in pieces with skin. The everyday cut for curry and biryani.','kg','bone','',1],
+  ['chicken-curry-skinless','chicken','Chicken Curry Cut, Skinless',280,'Bone-in pieces with the skin removed. Lighter, cleaner gravy.','kg','bone','',1],
+  ['chicken-boneless','chicken','Chicken Boneless',380,'Breast and thigh cubes for fry, tikka, chilli chicken and kebabs.','kg','boneless','',1],
+  ['chicken-drumsticks','chicken','Chicken Drumsticks',340,'Skinless legs for tandoori, fry and roast.','kg','bone','',1],
+  ['chicken-wings','chicken','Chicken Wings',260,'Whole wings for lollipops, wings fry and starters.','kg','bone','',1],
+  ['chicken-keema','chicken','Chicken Keema',380,'Freshly minced. For kheema curry, cutlets and samosa.','kg','boneless','',1],
+  ['chicken-whole','chicken','Whole Chicken',230,'Cleaned whole bird. Cut into pieces on request.','kg','bone','',1],
+  ['chicken-liver-gizzard','chicken','Chicken Liver and Gizzard',200,'Cleaned liver and gizzard for fry and curry.','kg','boneless','',1],
+  ['natu-curry-cut','natu','Natu Kodi Curry Cut',650,'Country chicken, bone-in pieces, skin on, singed and cleaned.','kg','bone','',1],
+  ['natu-whole','natu','Natu Kodi, Whole Bird',620,'Singed, cleaned and kept whole. Cut to your liking on request.','kg','bone','',1],
+  ['mutton-curry-cut','mutton','Mutton Curry Cut',950,'Bone-in pieces from leg and shoulder. The classic Sunday curry cut.','kg','bone','',1],
+  ['mutton-boneless','mutton','Mutton Boneless',1150,'Lean cubes for pepper fry, sukka and kebabs.','kg','boneless','',1],
+  ['mutton-biryani-cut','mutton','Mutton Biryani Cut',980,'Larger bone-in pieces for dum biryani.','kg','bone','',1],
+  ['mutton-keema','mutton','Mutton Keema',1000,'Freshly minced for kheema, haleem and shami kebab.','kg','boneless','',1],
+  ['mutton-chops','mutton','Mutton Chops and Ribs',980,'For fry, roast and grill.','kg','bone','',1],
+  ['mutton-liver','mutton','Mutton Liver',800,'Cleaned and sliced, ready for fry.','kg','boneless','',1],
+  ['mutton-head','mutton','Mutton Head (Talakaya)',400,'Singed, cleaned and cut into pieces for talakaya kura.','kg','bone','తలకాయ',0],
+  ['mutton-boti','mutton','Mutton Boti',400,'Cleaned thoroughly and cut, ready for boti curry and fry.','kg','boneless','బోటి',0],
+  ['mutton-soup-bones','mutton','Mutton Bones for Soup',350,'Marrow and joint bones, cut to size for bone soup.','kg','bone','',0],
+  ['fish-rohu','fish','Rohu',240,'Cleaned and cut into curry pieces or fry slices.','kg','','',1],
+  ['fish-katla','fish','Katla',260,'Curry pieces. Head on request.','kg','','',1],
+  ['fish-murrel','fish','Murrel (Korameenu)',650,'Cleaned and cut for pulusu.','kg','','',1],
+  ['fish-pomfret','fish','Pomfret',900,'Whole, scaled and cleaned for fry.','kg','','',1],
+  ['fish-seer','fish','Seer Fish (Vanjaram)',1100,'Steaks for tawa fry.','kg','','',1],
+  ['prawns-medium','prawns','Medium Prawns',520,'Cleaned and deveined for curry and fry.','kg','','',1],
+  ['prawns-tiger','prawns','Tiger Prawns, Large',850,'Shell on or off, for grill and roast.','kg','','',1],
+  ['prawns-small','prawns','Small Prawns',420,'Cleaned, for fry, pulusu and pickle.','kg','','',1],
+  ['eggs-farm','eggs','Farm Eggs, White',6.5,'Fresh white farm eggs, checked and packed in a tray.','egg','','',1],
+  ['eggs-natu','eggs','Natu Kodi Eggs',18,'Country chicken eggs, checked and packed.','egg','','నాటు కోడి గుడ్లు',0],
+  ['pickle-chicken','pickles','Chicken Pickle',0,'Coming soon','kg','','చికెన్ పచ్చడి',0],
+  ['pickle-prawns','pickles','Prawns Pickle',0,'Coming soon','kg','','రొయ్యల పచ్చడి',0],
+  ['pickle-mutton','pickles','Mutton Pickle',0,'Coming soon','kg','','మటన్ పచ్చడి',0]
+].map(a => ({id:a[0], cat:a[1], name:a[2], price:a[3], note:a[4], sell:a[5], bone:a[6], te:a[7], img:a[8] ? '/assets/img/g-p-' + a[0] + '.webp' : '', soon:a[1] === 'pickles', unit:a[5] === 'egg' ? 'per egg' : 'per kg'}));
 const ITEM = {}; CATALOG.forEach(i => ITEM[i.id] = i);
+/* how each item is sold: weight in grams (kg items) or a count (eggs) */
+const wt = g => g < 1000 ? g + ' g' : (g/1000) + ' kg';
+const UNITS = {
+  kg:{step:250, min:250, max:5000, def:500, opts:[250,500,1000], fmt:wt, per:'/kg', amt:(r,q) => r*q/1000},
+  egg:{step:6, min:6, max:60, def:6, opts:[6,12,30], fmt:q => q + ' eggs', per:'/egg', amt:(r,q) => r*q}
+};
+const U = id => UNITS[(ITEM[id] || {}).sell] || UNITS.kg;
+const lineAmt = x => x.amt != null ? x.amt : (x.qty || 0) * (x.price || 0);
+const lineQty = x => x.wt || ((x.qty || 0) + ' × ' + (x.unit || ''));
+const rateTxt = (id, r) => ITEM[id] && ITEM[id].sell === 'egg' ? '₹' + (+r).toFixed(2).replace(/\.00$/,'') + '/egg' : money(r) + '/kg';
 
 const SLOTS = ['6:00 – 9:00 AM','9:00 AM – 12:00 PM','3:00 – 7:30 PM'];
 /* last time to order for each slot on the same day (minutes after midnight): 4 AM, 7 AM, 2 PM */
@@ -76,10 +96,11 @@ const METHODS = [['upi','UPI'],['card','Credit or debit card'],['netbanking','Ne
 /* ---------- order states (same chain as the roadmap) ---------- */
 const FLOW = ['PAYMENT_PENDING','PLACED','ACCEPTED','PREPARING','RIDER_ASSIGNED','RIDER_ARRIVED','PICKED_UP','OUT_FOR_DELIVERY','ARRIVED','DELIVERED','COMPLETED'];
 const ST = {
-  PAYMENT_PENDING:['Payment pending','mut'], PLACED:['New order','crit'], ACCEPTED:['Accepted','info'],
-  PREPARING:['Cutting and packing','warn'], RIDER_ASSIGNED:['Rider assigned','warn'], RIDER_ARRIVED:['Rider at outlet','warn'],
-  PICKED_UP:['Picked up','info'], OUT_FOR_DELIVERY:['Out for delivery','info'], ARRIVED:['Rider at door','info'],
-  DELIVERED:['Delivered','ok'], COMPLETED:['Completed','ok'], CANCELLED:['Cancelled','mut']
+  /* the business runs three steps: new order, on the way, delivered (older in-between states read as one of these) */
+  PAYMENT_PENDING:['Payment pending','mut'], PLACED:['New order','crit'], ACCEPTED:['New order','crit'],
+  PREPARING:['New order','crit'], RIDER_ASSIGNED:['New order','crit'], RIDER_ARRIVED:['New order','crit'],
+  PICKED_UP:['On the way','info'], OUT_FOR_DELIVERY:['On the way','info'], ARRIVED:['On the way','info'],
+  DELIVERED:['Delivered','ok'], COMPLETED:['Delivered','ok'], CANCELLED:['Cancelled','mut']
 };
 const idx = s => FLOW.indexOf(s);
 const ACCEPT_MS = 5*60e3, OFFER_MS = 30e3, TRIP_MS = 45e3, CLOSE_MS = 45e3, RIDER_FEE = 40;
@@ -87,15 +108,19 @@ const ACCEPT_MS = 5*60e3, OFFER_MS = 30e3, TRIP_MS = 45e3, CLOSE_MS = 45e3, RIDE
 /* ---------- state: one shape for every app, filled by the local or the live driver ---------- */
 const CFG = window.PF_FIREBASE || null;
 let role = 'customer', subs = [];
-const mem = {ready:false, live:!!CFG, error:'', signedOut:false, login:null, me:null, owner:null, items:{}, areas:{}, settings:{}, riders:[], admins:[], orders:[], txns:[]};
+const mem = {ready:false, live:!!CFG, error:'', signedOut:false, login:null, me:null, owner:null, items:{}, areas:{}, settings:{}, partners:[], riders:[], admins:[], orders:[], enquiries:[], txns:[]};
 const clean = o => JSON.parse(JSON.stringify(o));
 const lget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const lset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-function defaults() { const d = {items:{}, areas:{}, settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true,cod:true}}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
+const FEES0 = {delivery:39, freeAt:499, handling:5};
+function defaults() { const d = {items:{}, areas:{}, partners:[], settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true,cod:true}, fees:Object.assign({}, FEES0)}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
 function setShared(sh) { const d = defaults(); sh = sh || {}; const st = sh.settings || {};
   mem.items = Object.assign(d.items, sh.items); mem.areas = Object.assign(d.areas, sh.areas && sh.areas._v === 2 ? sh.areas : {});
-  mem.settings = {gateway:st.gateway || d.settings.gateway, methods:Object.assign(d.settings.methods, st.methods)}; }
-function setOrders(list) { mem.orders = list.sort((a,b) => a.created - b.created); mem.txns = [];
+  mem.settings = {gateway:st.gateway || d.settings.gateway, methods:Object.assign(d.settings.methods, st.methods), fees:Object.assign(d.settings.fees, st.fees)};
+  mem.partners = Array.isArray(sh.partners) ? sh.partners : []; }
+function setOrders(list) { list = list.sort((a,b) => a.created - b.created);
+  /* bulk enquiries from the website live in the same collection but are not orders yet */
+  mem.enquiries = list.filter(o => o.kind === 'enquiry'); list = list.filter(o => o.kind !== 'enquiry'); mem.orders = list; mem.txns = [];
   list.forEach(o => { if (o.pay.txn) mem.txns.push({id:o.pay.txn, order:o.id, amt:o.bill.total, method:o.pay.label, gateway:o.pay.gateway, status:'SUCCESS', t:o.created});
     if (o.pay.status === 'REFUNDED') mem.txns.push({id:'RFD' + String(o.pay.txn || o.id).slice(-8), order:o.id, amt:-o.bill.total, method:o.pay.label, gateway:o.pay.gateway || 'Cash', status:'REFUND', t:o.pay.refundAt || o.created}); }); }
 function emit() { subs.forEach(f => { try { f(mem); } catch (e) { console.error(e); } }); }
@@ -130,7 +155,7 @@ const local = (() => {
     reset() { L = seed(); lset(KEY, L); cast(); apply(); } };
 })();
 function seed() {
-  const t = now(), m = 60e3, sh = defaults(); sh.items.f3.stock = false;
+  const t = now(), m = 60e3, sh = defaults(); sh.items['fish-pomfret'].stock = false;
   const L = {v:2, rev:1, epoch:t, shared:sh, orders:{}, customers:{}, admins:{'local-admin':{name:'Owner', phone:'', approved:true, owner:true}},
     riders:{r1:{name:'Ravi Kumar',phone:'90000 00021',bike:'TS 07 AB 1021',online:true,approved:true}, r2:{name:'Imran Pasha',phone:'90000 00022',bike:'TS 08 CD 2022',online:true,approved:true}, r3:{name:'Suresh Goud',phone:'90000 00023',bike:'TS 09 EF 3023',online:true,approved:true}}};
   const mk = (n,name,phone,area,line,items,method,status,ago,rid,extra) => {
@@ -142,12 +167,12 @@ function seed() {
     o.status = status; if (rid && upto >= 4) { o.riderId = rid; o.rider = {name:L.riders[rid].name, phone:L.riders[rid].phone, bike:L.riders[rid].bike}; }
     if (upto >= 6) o.packed = true;
     Object.assign(o, extra || {}); L.orders[o.id] = o; return o; };
-  mk(1041,'Lakshmi Devi','90000 00011','kondapur','Flat 302, Sri Sai Residency',[['c2',2],['e1',1]],'upi','COMPLETED',190,'r2',{rating:5});
-  const c = mk(1042,'Arjun Reddy','90000 00012','madhapur','Plot 18, Ayyappa Society',[['m1',1]],'card','CANCELLED',150,null);
+  mk(1041,'Lakshmi Devi','90000 00011','kondapur','Flat 302, Sri Sai Residency',[['chicken-curry-skinless',1000],['eggs-farm',12]],'upi','COMPLETED',190,'r2',{rating:5});
+  const c = mk(1042,'Arjun Reddy','90000 00012','madhapur','Plot 18, Ayyappa Society',[['mutton-curry-cut',500]],'card','CANCELLED',150,null);
   c.timeline.push({s:'CANCELLED',t:c.created+4*m}); c.cancel = {by:'outlet',reason:'Item not available today'}; c.pay.status = 'REFUNDED'; c.pay.refundAt = c.created+4*m;
-  mk(1043,'Sandeep Varma','90000 00013','gachibowli','Tower B 1204, Skyline Heights',[['c3',1],['f4',1]],'upi','OUT_FOR_DELIVERY',38,'r2',{trip:{start:t-12e3,dur:TRIP_MS}});
-  mk(1044,'Farah Khan','90000 00014','manikonda','Villa 7, Green Meadows',[['n1',1],['e2',2]],'cod','RIDER_ASSIGNED',21,'r3');
-  mk(1045,'Kiran Rao','90000 00015','jubilee','H.No 4-56, Road No. 10',[['m3',1],['c1',1]],'upi','PLACED',2,null);
+  mk(1043,'Sandeep Varma','90000 00013','gachibowli','Tower B 1204, Skyline Heights',[['chicken-boneless',500],['prawns-medium',250]],'upi','OUT_FOR_DELIVERY',38,'r2',{trip:{start:t-12e3,dur:TRIP_MS}});
+  mk(1044,'Farah Khan','90000 00014','manikonda','Villa 7, Green Meadows',[['natu-curry-cut',500],['eggs-natu',12]],'cod','RIDER_ASSIGNED',21,'r3');
+  mk(1045,'Kiran Rao','90000 00015','jubilee','H.No 4-56, Road No. 10',[['mutton-keema',500],['chicken-curry-cut',1000]],'upi','PLACED',2,null);
   return L;
 }
 
@@ -180,7 +205,7 @@ const live = (() => {
           db.doc('meta/owner').onSnapshot(d => { mem.owner = d.exists ? d.data().uid : null; emit(); }, () => {});
           db.doc(collName() + '/' + uid).onSnapshot(d => { mem.me = d.exists ? Object.assign({uid}, d.data()) : null; got.me = true; attach(); ready(); }, fail); });
       } catch (e) { fail(e); } },
-    shared(fn) { const sh = clean({items:mem.items, areas:mem.areas, settings:mem.settings}); fn(sh); return db.doc('shared/main').set(sh); },
+    shared(fn) { const sh = clean({items:mem.items, areas:mem.areas, settings:mem.settings, partners:mem.partners}); fn(sh); return db.doc('shared/main').set(sh); },
     order(id, fn) { const ref = db.doc('orders/' + id); return db.runTransaction(async tx => { const d = await tx.get(ref); if (!d.exists) return null; const o = d.data(); const r = fn(o, mem); tx.set(ref, clean(o)); return r; }); },
     addOrder(o) { return db.doc('orders/' + o.id).set(clean(o)); },
     member(kind, id, patch) { const ref = db.doc(kind + '/' + id); return patch === null ? ref.delete() : ref.set(clean(patch), {merge:true}); },
@@ -198,19 +223,23 @@ function authMsg(e) { const c = (e && e.code) || '';
 function start(r, render) { role = r; if (render) subs.push(render); drv.start(); }
 
 /* ---------- money ---------- */
+/* line amount for q grams (kg items) or q eggs, rounded to the rupee */
+const amtOf = (s, id, q) => Math.round(U(id).amt((s.items[id] || ITEM[id] || {price:0}).price, q));
+function fees(s, items) { const f = (s.settings && s.settings.fees) || FEES0; return {delivery:!items || items >= f.freeAt ? 0 : f.delivery, handling:items ? f.handling : 0}; }
 function bill(s, cart, coupon) {
-  let items = 0; Object.keys(cart).forEach(id => { if (cart[id] > 0 && s.items[id]) items += s.items[id].price * cart[id]; });
-  const delivery = !items || items >= 499 ? 0 : 39, handling = items ? 5 : 0;
+  let items = 0; Object.keys(cart).forEach(id => { if (cart[id] > 0 && ITEM[id] && s.items[id]) items += amtOf(s, id, cart[id]); });
+  const {delivery, handling} = fees(s, items);
   const discount = (coupon || '').trim().toUpperCase() === 'PAKKA50' && items >= 399 ? 50 : 0;
   return {items, delivery, handling, discount, total: items + delivery + handling - discount};
 }
 function payLabel(m, app) { return m === 'upi' ? 'UPI' + (app ? ' · ' + app : '') : (METHODS.find(x => x[0] === m) || [0,m])[1]; }
-function build(s, cart, coupon, addr, slot, method, id, t, app) {
+function build(s, cart, coupon, addr, slot, method, id, t, app, src) {
   const b = bill(s, cart, coupon), a = Object.assign({}, addr), n = NODES[a.area];
   if (!a.pin) a.pin = {x:n.x+.035, y:n.y+.03};
   const cod = method === 'cod';
   return {id, uid:'', created:t, status:'PLACED', timeline:[{s:'PLACED',t}],
-    items:Object.keys(cart).filter(k => cart[k] > 0).map(k => ({id:k, name:ITEM[k].name, unit:ITEM[k].unit, qty:cart[k], price:s.items[k].price})),
+    src:src || 'app',
+    items:Object.keys(cart).filter(k => cart[k] > 0 && ITEM[k]).map(k => ({id:k, name:ITEM[k].name, sell:ITEM[k].sell, qty:cart[k], wt:U(k).fmt(cart[k]), rate:s.items[k].price, amt:amtOf(s, k, cart[k])})),
     bill:b, addr:a, slot, packed:false, riderId:null, offerTo:null, offerAt:0, declined:[], noRider:false,
     otp:code(4), pickup:code(3),
     pay:{method, label:payLabel(method, app), gateway:cod ? '' : s.settings.gateway, status:cod ? 'DUE' : 'PAID', test:!cod, txn:cod ? '' : 'TXN' + code(8)}};
@@ -229,10 +258,27 @@ function doCancel(o, by, reason) {
 }
 const guard = p => Promise.resolve(p).catch(e => { console.error(e); try { window.dispatchEvent(new CustomEvent('pf-error', {detail:e && e.code === 'permission-denied' ? 'You do not have permission for that.' : 'Could not save. Check your internet and try again.'})); } catch (x) {} return 'error'; });
 const ord = (id, fn) => guard(drv.order(id, fn));
+const newId = () => 'PF-' + String(Math.floor(now()/1000) % 1000000).padStart(6,'0') + String(Math.floor(Math.random()*10));
 const act = {
   register: p => guard(drv.register(p)),
   saveProfile: patch => mem.me ? guard(drv.member(collName(), mem.me.uid, patch)) : Promise.resolve(),
-  place(cart, coupon, addr, slot, method, app) { const o = build(mem, cart, coupon, addr, slot, method, 'PF-' + String(Math.floor(now()/1000) % 1000000).padStart(6,'0'), now(), app); o.uid = mem.me.uid; return guard(drv.addOrder(o)).then(r => r === 'error' ? null : o.id); },
+  place(cart, coupon, addr, slot, method, app, src) { const o = build(mem, cart, coupon, addr, slot, method, newId(), now(), app, src); o.uid = mem.me ? mem.me.uid : drv.uid(); return guard(drv.addOrder(o)).then(r => r === 'error' ? null : o.id); },
+  /* an order the outlet takes by WhatsApp, phone, walk-in or as a bulk order: entered in the dashboard, already accepted */
+  placeManual(p) { const o = build(mem, p.cart, '', p.addr, p.slot, p.method, newId(), now(), '', p.src);
+    o.uid = drv.uid(); o.bulk = !!p.bulk; o.note = p.note || ''; o.by = (mem.me && mem.me.name) || 'Outlet';
+    if (p.paid && p.method !== 'cod') { o.pay.test = false; o.pay.gateway = ''; o.pay.txn = ''; o.pay.label = p.method === 'upi' ? 'UPI (received)' : 'Cash (received)'; o.pay.status = 'COLLECTED'; }
+    const b = o.bill; if (p.delivery != null) b.delivery = Math.max(0, Math.round(p.delivery)); if (p.handling != null) b.handling = Math.max(0, Math.round(p.handling)); b.discount = Math.max(0, Math.round(p.discount || 0)); b.total = b.items + b.delivery + b.handling - b.discount;
+    if (p.enquiry) o.fromEnquiry = p.enquiry;
+    if (p.src === 'walkin') { b.delivery = 0; b.total = b.items + b.handling - b.discount; o.pay.status = 'COLLECTED'; setSt(o, 'DELIVERED'); setSt(o, 'COMPLETED'); }
+    return guard(drv.addOrder(o)).then(r => r === 'error' ? null : o.id); },
+  /* a bulk-order request from the website: the outlet calls back with a quote */
+  enquire(p) { const t = now(), e = {id:'BQ-' + String(Math.floor(t/1000) % 1000000).padStart(6,'0'), kind:'enquiry', uid:mem.me ? mem.me.uid : drv.uid(), created:t, status:'OPEN', timeline:[{s:'OPEN', t}], src:'website', bulk:true, name:p.name, phone:p.phone, area:p.area, need:p.need, when:p.when || '', items:[], bill:{items:0,delivery:0,handling:0,discount:0,total:0}, pay:{method:'', label:'', status:'NONE'}, addr:{name:p.name, phone:p.phone, area:p.area, line:''}, slot:{day:'', label:''}};
+    return guard(drv.addOrder(e)).then(r => r === 'error' ? null : e.id); },
+  closeEnquiry: (id, note) => ord(id, o => { o.status = 'CLOSED'; o.timeline.push({s:'CLOSED', t:now()}); o.closeNote = note || ''; }),
+  setFees: f => guard(drv.shared(sh => { sh.settings.fees = Object.assign({}, FEES0, sh.settings.fees, f); })),
+  addPartner: p => guard(drv.shared(sh => { sh.partners = (sh.partners || []).concat([{id:'dp' + now().toString(36), name:p.name, phone:p.phone || '', bike:p.bike || '', active:true}]); })),
+  setPartner: (pid, patch) => guard(drv.shared(sh => { sh.partners = (sh.partners || []).map(x => x.id === pid ? Object.assign({}, x, patch) : x).filter(x => !(x.id === pid && patch === null)); })),
+  removePartner: pid => guard(drv.shared(sh => { sh.partners = (sh.partners || []).filter(x => x.id !== pid); })),
   accept: id => ord(id, o => { if (o.status === 'PLACED') setSt(o,'ACCEPTED'); }),
   reject: (id, reason) => ord(id, o => { if (o.status !== 'CANCELLED' && idx(o.status) < 6) doCancel(o, 'outlet', reason || 'Outlet could not take this order'); }),
   startPrep: id => ord(id, (o, s) => { if (o.status === 'ACCEPTED') { setSt(o,'PREPARING'); offer(o, nextRider(s,o)); } }),
@@ -245,16 +291,24 @@ const act = {
   startTrip: id => ord(id, o => { if (o.status === 'PICKED_UP') { setSt(o,'OUT_FOR_DELIVERY'); o.trip = {start:now(), dur:TRIP_MS}; } }),
   arrived: id => ord(id, o => { if (o.status === 'OUT_FOR_DELIVERY') setSt(o,'ARRIVED'); }),
   unreachable: id => ord(id, o => { o.unreachable = now(); }),
+  /* send the order out with a delivery partner: the customer sees "On the way" with his name and number */
+  sendOut: (id, d) => ord(id, o => { if (o.status === 'CANCELLED' || idx(o.status) >= 9 || !d || !d.name) return 'state';
+    o.driver = {name:d.name, phone:d.phone || '', bike:d.bike || '', pid:d.pid || '', at:now()};
+    if (idx(o.status) < 6) { setSt(o, 'OUT_FOR_DELIVERY'); o.trip = {start:now(), dur:TRIP_MS}; } return 'ok'; }),
+  outletDeliver: (id, how) => ord(id, o => { if (o.status === 'CANCELLED' || idx(o.status) >= 9) return 'state';
+    if (o.pay.status === 'DUE') { o.pay.status = 'COLLECTED'; o.pay.label = 'Pay on delivery · ' + (how || 'Cash'); }
+    o.unreachable = 0; setSt(o, 'DELIVERED'); return 'ok'; }),
+  notReachable: id => ord(id, o => { o.unreachable = (o.unreachable || 0) + 1; }),
   deliver: (id, otp, collected) => ord(id, o => { if (o.status !== 'ARRIVED') return 'state';
     if (o.pay.status === 'DUE' && !collected) return 'collect'; if (otp !== o.otp) return 'otp';
     if (o.pay.status === 'DUE') { o.pay.status = 'COLLECTED'; o.pay.label = 'Pay on delivery · ' + collected; }
     o.unreachable = 0; setSt(o,'DELIVERED'); return 'ok'; }),
   complete: (id, rating) => ord(id, o => { if (rating) o.rating = rating; if (o.status === 'DELIVERED') setSt(o,'COMPLETED'); }),
-  cancel: id => ord(id, o => { if (idx(o.status) > 2 || o.status === 'CANCELLED') return false; doCancel(o, 'customer', 'Cancelled by customer'); return true; }),
+  cancel: id => ord(id, o => { if (idx(o.status) >= 6 || o.status === 'CANCELLED') return false; doCancel(o, 'customer', 'Cancelled by customer'); return true; }),
   issue: (id, text) => ord(id, o => { o.issue = {text, t:now(), open:true}; }),
   refund: id => ord(id, o => { if (o.issue) o.issue.open = false; if (o.pay.status === 'PAID' || o.pay.status === 'COLLECTED') { o.pay.status = 'REFUNDED'; o.pay.refundAt = now(); } }),
   closeIssue: id => ord(id, o => { if (o.issue) o.issue.open = false; }),
-  setItem: (id, patch) => guard(drv.shared(sh => Object.assign(sh.items[id], patch))),
+  setItem: (id, patch) => guard(drv.shared(sh => { sh.items[id] = Object.assign({price:ITEM[id].price, stock:!ITEM[id].soon}, sh.items[id], patch); })),
   setArea: (id, on) => guard(drv.shared(sh => { if (!sh.areas || sh.areas._v !== 2) sh.areas = defaults().areas; sh.areas[id] = on; })),
   setSettings: fn => guard(drv.shared(sh => fn(sh.settings))),
   setRider: (id, patch) => guard(drv.member('riders', id, patch)),
@@ -268,8 +322,8 @@ let ticking = false;
 function tick() {
   if (ticking || !mem.ready || !mem.me) return; const t = now(), jobs = [];
   mem.orders.forEach(o => { const last = o.timeline[o.timeline.length-1].t;
-    if (o.status === 'PLACED' && !o.sample && t - o.created > ACCEPT_MS) jobs.push(ord(o.id, o => { if (o.status === 'PLACED') doCancel(o, 'system', 'Outlet did not accept in time'); }));
-    else if (role !== 'customer' && o.offerTo && !o.riderId && o.status !== 'CANCELLED' && t - o.offerAt > OFFER_MS) { const was = o.offerTo; jobs.push(ord(o.id, (o, s) => { if (o.offerTo === was && !o.riderId) { o.declined.push(was); offer(o, nextRider(s,o)); } })); }
+    /* pre-orders can arrive at night, so a new order waits for the outlet instead of cancelling itself */
+    if (role !== 'customer' && o.offerTo && !o.riderId && o.status !== 'CANCELLED' && t - o.offerAt > OFFER_MS) { const was = o.offerTo; jobs.push(ord(o.id, (o, s) => { if (o.offerTo === was && !o.riderId) { o.declined.push(was); offer(o, nextRider(s,o)); } })); }
     else if (o.status === 'DELIVERED' && t - last > CLOSE_MS) jobs.push(ord(o.id, o => { if (o.status === 'DELIVERED') setSt(o,'COMPLETED'); })); });
   if (jobs.length) { ticking = true; const done = () => { ticking = false; }; Promise.all(jobs).then(done, done); }
 }
@@ -383,7 +437,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   act.register(p).then(r => { gateBusy = false; if (r === 'error') gateErr = 'Could not register. Check your internet and try again.'; emit(); }); });
 function beep() { try { const C = window.AudioContext || window.webkitAudioContext, c = beep.c || (beep.c = new C()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); } catch (e) {} }
 
-window.PF = {NODES, AREA_IDS, CATS, CATALOG, ITEM, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
+window.PF = {NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, wt, lineAmt, lineQty, rateTxt, amtOf, fees, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, get, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();
