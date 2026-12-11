@@ -85,7 +85,8 @@ const {esc, money, clock, act, NODES, ITEM, CATS, CATALOG, SLOTS, METHODS, idx} 
 const app = document.getElementById('app');
 const ui = {view:'shop', cat:'chicken', track:null, pay:null, err:''};
 let cart = PF.local.get('pf.cart', {});
-let d = Object.assign({name:'', phone:'', area:'gachibowli', line:'', landmark:'', pin:null, day:0, slot:1, coupon:''}, PF.local.get('pf.draft', {}));
+let d = Object.assign({name:'', phone:'', area:'gachibowli', line:'', landmark:'', pin:null, day:0, slot:0, coupon:''}, PF.local.get('pf.draft', {}));
+if (!(d.slot >= 0 && d.slot < PF.SLOTS.length)) d.slot = 0;
 const keep = () => { PF.local.set('pf.cart', cart); PF.local.set('pf.draft', d); };
 const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); };
 const pinFor = () => d.pin || {x:NODES[d.area].x+.035, y:NODES[d.area].y+.03};

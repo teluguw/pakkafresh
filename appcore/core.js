@@ -63,7 +63,7 @@ const CATALOG = [
 ].map(a => ({id:a[0],cat:a[1],name:a[2],note:a[3],unit:a[4],price:a[5],soon:a[1]==='pickles'}));
 const ITEM = {}; CATALOG.forEach(i => ITEM[i.id] = i);
 
-const SLOTS = ['6:00 – 8:00 AM','8:00 – 10:00 AM','10:00 AM – 12:00 PM','5:00 – 7:00 PM'];
+const SLOTS = ['6:00 – 9:00 AM','9:00 AM – 12:00 PM','3:00 – 6:30 PM'];
 const GATEWAYS = ['Razorpay','Cashfree Payments','PayU','PhonePe Payment Gateway','Paytm Payment Gateway','CCAvenue'];
 const METHODS = [['upi','UPI'],['card','Credit or debit card'],['netbanking','Net banking'],['wallet','Wallets'],['cod','Pay on delivery']];
 
