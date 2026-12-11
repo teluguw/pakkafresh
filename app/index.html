@@ -199,16 +199,17 @@ function locate() {
   }, e => fail(e.code === 1 ? 'Location permission is blocked. Allow it for this site, or pick your area.' : 'Could not get your location. Pick your area instead.'), {enableHighAccuracy:true, timeout:10000, maximumAge:60000}); }
   catch (e) { fail('Location is not available here. Pick your area instead.'); }
 }
+const POL = '<p class="small mut" style="text-align:center;margin:22px 0 0;line-height:2">' + [['disclaimer','Disclaimer'],['terms','Terms'],['privacy','Privacy'],['refunds','Refunds'],['delivery','Delivery'],['contact','Help and complaints']].map(x => '<a href="https://pakkafresh.com/' + x[0] + '/" target="_blank" rel="noopener" style="color:inherit">' + x[1] + '</a>').join(' · ') + '</p>';
 let filled = false;
 function render() {
   const s = PF.get();
-  if (PF.gate(app, {title:'Create your account', sub:'Fresh chicken, mutton and fish, cut for your order and delivered in your slot.', cta:'Continue', fields:[{k:'name',label:'Your name',ph:'Full name'},{k:'phone',label:'Mobile number',ph:'10 digit number'}]})) return;
+  if (PF.gate(app, {title:'Create your account', sub:'Fresh chicken, mutton and fish, cut for your order and delivered in your slot.', cta:'Continue', legal:'By continuing you agree to our <a href="https://pakkafresh.com/terms/" target="_blank" rel="noopener">Terms</a> and <a href="https://pakkafresh.com/privacy/" target="_blank" rel="noopener">Privacy policy</a>.', fields:[{k:'name',label:'Your name',ph:'Full name'},{k:'phone',label:'Mobile number',ph:'10 digit number'}]})) return;
   if (!filled) { filled = true; const m = s.me; if (!d.name) d.name = m.name || ''; if (!d.phone) d.phone = (m.phone || '').replace(/\s/g,''); if (!d.line && m.line) { d.line = m.line; d.landmark = m.landmark || ''; if (m.area && s.areas[m.area]) { d.area = m.area; d.pin = m.pin || null; } } }
   if (!s.areas[d.area]) { d.area = PF.AREA_IDS.find(a => s.areas[a]) || d.area; d.pin = null; }
   const n = count(), b = PF.bill(s, cart, d.coupon), v = ui.view;
   const body = v === 'shop' ? shop(s) : v === 'cart' ? cartView(s) : v === 'track' ? track(s) : orders(s);
   PF.paint(app, (PF.live ? '' : '<div class="demo">Demo mode. Orders stay on this phone.</div>') + (v === 'cart' ? header(s,'Your cart','shop') : v === 'track' ? header(s,'Track order','orders') : header(s)) +
-    `<main data-scroll="${v}">${body}</main>` +
+    `<main data-scroll="${v}">${body}${v === 'orders' ? POL : ''}</main>` +
     (v === 'shop' && n ? `<button class="cartbar" data-a="go" data-v="cart"><span>${n} item${n>1?'s':''} · <span class="num">${money(b.items)}</span></span><span>View cart ›</span></button>` : '') +
     (v === 'shop' || v === 'orders' ? `<nav><button class="${v==='shop'?'on':''}" data-a="go" data-v="shop">Shop</button><button class="${v==='orders'?'on':''}" data-a="go" data-v="orders">My orders${mine(s).some(o => idx(o.status) < 9 && o.status !== 'CANCELLED') ? ' •' : ''}</button></nav>` : '') + paySheet(s));
 }

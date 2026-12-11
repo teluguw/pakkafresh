@@ -106,6 +106,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.12;text-wrap:b
 .stp button{width:38px;height:46px;border:0;background:none;color:#fff;font-size:21px;font-weight:600}
 .stp output{min-width:52px;text-align:center;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
 .side{display:none}
+.disc{font-size:13.5px;line-height:1.5;color:var(--mute);margin-top:16px;max-width:40em}.disc a{color:var(--wine);font-weight:600}
 .fly svg{width:26px;height:26px}span.fly{display:grid;place-items:center;background:var(--paper);color:var(--wine)}
 .fly{position:fixed;z-index:40;width:56px;height:56px;border-radius:12px;object-fit:cover;pointer-events:none;box-shadow:0 8px 16px -6px rgba(0,0,0,.4)}
 @media (min-width:860px){
@@ -125,6 +126,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.12;text-wrap:b
     <div class="tabs" id="tabs" role="tablist" aria-label="Category"></div>
     <div class="bf" id="bf" role="group" aria-label="With bone or boneless" hidden></div>
     <ul class="list" id="list"></ul>
+    <p class="disc">Rates change daily and include taxes. Every cut is weighed after cleaning, so weights can vary slightly; photos are for illustration. <a href="/disclaimer/">Read the disclaimer</a></p>
   </section>
   <aside class="side" aria-label="Your cart">
     <h2>Your cart</h2><p class="note" id="sideEmpty">Nothing yet. Tap Add on any cut.</p>
@@ -146,13 +148,17 @@ h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.12;text-wrap:b
 .sub{font-weight:600;margin-top:22px}
 .ft{background:var(--ink);color:#cfc7ba;padding:36px 0 120px;font-size:14.5px}
 .ft .wrap{display:flex;flex-wrap:wrap;gap:14px 36px;justify-content:space-between;align-items:center}
+.ft .lg2{display:block;font-size:13.5px;color:#a9a195;margin-top:4px}
+.fl{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 20px;border-top:1px solid #3a352f;padding-top:16px;font-size:14px}.fl a{color:#cfc7ba;text-underline-offset:3px}.fl a:hover{color:#fff}
 .ft .lg{background:#fff;border-radius:14px;padding:8px 14px;height:56px;width:auto;box-sizing:content-box}.ft button{border:0;background:none;color:#fff;text-decoration:underline;padding:6px 0}
 @media (min-width:860px){.band h2,.ar h2{font-size:34px}.ft{padding-bottom:44px}}
 </style>
 <footer class="ft"><div class="wrap">
   <img class="lg" src="/assets/brand/logo-row.webp" width="521" height="176" alt="Pakka Fresh" loading="lazy">
-  <p>Cut fresh. Never frozen. Pre-orders only, Hyderabad.<br>Write to us: <a href="mailto:info@pakkafresh.com" style="color:#fff">info@pakkafresh.com</a></p>
+  <p>Cut fresh. Never frozen. Pre-orders only, Hyderabad.<br>Write to us: <a href="mailto:info@pakkafresh.com" style="color:#fff">info@pakkafresh.com</a><span data-biz-if="phone" hidden> · <a data-biz="phone" href="#" style="color:#fff"></a></span>
+  <span class="lg2" data-biz-if="fssai" hidden>FSSAI Lic. No. <span data-biz="fssai"></span></span><span class="lg2" data-biz-if="legalName" hidden><span data-biz="legalName"></span></span></p>
   <span><button type="button" id="replay">Replay the intro</button> · <a href="/admin/" style="color:#cfc7ba">Staff login</a></span>
+  <nav class="fl" aria-label="Policies"><a href="/disclaimer/">Disclaimer</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/refunds/">Cancellation and refunds</a><a href="/delivery/">Delivery</a><a href="/contact/">Contact and grievances</a></nav>
 </div></footer>
 </div>
 
@@ -190,13 +196,15 @@ select{width:100%;padding:0 40px 0 12px;border:1.5px solid var(--line);border-ra
 .fld input,.fld textarea{font:inherit;font-size:16.5px;color:inherit;width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:#fff;-webkit-appearance:none;appearance:none;resize:vertical}
 .fld input:focus,.fld textarea:focus{outline:none;border-color:var(--leaf);box-shadow:0 0 0 3px var(--leafbg)}
 .err{color:var(--wine);font-weight:600;font-size:14.5px}
+.bl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:15px;color:#3b362f;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.bl span:nth-child(4){color:var(--leaf);font-weight:600}
+.co .note a{color:var(--wine)}
 .tot{display:flex;justify-content:space-between;align-items:baseline;font-weight:600}.tot b{font:700 28px var(--body);font-variant-numeric:tabular-nums}
 </style>
 <div class="layer" id="co" hidden role="dialog" aria-modal="true" aria-labelledby="coT">
   <div class="lh"><div><button class="back" type="button" id="coBack">‹ Shop</button><h2 id="coT">Your cart</h2></div></div>
   <div class="co">
     <div class="cd"><h3>Items</h3><div id="lines"></div></div>
-    <div class="cd"><h3>Delivery slot, tomorrow</h3><div class="opts" id="slots"></div></div>
+    <div class="cd"><h3>Delivery slot, <span id="tmr">tomorrow</span></h3><div class="opts" id="slots"></div></div>
     <div class="cd"><h3><label for="area">Your area</label></h3><select id="area"><option>Madhapur</option><option>Gachibowli</option><option>Kondapur</option><option>Manikonda</option><option>Nanakramguda</option><option>Pragathi Nagar</option><option>Nizampet</option></select></div>
     <div class="cd"><h3>Delivery details</h3>
       <div class="fld"><label for="cName">Name</label><input id="cName" type="text" autocomplete="name" placeholder="Your name"></div>
@@ -205,9 +213,10 @@ select{width:100%;padding:0 40px 0 12px;border:1.5px solid var(--line);border-ra
       <p class="err" id="cErr" role="alert" hidden></p>
     </div>
     <div class="cd"><h3>Payment</h3><p style="font-weight:600">UPI</p><p class="note">Pay with any UPI app: PhonePe, Google Pay, Paytm or BHIM.</p></div>
-    <div class="cd"><div class="tot"><span>Total</span><b id="coTot">₹0</b></div></div>
+    <div class="cd"><div class="bl"><span>Items</span><span id="coItems">₹0</span><span>Delivery</span><span>Free</span></div><div class="tot"><span>Total <small class="note">incl. taxes</small></span><b id="coTot">₹0</b></div></div>
     <button class="btn" type="button" id="pay">Pay by UPI (demo)</button>
     <p class="note">This payment is a demo. It takes no money and asks for no UPI details.</p>
+    <p class="note">By placing this order you agree to our <a href="/terms/">Terms</a>, <a href="/refunds/">Cancellation and refund policy</a> and <a href="/privacy/">Privacy policy</a>. Weights and looks vary a little with every cut; see the <a href="/disclaimer/">Disclaimer</a>.</p>
   </div>
 </div>
 
@@ -286,13 +295,13 @@ const BL={bone:'With bone',boneless:'Boneless'},BF=[['all','All','అన్న�
 const ICO={cut:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 13.5a7.5 7.5 0 0 1 15 0v1h-15z"/><path d="M3 17.5h18M12 6V4"/></svg>',egg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3.5c3.2 0 6 5 6 9.2a6 6 0 0 1-12 0c0-4.200 2.800-9.200 6-9.200z"/></svg>'};
 const pic=p=>p[6]?`<span class="ph" aria-hidden="true">${ICO[p[6]]}</span>`:`<img src="assets/img/g-p-${p[0]}.webp" alt="" width="76" height="76" loading="lazy">`;
 const JAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5h8v3H8z"/><path d="M8.5 6.5C6.5 7.6 6 9 6 10.5V18a2.5 2.5 0 0 0 2.5 2.5h7A2.5 2.5 0 0 0 18 18v-7.5c0-1.5-.5-2.9-2.5-4"/><path d="M6 11.5h12M6 16.5h12"/></svg>';
-const SLOTS=['Early morning','Morning','Midday','Evening','Late evening'];
+const SLOTS=['6:00 – 8:00 AM','8:00 – 10:00 AM','10:00 AM – 12:00 PM','5:00 – 7:00 PM'];
 const by=id=>P.find(p=>p[0]===id);
 /* how each product is sold: by weight (grams) or by count (eggs) */
 const KG={step:250,min:250,max:5000,def:500,opts:[250,500,1000],fmt:wt,amt:(r,q)=>r*q/1000,rate:r=>`${inr(r)} <small>/kg</small>`,per:'/kg'};
 const EGG={step:6,min:6,max:60,def:6,opts:[6,12,30],fmt:q=>q+' eggs',amt:(r,q)=>r*q,rate:r=>`₹${r.toFixed(2)} <small>/egg</small>`,per:'/egg'};
 const U=id=>by(id)[5]==='egg'?EGG:KG, amt=(id,q)=>U(id).amt(by(id)[3],q), qf=(id,q)=>U(id).fmt(q);
-let cat='chicken',bone='all'; const cart=new Map();
+let cat='chicken',bone='all',run=0; const cart=new Map();
 const total=()=>[...cart].reduce((s,[id,g])=>s+amt(id,g),0);
 const stp=(id,g)=>`<div class="stp"><button type="button" data-dec="${id}" aria-label="Less">−</button><output>${qf(id,g)}</output><button type="button" data-inc="${id}" aria-label="More">+</button></div>`;
 function menu(){
@@ -320,7 +329,7 @@ function box(){
 }
 function lines(){
   $('#lines').innerHTML=[...cart].map(([id,g])=>`<div class="ln"><span>${by(id)[2]}<br><small class="note">${U(id).rate(by(id)[3]).replace(/<\/?small>/g,'')}</small></span>${stp(id,g)}<span></span><b style="text-align:right">${inr(amt(id,g))}</b></div>`).join('');
-  $('#coTot').textContent=inr(total());payLabel();
+  $('#coItems').textContent=inr(total());$('#coTot').textContent=inr(total());payLabel();
 }
 function fly(img){
   if(RM||!img||!img.animate)return;
@@ -347,13 +356,14 @@ function place(){
   if(ad.length<8){er.textContent='Enter your flat, building and street so we can find you.';er.hidden=false;$('#cAddr').focus();return}
   er.hidden=true;
   const slot=document.querySelector('[name=slot]:checked').value,id=++run,steps=[...$('#tl').children],mark=n=>steps.forEach((li,i)=>li.classList.toggle('d',i<=n));
-  $('#dNo').textContent='PF-'+(1000+Math.floor(Math.random()*9000));$('#dSlot').textContent=slot+', tomorrow';$('#dArea').textContent=$('#area').value;$('#dAddr').textContent=ad;$('#dTot').textContent=inr(total());$('#dPay').textContent='UPI (demo)';
+  $('#dNo').textContent='PF-'+(1000+Math.floor(Math.random()*9000));$('#dSlot').textContent=slot+', '+dd(TMR);$('#dArea').textContent=$('#area').value;$('#dAddr').textContent=ad;$('#dTot').textContent=inr(total());$('#dPay').textContent='UPI (demo)';
   $('#co').hidden=true;$('#ok').hidden=false;lock(true);$('#ok').scrollTop=0;$('#bar').hidden=true;$('#again').focus({preventScroll:true});
   mark(0);
 }
 function again(){run++;cart.clear();$('#ok').hidden=true;lock(false);menu();box();scrollTo(0,0)}
 
-$('#today').textContent=new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+const dd=d=>d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}),TMR=new Date(Date.now()+864e5);
+$('#today').textContent=dd(new Date());$('#tmr').textContent='tomorrow, '+dd(TMR);
 $('#slots').innerHTML=SLOTS.map((s,i)=>`<label><input type="radio" name="slot" id="slot${i}" value="${s}"${i===1?' checked':''}><span>${s}</span></label>`).join('');
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b&&b.dataset.c!==cat){cat=b.dataset.c;bone='all';menu();showList()}});
 $('#bf').addEventListener('click',e=>{const b=e.target.closest('[data-bf]');if(b&&b.dataset.bf!==bone){bone=b.dataset.bf;menu();showList()}});
@@ -371,5 +381,6 @@ $('#pay').addEventListener('click',place);$('#again').addEventListener('click',a
 menu();box();
 })();
 </script>
+<script src="/assets/biz.js" defer></script>
 </body>
 </html>
