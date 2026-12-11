@@ -108,8 +108,10 @@ const ACCEPT_MS = 5*60e3, OFFER_MS = 30e3, TRIP_MS = 45e3, CLOSE_MS = 45e3, RIDE
 /* ---------- state: one shape for every app, filled by the local or the live driver ---------- */
 const CFG = window.PF_FIREBASE || null;
 let role = 'customer', subs = [];
-const mem = {ready:false, live:!!CFG, error:'', signedOut:false, login:null, me:null, owner:null, items:{}, areas:{}, settings:{}, partners:[], riders:[], admins:[], orders:[], enquiries:[], txns:[]};
+const mem = {ready:false, live:!!CFG, error:'', signedOut:false, login:null, me:null, owner:null, items:{}, areas:{}, settings:{}, partners:[], riders:[], admins:[], team:[], orders:[], enquiries:[], txns:[]};
 const clean = o => JSON.parse(JSON.stringify(o));
+/* team members are stored as kind:'team' records next to the admin logins, so only admins can ever read them; they never get dashboard access */
+function splitAdmins(list) { mem.team = list.filter(a => a.kind === 'team').sort((a,b) => (a.created || 0) - (b.created || 0)); mem.admins = list.filter(a => a.kind !== 'team'); }
 const lget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const lset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const FEES0 = {delivery:39, freeAt:499, handling:5};
@@ -141,7 +143,7 @@ const local = (() => {
   function fresh() { const s = rd(); if (s && (!L || s.rev >= L.rev)) L = s; if (!L) { L = seed(); lset(KEY, L); } }
   function wr() { L.rev++; lset(KEY, L); cast(); apply(); }
   function apply() { const u = uid(); setShared(L.shared);
-    mem.riders = Object.keys(L.riders).map(k => Object.assign({id:k}, L.riders[k])); mem.admins = Object.keys(L.admins).map(k => Object.assign({id:k}, L.admins[k])); mem.owner = 'local-admin';
+    mem.riders = Object.keys(L.riders).map(k => Object.assign({id:k}, L.riders[k])); splitAdmins(Object.keys(L.admins).map(k => Object.assign({id:k}, L.admins[k]))); mem.owner = 'local-admin';
     const c = L[collName()]; mem.me = c[u] ? Object.assign({uid:u}, c[u]) : null;
     const all = Object.keys(L.orders).map(k => L.orders[k]); setOrders(clean(role === 'customer' ? all.filter(o => o.uid === u) : all)); mem.ready = true; emit(); }
   return { uid, apply,
@@ -186,7 +188,7 @@ const live = (() => {
     const q = role === 'customer' ? db.collection('orders').where('uid','==',uid) : db.collection('orders').orderBy('created','desc').limit(200);
     q.onSnapshot(s => { setOrders(s.docs.map(d => d.data())); emit(); }, fail);
     if (role !== 'customer') db.collection('riders').onSnapshot(s => { mem.riders = s.docs.map(d => Object.assign({id:d.id}, d.data())); emit(); }, fail);
-    if (role === 'admin') db.collection('admins').onSnapshot(s => { mem.admins = s.docs.map(d => Object.assign({id:d.id}, d.data())); emit(); }, fail); }
+    if (role === 'admin') db.collection('admins').onSnapshot(s => { splitAdmins(s.docs.map(d => Object.assign({id:d.id}, d.data()))); emit(); }, fail); }
   const A = () => { if (!auth) throw Object.assign(new Error('Not connected'), {code:'auth/network-request-failed'}); return auth; };
   const login = {
     signIn: (e, p) => A().signInWithEmailAndPassword(e, p),
@@ -278,6 +280,9 @@ const act = {
   setFees: f => guard(drv.shared(sh => { sh.settings.fees = Object.assign({}, FEES0, sh.settings.fees, f); })),
   addPartner: p => guard(drv.shared(sh => { sh.partners = (sh.partners || []).concat([{id:'dp' + now().toString(36), name:p.name, phone:p.phone || '', bike:p.bike || '', active:true}]); })),
   setPartner: (pid, patch) => guard(drv.shared(sh => { sh.partners = (sh.partners || []).map(x => x.id === pid ? Object.assign({}, x, patch) : x).filter(x => !(x.id === pid && patch === null)); })),
+  addTeam: m => guard(drv.member('admins', 'team_' + now().toString(36), Object.assign({kind:'team', approved:false, staff:true, active:true, created:now()}, m))),
+  setTeam: (id, patch) => guard(drv.member('admins', id, patch)),
+  removeTeam: id => guard(drv.member('admins', id, null)),
   removePartner: pid => guard(drv.shared(sh => { sh.partners = (sh.partners || []).filter(x => x.id !== pid); })),
   accept: id => ord(id, o => { if (o.status === 'PLACED') setSt(o,'ACCEPTED'); }),
   reject: (id, reason) => ord(id, o => { if (o.status !== 'CANCELLED' && idx(o.status) < 6) doCancel(o, 'outlet', reason || 'Outlet could not take this order'); }),

@@ -73,6 +73,16 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 .okmsg{background:var(--leaf-soft);color:var(--leaf2);border-radius:10px;padding:10px 12px;font-weight:600;font-size:14.5px}
 .secure{border-color:#D8C98F;background:#FFF9E6}
 a.btn{text-decoration:none;color:var(--ink)}a.btn.pri{color:#fff}
+.tgrid{display:grid;gap:12px;grid-template-columns:1fr}
+@media (min-width:640px){.tgrid{grid-template-columns:1fr 1fr}}
+.tlist{display:grid;gap:12px;margin-top:14px;grid-template-columns:1fr}
+@media (min-width:900px){.tlist{grid-template-columns:1fr 1fr}}
+.tm.off{opacity:.62}
+.av{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--leaf-soft);color:var(--leaf2);font-weight:800;font-size:15px}
+.tmd{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:14px 0 0;font-size:14.5px}
+.tmd dt{color:var(--mut);font-weight:600}.tmd dd{margin:0;overflow-wrap:anywhere}
+.btn.gh{background:#fff;border:1px solid #C6D0C4}
+.tmf textarea{font:inherit}
 </style>
 </head>
 <body>
@@ -85,7 +95,7 @@ a.btn{text-decoration:none;color:var(--ink)}a.btn.pri{color:#fff}
 (() => {
 const {esc, money, clock, ago, act, NODES, ITEM, CATS, CATALOG, idx, pill} = PF;
 const app = document.getElementById('app');
-const ui = {tab:'overview', filter:'new', src:'all', day:null, chDriver:null, nerr:'', nbusy:false, sel:null, dv:null, lm:'in', lerr:'', lok:'', lbusy:false, later:false};
+const ui = {tEdit:null, terr:'', tab:'overview', filter:'new', src:'all', day:null, chDriver:null, nerr:'', nbusy:false, sel:null, dv:null, lm:'in', lerr:'', lok:'', lbusy:false, later:false};
 const lv = {}; /* typed values of the login and driver forms, kept across re-renders */
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.lv) lv[e.target.dataset.lv] = e.target.value; });
 const fillLv = () => app.querySelectorAll('[data-lv]').forEach(n => { if (lv[n.dataset.lv] != null && n.value !== lv[n.dataset.lv]) n.value = lv[n.dataset.lv]; });
@@ -309,6 +319,36 @@ function slotsTab(s) {
 function ratesTab(s) {
   return `<p class="mut small" style="margin:0 0 10px">Change a rate or switch an item off. The website and the app update at once. Meat and fish are per kg; eggs are per egg.</p>` + CATS.map(c => `<h2 class="sec">${c[1]} <span class="mut" style="font-weight:500">${c[2] || ''}</span></h2><div class="list scroll"><table><thead><tr><th>Item</th><th>Sold</th><th>Rate (₹)</th><th>In stock</th></tr></thead><tbody>${CATALOG.filter(i => i.cat === c[0]).map(i => `<tr><td><b>${esc(i.name)}</b>${i.te ? ` <span class="small mut">${esc(i.te)}</span>` : ''}${i.bone ? `<div class="small mut">${i.bone === 'bone' ? 'With bone' : 'Boneless'}</div>` : ''}</td><td class="mut">${esc(i.unit)}</td><td>${i.soon ? '<span class="mut">Coming soon</span>' : `<input class="p num" id="p-${i.id}" data-price="${i.id}" inputmode="decimal" value="${s.items[i.id].price}" aria-label="Rate for ${esc(i.name)}">`}</td><td>${i.soon ? '' : `<button class="sw ${s.items[i.id].stock?'on':''}" data-a="stock" data-id="${i.id}" role="switch" aria-checked="${s.items[i.id].stock}" aria-label="${esc(i.name)} in stock"></button>`}</td></tr>`).join('')}</tbody></table></div>`).join('');
 }
+/* ---------- Team: everyone who works at Pakka Fresh, with their details. Private: only admins can read these ---------- */
+const ROLES = ['Partner / owner','Manager','Cutting and cleaning','Packing','Delivery partner','Counter and billing','WhatsApp and phone orders','Accounts','Other'];
+const TF = [['tn','Full name','text','Ravi Kumar'],['tp','Mobile','tel','10 digits'],['ta','Alternate mobile','tel','Optional'],['te','Email','email','Optional'],['tj','Joined on','date',''],['ts','Monthly salary (₹)','number','Optional'],['tem','Emergency contact','text','Name and number, optional']];
+function teamTab(s) {
+  const T = s.team || [], ed = ui.tEdit ? T.find(m => m.id === ui.tEdit) : null, act0 = T.filter(m => m.active !== false).length;
+  const inp = ([k, label, type, ph]) => `<label class="field">${label}<input id="${k}" data-lv="${k}" type="${type === 'tel' ? 'text' : type}" ${type === 'tel' ? 'inputmode="numeric" maxlength="10"' : ''} ${type === 'number' ? 'inputmode="numeric" min="0"' : ''} placeholder="${esc(ph)}"></label>`;
+  const roleSel = `<label class="field">Role<select id="tr" data-lv="tr">${ROLES.map(r => `<option ${(lv.tr || ROLES[1]) === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></label>`;
+  const card = m => `<div class="card tm ${m.active === false ? 'off' : ''}">
+    <div class="row between" style="align-items:flex-start;gap:10px"><div class="row" style="gap:12px;align-items:center;min-width:0"><span class="av" aria-hidden="true">${esc((m.name || '?').trim().split(/\s+/).map(w => w[0]).slice(0,2).join('').toUpperCase())}</span><div style="min-width:0"><b style="font-size:16.5px">${esc(m.name)}</b><div>${pill(m.role || 'Team', m.active === false ? 'mut' : 'ok')}</div></div></div>
+    <button class="sw ${m.active !== false ? 'on' : ''}" data-a="tmOn" data-id="${m.id}" role="switch" aria-checked="${m.active !== false}" aria-label="${esc(m.name)} working"></button></div>
+    <dl class="tmd">${m.phone ? `<dt>Mobile</dt><dd><a class="num" href="tel:${digits(m.phone)}">${esc(m.phone)}</a>${m.alt ? ` · <a class="num" href="tel:${digits(m.alt)}">${esc(m.alt)}</a>` : ''}</dd>` : ''}${m.email ? `<dt>Email</dt><dd><a href="mailto:${esc(m.email)}">${esc(m.email)}</a></dd>` : ''}${m.joined ? `<dt>Joined</dt><dd>${esc(new Date(m.joined + 'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}))}</dd>` : ''}${m.salary ? `<dt>Salary</dt><dd class="num">${money(m.salary)} / month</dd>` : ''}${m.address ? `<dt>Address</dt><dd>${esc(m.address)}</dd>` : ''}${m.emergency ? `<dt>Emergency</dt><dd>${esc(m.emergency)}</dd>` : ''}${m.notes ? `<dt>Notes</dt><dd>${esc(m.notes)}</dd>` : ''}</dl>
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn sm gh" data-a="tmEdit" data-id="${m.id}">Edit</button><button class="btn sm red" data-a="tmDel" data-id="${m.id}">Remove</button></div></div>`;
+  return `<div class="row between" style="flex-wrap:wrap;gap:8px"><h2 class="sec" style="margin:0">Team</h2><span class="small mut">${T.length} ${T.length === 1 ? 'member' : 'members'} · ${act0} working</span></div>
+  <p class="small mut" style="margin:6px 0 12px">Add everyone who works with you and keep their details here. Only you and approved admins can see this page. Team members do not get dashboard access.</p>
+  <div class="card stack tmf" id="tmForm"><h3 style="margin:0">${ed ? 'Edit ' + esc(ed.name) : 'Add a team member'}</h3>
+    <div class="tgrid">${inp(TF[0])}${roleSel}${inp(TF[1])}${inp(TF[2])}${inp(TF[3])}${inp(TF[4])}${inp(TF[5])}${inp(TF[6])}</div>
+    <label class="field">Address<textarea id="tad" data-lv="tad" rows="2" placeholder="House, street, area"></textarea></label>
+    <label class="field">Notes<textarea id="tno" data-lv="tno" rows="2" placeholder="Shift timings, bike number, anything else"></textarea></label>
+    ${!ed ? `<label class="row" style="gap:8px;font-weight:600;font-size:14.5px"><input type="checkbox" id="tdp" data-lv="tdp" ${lv.tdp === 'on' || (lv.tr === 'Delivery partner' && lv.tdp !== 'off') ? 'checked' : ''} style="width:20px;height:20px"> Also add to delivery partners (so you can send orders with them)</label>` : ''}
+    ${ui.terr ? `<p class="small" style="color:#A01620;margin:0">${esc(ui.terr)}</p>` : ''}
+    <div class="row" style="gap:8px">${ed ? `<button class="btn pri" data-a="tmSave">Save changes</button><button class="btn gh" data-a="tmCancel">Cancel</button>` : `<button class="btn pri" data-a="tmAdd">Add to team</button>`}</div></div>
+  ${T.length ? `<div class="tlist">${T.map(card).join('')}</div>` : `<div class="card mut" style="text-align:center;padding:22px;margin-top:12px">No team members yet. Add the first one above.</div>`}`;
+}
+const TK = {tn:'name', tr:'role', tp:'phone', ta:'alt', te:'email', tj:'joined', ts:'salary', tem:'emergency', tad:'address', tno:'notes'};
+function tmRead() { const v = {}; Object.keys(TK).forEach(k => v[TK[k]] = String(lv[k] == null ? '' : lv[k]).trim()); v.role = v.role || ROLES[1];
+  const p = digits(v.phone), al = digits(v.alt);
+  if (!v.name) return 'Type the full name.'; if (p.length !== 10) return 'Enter a 10 digit mobile number.'; if (al && al.length !== 10) return 'Alternate mobile must be 10 digits.';
+  if (v.email && !/^\S+@\S+\.\S+$/.test(v.email)) return 'Check the email address.';
+  v.phone = p.replace(/(\d{5})/, '$1 '); v.alt = al ? al.replace(/(\d{5})/, '$1 ') : ''; v.salary = v.salary ? Math.max(0, Math.round(+v.salary || 0)) : 0; return v; }
+function tmClear() { Object.keys(TK).concat('tdp').forEach(k => delete lv[k]); ui.tEdit = null; ui.terr = ''; }
 function ridersTab(s) {
   const pr = s.riders.filter(r => r.approved === false), pa = s.admins.filter(a => a.approved === false), ok = s.riders.filter(r => r.approved !== false);
   const ask = (kind, x, what) => `<div class="card row between" style="flex-wrap:wrap"><div><b>${esc(x.name)}</b> ${pill(what,'warn')}<div class="small mut num">${esc(x.phone)}${x.bike ? ' · ' + esc(x.bike) : ''}</div></div><div class="row"><button class="btn sm pri" data-a="approve" data-k="${kind}" data-id="${x.id}">Approve</button><button class="btn sm red" data-a="deny" data-k="${kind}" data-id="${x.id}">Remove</button></div></div>`;
@@ -400,9 +440,9 @@ function render() {
   if (PF.live && s.ready && s.login && s.login.anon && !(s.me && s.me.approved)) return loginScreen();
   if (PF.gate(app, {approval:true, title:s.owner ? 'Request admin access' : 'Set up the owner account', sub:s.owner ? 'The owner approves new admins from the Team tab.' : 'The first person to register here becomes the owner of the Pakka Fresh dashboard.', cta:s.owner ? 'Request access' : 'Become the owner', pending:'The owner must approve your login from the Team tab of the dashboard.', fields:[{k:'name',label:'Your name',ph:'Full name'},{k:'phone',label:'Mobile number',ph:'10 digit number'}]})) return;
   const n = s.orders.filter(needs).length, t = ui.tab, pend = s.riders.filter(r => r.approved === false).length + s.admins.filter(a => a.approved === false).length;
-  const tabs = [['overview','Overview'],['orders','Orders'],['slots','Slots and buying'],['rates','Rates and stock'],['riders','Team and delivery'],['areas','Areas'],['pay','Charges and payments']];
+  const tabs = [['overview','Overview'],['orders','Orders'],['slots','Slots and buying'],['rates','Rates and stock'],['team','Team'],['riders','Delivery'],['areas','Areas'],['pay','Charges and payments']];
   PF.paint(app, (PF.live ? '' : '<div class="demo">Demo mode. Data stays in this browser.</div>') + `<div class="tabs">${tabs.map(x => `<button class="${t===x[0]?'on':''}" data-a="tab" data-t="${x[0]}">${x[1]}${x[0]==='orders'&&(n+s.enquiries.filter(e => e.status === 'OPEN').length)?`<span class="badge num">${n+s.enquiries.filter(e => e.status === 'OPEN').length}</span>`:''}${x[0]==='riders'&&pend?`<span class="badge num">${pend}</span>`:''}</button>`).join('')}</div>
-  <main><div class="pane" data-scroll="${t}">${secureCard(s)}${t === 'overview' ? overviewTab(s) : t === 'orders' ? ordersTab(s) : t === 'slots' ? slotsTab(s) : t === 'rates' ? ratesTab(s) : t === 'riders' ? ridersTab(s) : t === 'areas' ? areasTab(s) : payTab(s)}</div>${t === 'orders' || (t === 'slots' && ui.sel) ? detail(s) : ''}</main>`);
+  <main><div class="pane" data-scroll="${t}">${secureCard(s)}${t === 'overview' ? overviewTab(s) : t === 'orders' ? ordersTab(s) : t === 'slots' ? slotsTab(s) : t === 'rates' ? ratesTab(s) : t === 'riders' ? ridersTab(s) : t === 'team' ? teamTab(s) : t === 'areas' ? areasTab(s) : payTab(s)}</div>${t === 'orders' || (t === 'slots' && ui.sel) ? detail(s) : ''}</main>`);
   fillLv();
 }
 app.addEventListener('change', e => { const id = e.target.dataset.price; if (id) { const v = Math.round(+e.target.value * 100) / 100; if (v > 0 && v < 100000) { act.setItem(id, {price:v}); toast(ITEM[id].name + ' is now ' + PF.rateTxt(id, v)); } else render(); } });
@@ -438,6 +478,14 @@ app.addEventListener('click', e => {
   else if (a === 'addPartner') { const n = (lv.dpn || '').trim(), ph = digits(lv.dpp); if (!n) { toast('Type the partner name'); return; } if (ph.length !== 10) { toast('Enter a 10 digit mobile number'); return; }
     act.addPartner({name:n, phone:ph.replace(/(\d{5})/, '$1 '), bike:(lv.dpb || '').trim()}); lv.dpn = lv.dpp = lv.dpb = ''; toast(n + ' added'); }
   else if (a === 'partnerOn') { const p = s.partners.find(x => x.id === t.dataset.id); act.setPartner(p.id, {active:p.active === false}); }
+  else if (a === 'tmAdd' || a === 'tmSave') { const box = app.querySelector('#tdp'); if (box) lv.tdp = box.checked ? 'on' : 'off'; const v = tmRead(); if (typeof v === 'string') { ui.terr = v; render(); return; } ui.terr = '';
+    if (a === 'tmAdd') { act.addTeam(v).then(r => { if (r === 'error') toast('Could not save ' + v.name + '. Ask Claude to open team saving in the database rules.'); }); if (lv.tdp === 'on' && !s.partners.some(p => digits(p.phone) === digits(v.phone))) act.addPartner({name:v.name, phone:v.phone, bike:''}); toast(v.name + ' added to the team'); }
+    else { act.setTeam(ui.tEdit, v); toast('Saved ' + v.name); }
+    tmClear(); }
+  else if (a === 'tmCancel') tmClear();
+  else if (a === 'tmEdit') { const m = (s.team || []).find(x => x.id === t.dataset.id); if (!m) return; tmClear(); ui.tEdit = m.id; Object.keys(TK).forEach(k => lv[k] = m[TK[k]] == null ? '' : String(m[TK[k]] || '')); lv.tp = digits(m.phone); lv.ta = digits(m.alt); if (!m.salary) lv.ts = ''; render(); const f = app.querySelector('#tmForm'); if (f) f.scrollIntoView({behavior:'smooth', block:'start'}); return; }
+  else if (a === 'tmOn') { const m = (s.team || []).find(x => x.id === t.dataset.id); act.setTeam(m.id, {active:m.active === false}); }
+  else if (a === 'tmDel') { const m = (s.team || []).find(x => x.id === t.dataset.id); if (m && confirm('Remove ' + m.name + ' from the team? Their details will be deleted.')) { act.removeTeam(m.id); if (ui.tEdit === m.id) tmClear(); toast(m.name + ' removed'); } }
   else if (a === 'partnerDel') { const p = s.partners.find(x => x.id === t.dataset.id); if (confirm('Remove ' + p.name + ' from delivery partners?')) act.removePartner(p.id); }
   else if (a === 'saveFees') { const f = Object.assign({}, s.settings.fees), v = k => lv[k] !== undefined && lv[k] !== '' ? Math.max(0, Math.round(+lv[k] || 0)) : null;
     if (v('fd') != null) f.delivery = v('fd'); if (v('ff') != null) f.freeAt = v('ff'); if (v('fh') != null) f.handling = v('fh'); act.setFees(f); lv.fd = lv.ff = lv.fh = ''; toast('Charges saved. Website and app updated.'); }
