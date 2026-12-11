@@ -194,7 +194,7 @@ function start(r, render) { role = r; if (render) subs.push(render); drv.start()
 /* ---------- money ---------- */
 function bill(s, cart, coupon) {
   let items = 0; Object.keys(cart).forEach(id => { if (cart[id] > 0 && s.items[id]) items += s.items[id].price * cart[id]; });
-  const delivery = !items || items >= 599 ? 0 : 29, handling = items ? 5 : 0;
+  const delivery = !items || items >= 499 ? 0 : 39, handling = items ? 5 : 0;
   const discount = (coupon || '').trim().toUpperCase() === 'PAKKA50' && items >= 399 ? 50 : 0;
   return {items, delivery, handling, discount, total: items + delivery + handling - discount};
 }

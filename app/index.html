@@ -135,7 +135,7 @@ function cartView(s) {
   <h2 class="sec">3. Coupon</h2>
   <div class="row"><div class="field grow"><input id="f-coupon" data-f="coupon" value="${esc(d.coupon)}" placeholder="Try PAKKA50" autocapitalize="characters" aria-label="Coupon code"></div><button class="btn" data-a="render">Apply</button></div>
   <h2 class="sec">Bill</h2>
-  <div class="card bill num"><span>Item total</span><span>${money(b.items)}</span><span>Delivery fee${b.delivery?'':' (free above ₹599)'}</span><span>${b.delivery?money(b.delivery):'Free'}</span><span>Handling</span><span>${money(b.handling)}</span>${b.discount?`<span style="color:var(--leaf)">Coupon PAKKA50</span><span style="color:var(--leaf)">−${money(b.discount)}</span>`:''}<span class="tot">To pay</span><span class="tot">${money(b.total)}</span></div>
+  <div class="card bill num"><span>Item total</span><span>${money(b.items)}</span><span>Delivery fee${b.delivery?'':' (free from ₹499)'}</span><span>${b.delivery?money(b.delivery):'Free'}</span><span>Handling</span><span>${money(b.handling)}</span>${b.discount?`<span style="color:var(--leaf)">Coupon PAKKA50</span><span style="color:var(--leaf)">−${money(b.discount)}</span>`:''}<span class="tot">To pay</span><span class="tot">${money(b.total)}</span></div>
   ${ui.err ? `<p class="note" style="background:var(--cut-soft);color:#7A1119;margin:14px 0 0" role="alert">${esc(ui.err)}</p>` : ''}
   <button class="btn pri block" style="margin-top:16px;min-height:56px;font-size:17px" data-a="checkout">Choose payment · ${money(b.total)}</button>`;
 }

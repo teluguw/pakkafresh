@@ -130,7 +130,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.12;text-wrap:b
   </section>
   <aside class="side" aria-label="Your cart">
     <h2>Your cart</h2><p class="note" id="sideEmpty">Nothing yet. Tap Add on any cut.</p>
-    <ul id="sideLines"></ul><div class="t" id="sideTot" hidden><span>Total</span><span id="sideAmt"></span></div>
+    <ul id="sideLines"></ul><div class="t" id="sideTot" hidden><span>Items</span><span id="sideAmt"></span></div><p class="note" id="sideFee" hidden></p>
     <button class="btn" type="button" id="sideGo" disabled>Choose slot and pay</button>
   </aside>
 </div>
@@ -196,7 +196,7 @@ select{width:100%;padding:0 40px 0 12px;border:1.5px solid var(--line);border-ra
 .fld input,.fld textarea{font:inherit;font-size:16.5px;color:inherit;width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:#fff;-webkit-appearance:none;appearance:none;resize:vertical}
 .fld input:focus,.fld textarea:focus{outline:none;border-color:var(--leaf);box-shadow:0 0 0 3px var(--leafbg)}
 .err{color:var(--wine);font-weight:600;font-size:14.5px}
-.bl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:15px;color:#3b362f;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.bl span:nth-child(4){color:var(--leaf);font-weight:600}
+.bl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:15px;color:#3b362f;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.bl .fr{color:var(--leaf);font-weight:600}
 .co .note a{color:var(--wine)}
 .tot{display:flex;justify-content:space-between;align-items:baseline;font-weight:600}.tot b{font:700 28px var(--body);font-variant-numeric:tabular-nums}
 </style>
@@ -213,7 +213,7 @@ select{width:100%;padding:0 40px 0 12px;border:1.5px solid var(--line);border-ra
       <p class="err" id="cErr" role="alert" hidden></p>
     </div>
     <div class="cd"><h3>Payment</h3><p style="font-weight:600">UPI</p><p class="note">Pay with any UPI app: PhonePe, Google Pay, Paytm or BHIM.</p></div>
-    <div class="cd"><div class="bl"><span>Items</span><span id="coItems">₹0</span><span>Delivery</span><span>Free</span></div><div class="tot"><span>Total <small class="note">incl. taxes</small></span><b id="coTot">₹0</b></div></div>
+    <div class="cd"><div class="bl"><span>Items</span><span id="coItems">₹0</span><span>Delivery <small class="note" id="coFree"></small></span><span id="coDel">Free</span><span>Handling</span><span id="coHand">₹0</span></div><div class="tot"><span>Total <small class="note">incl. taxes</small></span><b id="coTot">₹0</b></div></div>
     <button class="btn" type="button" id="pay">Pay by UPI (demo)</button>
     <p class="note">This payment is a demo. It takes no money and asks for no UPI details.</p>
     <p class="note">By placing this order you agree to our <a href="/terms/">Terms</a>, <a href="/refunds/">Cancellation and refund policy</a> and <a href="/privacy/">Privacy policy</a>. Weights and looks vary a little with every cut; see the <a href="/disclaimer/">Disclaimer</a>.</p>
@@ -302,7 +302,9 @@ const KG={step:250,min:250,max:5000,def:500,opts:[250,500,1000],fmt:wt,amt:(r,q)
 const EGG={step:6,min:6,max:60,def:6,opts:[6,12,30],fmt:q=>q+' eggs',amt:(r,q)=>r*q,rate:r=>`₹${r.toFixed(2)} <small>/egg</small>`,per:'/egg'};
 const U=id=>by(id)[5]==='egg'?EGG:KG, amt=(id,q)=>U(id).amt(by(id)[3],q), qf=(id,q)=>U(id).fmt(q);
 let cat='chicken',bone='all',run=0; const cart=new Map();
-const total=()=>[...cart].reduce((s,[id,g])=>s+amt(id,g),0);
+const items=()=>[...cart].reduce((s,[id,g])=>s+amt(id,g),0);
+/* delivery ₹39 below ₹499 (free from ₹499) + ₹5 handling, same as the app */
+const FREE_AT=499,DEL=39,HANDLE=5,fee=i=>!i||i>=FREE_AT?0:DEL,hand=i=>i?HANDLE:0,total=()=>{const i=Math.round(items());return i+fee(i)+hand(i)};
 const stp=(id,g)=>`<div class="stp"><button type="button" data-dec="${id}" aria-label="Less">−</button><output>${qf(id,g)}</output><button type="button" data-inc="${id}" aria-label="More">+</button></div>`;
 function menu(){
   $('#tabs').innerHTML=CATS.map(([id,n,te])=>`<button type="button" role="tab" aria-selected="${id===cat}" data-c="${id}">${n}<small lang="te">${te}</small></button>`).join('');
@@ -320,16 +322,16 @@ function showList(){
   if(top<off)scrollBy(0,top-off);
 }
 function box(){
-  const n=cart.size,t=total();
+  const n=cart.size,t=items();
   $('#hdN').textContent=n;
-  const bar=$('#bar');bar.hidden=!n||!$('#co').hidden||!$('#ok').hidden;$('#barTxt').innerHTML=`${n} ${n===1?'item':'items'} · ${inr(t)}<small>Next: slot, address and payment</small>`;
-  $('#sideEmpty').hidden=!!n;$('#sideTot').hidden=!n;$('#sideAmt').textContent=inr(t);$('#sideGo').disabled=!n;
+  const bar=$('#bar');bar.hidden=!n||!$('#co').hidden||!$('#ok').hidden;$('#barTxt').innerHTML=`${n} ${n===1?'item':'items'} · ${inr(t)}<small>${fee(Math.round(t))?`Add ${inr(FREE_AT-Math.round(t))} for free delivery`:'Free delivery unlocked'}</small>`;
+  const fi=Math.round(t);$('#sideFee').hidden=!n;$('#sideFee').textContent=fee(fi)?`Delivery ₹${DEL} + handling ₹${HANDLE}. Add ${inr(FREE_AT-fi)} more for free delivery.`:`Free delivery. Handling ₹${HANDLE}.`;$('#sideEmpty').hidden=!!n;$('#sideTot').hidden=!n;$('#sideAmt').textContent=inr(t);$('#sideGo').disabled=!n;
   $('#sideLines').innerHTML=[...cart].map(([id,g])=>`<li><span>${by(id)[2]}<br><small class="note">${qf(id,g)}</small></span><b>${inr(amt(id,g))}</b></li>`).join('');
   if(!$('#co').hidden)lines();
 }
 function lines(){
   $('#lines').innerHTML=[...cart].map(([id,g])=>`<div class="ln"><span>${by(id)[2]}<br><small class="note">${U(id).rate(by(id)[3]).replace(/<\/?small>/g,'')}</small></span>${stp(id,g)}<span></span><b style="text-align:right">${inr(amt(id,g))}</b></div>`).join('');
-  $('#coItems').textContent=inr(total());$('#coTot').textContent=inr(total());payLabel();
+  const i=Math.round(items()),f=fee(i),d=$('#coDel');$('#coItems').textContent=inr(i);d.textContent=f?inr(f):'Free';d.className=f?'':'fr';$('#coFree').textContent=f?`(add ${inr(FREE_AT-i)} for free delivery)`:'';$('#coHand').textContent=inr(hand(i));$('#coTot').textContent=inr(total());payLabel();
 }
 function fly(img){
   if(RM||!img||!img.animate)return;
