@@ -51,6 +51,9 @@ h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.12;text-wrap:b
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"Pakka Fresh","url":"https://pakkafresh.com/","logo":"https://pakkafresh.com/assets/brand/logo-1040.webp","image":"https://pakkafresh.com/assets/img/og.jpg","email":"info@pakkafresh.com","description":"Never-frozen chicken, natu kodi, mutton, fish, prawns and eggs, pre-ordered and delivered in Hyderabad.","areaServed":"Hyderabad","address":{"@type":"PostalAddress","addressLocality":"Hyderabad","addressRegion":"Telangana","addressCountry":"IN"}}</script>
+<script>/* Launch: ordering opens at midnight IST on 25 Dec 2026. Until then the menu shows rates only, with a countdown. */
+window.PF_LAUNCH=Date.parse('2026-12-25T00:00:00+05:30');
+if(Date.now()<window.PF_LAUNCH)document.documentElement.classList.add('pre');</script>
 </head>
 <body>
 <div id="page">
@@ -68,6 +71,28 @@ h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.12;text-wrap:b
   <a href="/" aria-label="Pakka Fresh home"><img class="lg" src="/assets/brand/logo-row.webp" width="521" height="176" alt="Pakka Fresh"></a>
   <span style="display:flex;gap:8px"><button class="boxbtn" type="button" id="myBtn" hidden>My orders <b id="myN" hidden>0</b></button><button class="boxbtn" type="button" id="hdBox" aria-label="Open your cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-4.5L21 8v8.5L12 21l-9-4.5z"/><path d="M3 8l9 4.5L21 8M12 12.5V21"/></svg>Cart <b id="hdN">0</b></button></span>
 </div></header>
+<style>
+.cd0{display:none}
+html.pre .cd0{display:block;background:var(--ink);color:#fff;padding:22px 0 24px;text-align:center}
+.cd0 .eye{color:#9fd3a8}
+.cd0 h2{font-size:26px;margin:6px 0 2px;color:#fff}
+.cd0 .te{color:#cfc7ba;font-size:14.5px}
+.cd0 ol{list-style:none;padding:0;margin:16px auto 0;display:flex;justify-content:center;gap:10px}
+.cd0 li{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;width:74px;padding:10px 0 8px}
+.cd0 li b{display:block;font:700 30px/1.05 var(--display);font-variant-numeric:tabular-nums;color:#fff}
+.cd0 li span{display:block;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:#a9a195;margin-top:4px}
+.cd0 p.n{font-size:13.5px;color:#cfc7ba;margin-top:14px}
+html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{display:none!important}
+.pre-tag{border:1.5px solid var(--leaf);color:#1f4a28;background:var(--leafbg);border-radius:12px;padding:7px 12px;font-weight:600;font-size:13px;line-height:1.25;text-align:center;white-space:nowrap}
+@media (min-width:860px){html.pre .shop{grid-template-columns:minmax(0,1fr);max-width:860px}.cd0 h2{font-size:34px}.cd0 li{width:92px}.cd0 li b{font-size:38px}}
+</style>
+<section class="cd0" id="cd0" aria-labelledby="cd0T"><div class="wrap">
+  <p class="eye">Launching in Hyderabad</p>
+  <h2 id="cd0T">Deliveries start 25 December</h2>
+  <p class="te" lang="te">డిసెంబర్ 25 నుంచి డెలివరీలు ప్రారంభం</p>
+  <ol id="cd0N" aria-live="off"><li><b id="cdD">00</b><span>Days</span></li><li><b id="cdH">00</b><span>Hours</span></li><li><b id="cdM">00</b><span>Minutes</span></li><li><b id="cdS">00</b><span>Seconds</span></li></ol>
+  <p class="n">Here are our rates. Ordering opens on launch day.</p>
+</div></section>
 <p class="strip">Pre-orders only. Order by 4 AM for 6–9 AM, by 7 AM for 9 AM–12 PM, by 2 PM for 3–7:30 PM.</p>
 
 <!-- ============ RATES + BOX ============ -->
@@ -312,6 +337,16 @@ let seen=false;try{seen=sessionStorage.getItem('pf-intro')==='1';sessionStorage.
 if(!seen)intro();
 
 /* ---------- everything below comes from the dashboard: menu, rates, stock, areas, fees, payment methods ---------- */
+const LAUNCH=window.PF_LAUNCH||0;let pre=Date.now()<LAUNCH;
+(function tick(){
+  if(!pre)return;
+  const ms=LAUNCH-Date.now();
+  if(ms<=0){pre=false;document.documentElement.classList.remove('pre');menu();box();return}
+  const t=Math.floor(ms/1000),p=n=>String(n).padStart(2,'0');
+  document.getElementById('cdD').textContent=p(Math.floor(t/86400));document.getElementById('cdH').textContent=p(Math.floor(t%86400/3600));
+  document.getElementById('cdM').textContent=p(Math.floor(t%3600/60));document.getElementById('cdS').textContent=p(t%60);
+  setTimeout(tick,1000-Date.now()%1000);
+})();
 let S=PF.get(),cat='chicken',bone='all',run=0,trackId=null,filled=false,busy=false;
 const cart=new Map();
 const ready=()=>S&&S.ready&&S.items&&Object.keys(S.items).length;
@@ -332,6 +367,7 @@ function menu(){
   bf.innerHTML=both?BF.map(([k,n,te])=>`<button type="button" data-bf="${k}" aria-pressed="${k===bone}">${n}<small lang="te">${te}</small></button>`).join(''):'';
   $('#list').innerHTML=all.filter(i=>bone==='all'||i.bone===bone).map(i=>{const id=i.id,tg=i.bone?`<span class="tg">${BL[i.bone]}</span>`:'',st=S.items[id]||{};
     if(i.soon)return `<li class="it">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds te" lang="te">${esc(i.te)}</p></div><span class="soon">Coming soon</span></li>`;
+    if(pre)return `<li class="it" data-row="${id}">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds">${i.te?`<span class="te" lang="te">${esc(i.te)}</span>. `:''}${esc(i.note)}</p><p class="r">${rate(id)}${tg}</p></div><span class="pre-tag">From<br>25 Dec</span></li>`;
     const q=cart.get(id),u=U(id),te=i.te?`<span class="te" lang="te">${esc(i.te)}</span>. `:'';
     if(!st.stock)return `<li class="it" data-row="${id}">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds">${te}${esc(i.note)}</p><p class="r">${rate(id)}${tg}</p></div><span class="soon">Sold out today</span></li>`;
     return `<li class="it" data-row="${id}">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds">${te}${esc(i.note)}</p><p class="r">${rate(id)}${tg}</p></div>${q?stp(id,q):`<button class="addb" type="button" data-add="${id}" aria-label="Add ${esc(i.name)}, ${u.fmt(u.def)}">Add</button>`}${q?`<div class="wts">${u.opts.map(w=>`<button type="button" data-set="${id}" data-g="${w}" aria-pressed="${q===w}">${u.fmt(w)}</button>`).join('')}<span>${u.fmt(q)} = ${inr(amt(id,q))}</span></div>`:''}</li>`}).join('');
@@ -366,7 +402,7 @@ function fly(img){
   const dx=(tg.width?tg.left+(wide?tg.width/2:40):40)-r.left-28,dy=(tg.height?tg.top:innerHeight-70)-r.top,fin=()=>f.remove();
   f.animate([{transform:'none'},{transform:`translate(${dx}px,${dy}px) scale(.3)`,opacity:.3}],{duration:480,easing:'cubic-bezier(.5,0,.7,.4)'}).finished.then(fin,fin);
 }
-function change(id,d){
+function change(id,d){if(pre)return;
   const u=U(id),g=(cart.get(id)||0)+d;
   if(g<u.min)cart.delete(id);else cart.set(id,Math.min(u.max,g));
   menu();box();
@@ -374,7 +410,7 @@ function change(id,d){
   if(d>0){const b=$('#bar');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}
 }
 function show(id,open){$(id).hidden=!open;lock(anyOpen());if(open)$(id).scrollTop=0;box()}
-function co(open){if(open&&!ready()){toast("Today's rates are still loading");return}show('#co',open);if(open){fill();slots();areas();pays();lines();$('#coBack').focus({preventScroll:true})}}
+function co(open){if(open&&pre){toast('Ordering opens on 25 December');return}if(open&&!ready()){toast("Today's rates are still loading");return}show('#co',open);if(open){fill();slots();areas();pays();lines();$('#coBack').focus({preventScroll:true})}}
 
 /* ---------- slots: today or tomorrow, each slot closes at its order time ---------- */
 const CUT=PF.CUTOFF;
