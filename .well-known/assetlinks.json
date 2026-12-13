@@ -1,0 +1,10 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.pakkafresh.app",
+    "sha256_cert_fingerprints": [
+      "E4:F8:F5:7F:13:59:E0:53:58:93:9D:9B:F7:F9:CD:E3:8F:EC:DA:26:C9:8F:0E:AA:22:F0:AC:91:C0:A8:20:DC"
+    ]
+  }
+}]

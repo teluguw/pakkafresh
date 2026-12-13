@@ -200,6 +200,7 @@ function locate() {
   catch (e) { fail('Location is not available here. Pick your area instead.'); }
 }
 const POL = '<p class="small mut" style="text-align:center;margin:22px 0 0;line-height:2">' + [['disclaimer','Disclaimer'],['terms','Terms'],['privacy','Privacy'],['refunds','Refunds'],['delivery','Delivery'],['contact','Help and complaints']].map(x => '<a href="https://pakkafresh.com/' + x[0] + '/" target="_blank" rel="noopener" style="color:inherit">' + x[1] + '</a>').join(' · ') + '</p>';
+const DEL = '<p class="small" style="text-align:center;margin:14px 0 26px"><button data-a="delacct" style="background:none;border:0;color:#B3261E;font-weight:700;text-decoration:underline;min-height:44px">Delete my account</button></p>';
 let filled = false;
 function render() {
   const s = PF.get();
@@ -210,7 +211,7 @@ function render() {
   const n = count(), b = PF.bill(s, cart, ''), v = ui.view;
   const body = v === 'shop' ? shop(s) : v === 'cart' ? cartView(s) : v === 'track' ? track(s) : orders(s);
   PF.paint(app, (PF.live ? '' : '<div class="demo">Demo mode. Orders stay on this phone.</div>') + (v === 'cart' ? header(s,'Your cart','shop') : v === 'track' ? header(s,'Track order','orders') : header(s)) +
-    `<main data-scroll="${v}">${body}${v === 'orders' ? POL : ''}</main>` +
+    `<main data-scroll="${v}">${body}${v === 'orders' ? POL + DEL : ''}</main>` +
     (v === 'shop' && n ? `<button class="cartbar" data-a="go" data-v="cart"><span>${n} item${n>1?'s':''} · <span class="num">${money(b.items)}</span></span><span>View cart ›</span></button>` : '') +
     (v === 'shop' || v === 'orders' ? `<nav><button class="${v==='shop'?'on':''}" data-a="go" data-v="shop">Shop</button><button class="${v==='orders'?'on':''}" data-a="go" data-v="orders">My orders${mine(s).some(o => idx(o.status) < 9 && o.status !== 'CANCELLED') ? ' •' : ''}</button></nav>` : '') + paySheet(s));
 }
@@ -255,6 +256,8 @@ app.addEventListener('click', e => {
     ui.pay.busy = true; render(); setTimeout(done, 1500); return;
   }
   else if (a === 'open') { ui.view = 'track'; ui.track = t.dataset.id; }
+  else if (a === 'delacct') { if (!confirm('Delete your Pakka Fresh account?\n\nYour name, phone number and saved address will be removed from this app. Past order records are kept only as long as the law needs them for billing. This cannot be undone.')) return;
+    act.deleteMe().then(r => { if (r === 'error') return toast('Could not delete right now. Email info@pakkafresh.com and we will delete it within 7 days.'); try { localStorage.clear(); } catch (x) {} toast('Your account is deleted'); setTimeout(() => location.reload(), 1200); }); return; }
   else if (a === 'cancel') act.cancel(ui.track).then(ok => toast(ok === true ? 'Order cancelled' : 'This order can no longer be cancelled'));
   else if (a === 'rate') act.complete(ui.track, +t.dataset.n);
   else if (a === 'issue') { act.issue(ui.track, 'Wrong or missing item'); toast('Reported. Our team will check and refund if needed.'); }

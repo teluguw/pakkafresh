@@ -198,6 +198,7 @@ const live = (() => {
     link: async (e, p) => { const r = await A().currentUser.linkWithCredential(firebase.auth.EmailAuthProvider.credential(e, p)); mem.login = {anon:false, email:r.user.email || e}; emit(); return r; },
     signOut: () => A().signOut() };
   return { uid:() => uid, reset() {}, login,
+    dropUser: () => auth && auth.currentUser ? auth.currentUser.delete().catch(() => {}) : Promise.resolve(),
     async start() { try { const v = 'https://www.gstatic.com/firebasejs/10.14.1/';
         await load(v + 'firebase-app-compat.js'); await Promise.all([load(v + 'firebase-auth-compat.js'), load(v + 'firebase-firestore-compat.js')]);
         firebase.initializeApp(CFG); db = firebase.firestore(); auth = firebase.auth(); auth.languageCode = 'en';
@@ -264,6 +265,8 @@ const newId = () => 'PF-' + String(Math.floor(now()/1000) % 1000000).padStart(6,
 const act = {
   register: p => guard(drv.register(p)),
   saveProfile: patch => mem.me ? guard(drv.member(collName(), mem.me.uid, patch)) : Promise.resolve(),
+  /* Play Store rule: a customer can delete their own account and profile from inside the app */
+  async deleteMe() { if (!mem.me) return 'ok'; const r = await guard(drv.member(collName(), mem.me.uid, null)); if (r === 'error') return 'error'; if (drv.dropUser) await drv.dropUser(); return 'ok'; },
   place(cart, coupon, addr, slot, method, app, src) { const o = build(mem, cart, coupon, addr, slot, method, newId(), now(), app, src); o.uid = mem.me ? mem.me.uid : drv.uid(); return guard(drv.addOrder(o)).then(r => r === 'error' ? null : o.id); },
   /* an order the outlet takes by WhatsApp, phone, walk-in or as a bulk order: entered in the dashboard, already accepted */
   placeManual(p) { const o = build(mem, p.cart, '', p.addr, p.slot, p.method, newId(), now(), '', p.src);
