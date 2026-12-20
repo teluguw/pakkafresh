@@ -530,9 +530,8 @@ function areas(){
 let pm='';
 function pays(){
   const m=S.settings.methods,opts=[];
-  if(m.cod)opts.push(['cod','Pay on delivery','Cash or UPI to the delivery partner']);
   if(m.upi)opts.push(['upi','Pay now by UPI','Test mode: no money is taken yet']);
-  if(!opts.length)opts.push(['cod','Pay on delivery','Cash or UPI to the delivery partner']);
+  if(!opts.length)opts.push(['upi','Pay now by UPI','Test mode: no money is taken yet']);
   if(!opts.some(o=>o[0]===pm))pm=opts[0][0];
   $('#pays').innerHTML=opts.map(o=>`<label><input type="radio" name="pm" value="${o[0]}"${o[0]===pm?' checked':''}><span>${o[1]}<small>${o[2]}</small></span></label>`).join('');
   payLabel();

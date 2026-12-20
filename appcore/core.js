@@ -91,7 +91,7 @@ const SLOTS = ['6:00 – 9:00 AM','9:00 AM – 12:00 PM','3:00 – 7:30 PM'];
 const CUTOFF = [240, 420, 840], CUTOFF_LABEL = ['4:00 AM','7:00 AM','2:00 PM'];
 const slotOpen = (day, i) => { if (day > 0) return true; const n = new Date(); return n.getHours()*60 + n.getMinutes() < CUTOFF[i]; };
 const GATEWAYS = ['Razorpay','Cashfree Payments','PayU','PhonePe Payment Gateway','Paytm Payment Gateway','CCAvenue'];
-const METHODS = [['upi','UPI'],['card','Credit or debit card'],['netbanking','Net banking'],['wallet','Wallets'],['cod','Pay on delivery']];
+const METHODS = [['upi','UPI'],['card','Credit or debit card'],['netbanking','Net banking'],['wallet','Wallets']];
 
 /* ---------- order states (same chain as the roadmap) ---------- */
 const FLOW = ['PAYMENT_PENDING','PLACED','ACCEPTED','PREPARING','RIDER_ASSIGNED','RIDER_ARRIVED','PICKED_UP','OUT_FOR_DELIVERY','ARRIVED','DELIVERED','COMPLETED'];
@@ -115,7 +115,7 @@ function splitAdmins(list) { mem.team = list.filter(a => a.kind === 'team').sort
 const lget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const lset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const FEES0 = {delivery:39, freeAt:499, handling:5};
-function defaults() { const d = {items:{}, areas:{}, partners:[], settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true,cod:true}, fees:Object.assign({}, FEES0)}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
+function defaults() { const d = {items:{}, areas:{}, partners:[], settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true,cod:false}, fees:Object.assign({}, FEES0)}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
 function setShared(sh) { const d = defaults(); sh = sh || {}; const st = sh.settings || {};
   mem.items = Object.assign(d.items, sh.items); mem.areas = Object.assign(d.areas, sh.areas && sh.areas._v === 2 ? sh.areas : {});
   mem.settings = {gateway:st.gateway || d.settings.gateway, methods:Object.assign(d.settings.methods, st.methods), fees:Object.assign(d.settings.fees, st.fees)};

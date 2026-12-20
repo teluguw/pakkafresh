@@ -151,11 +151,10 @@ function paySheet(s) {
   if (m.card) list.push(['card','', 'Credit or debit card']);
   if (m.netbanking) list.push(['netbanking','', 'Net banking']);
   if (m.wallet) list.push(['wallet','', 'Wallets']);
-  if (m.cod) list.push(['cod','', 'Pay on delivery (cash or UPI)']);
   const cod = p.method === 'cod';
   return `<div class="sheet-bg" data-a="closepay"><div class="sheet stack" role="dialog" aria-label="Payment">
     <div class="row between"><h2>Pay ${money(b.total)}</h2><button class="back" data-a="closepay" aria-label="Close">×</button></div>
-    <p class="note" style="margin:0">Online payment is in test mode: no money is taken, and the order is marked as a test payment. It will go through <b>${esc(s.settings.gateway)}</b> once its live keys are linked. Pay on delivery works normally.</p>
+    <p class="note" style="margin:0">Online payment is in test mode: no money is taken, and the order is marked as a test payment. It will go through <b>${esc(s.settings.gateway)}</b> once its live keys are linked.</p>
     ${p.failed ? `<p class="note" style="margin:0;background:var(--cut-soft);color:#7A1119" role="alert">Payment failed. No order was created and your cart is safe. Try again or pick another method.</p>` : ''}
     ${list.map(x => `<button class="method ${p.method===x[0]&&p.app===x[1]?'on':''}" data-a="method" data-m="${x[0]}" data-app="${esc(x[1])}"><span class="dot"></span>${esc(x[2])}</button>`).join('')}
     <button class="btn pri block" style="min-height:56px;font-size:17px" data-a="pay" data-ok="1">${cod ? 'Place order · pay ' + money(b.total) + ' on delivery' : 'Pay ' + money(b.total)}</button>
@@ -237,7 +236,7 @@ app.addEventListener('click', e => {
   else if (a === 'checkout') {
     ui.err = !d.name.trim() ? 'Enter your name.' : !/^\d{10}$/.test(d.phone) ? 'Enter a 10 digit mobile number.' : !d.line.trim() ? 'Enter your flat, building and street.' : '';
     if (!ui.err && !PF.slotOpen(d.day, d.slot)) { fixSlot(); ui.err = 'That slot just closed. We moved you to the next open slot; please check it.'; }
-  if (!ui.err) { const m = s.settings.methods; ui.pay = {method: m.upi ? 'upi' : m.cod ? 'cod' : 'card', app: m.upi ? 'Google Pay' : ''}; }
+  if (!ui.err) { const m = s.settings.methods; ui.pay = {method: m.upi ? 'upi' : 'card', app: m.upi ? 'Google Pay' : ''}; }
     else setTimeout(() => { const n = app.querySelector('[role=alert]'); n && n.scrollIntoView({block:'center', behavior:'smooth'}); }, 30);
   }
   else if (a === 'method') { ui.pay.method = t.dataset.m; ui.pay.app = t.dataset.app; ui.pay.failed = false; }

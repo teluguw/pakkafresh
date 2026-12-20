@@ -273,7 +273,7 @@ function newOrderForm(s) {
     <div class="card stack"><b>Bill</b>
       <div class="row" style="gap:8px;align-items:stretch">${walk ? '' : `<label class="field grow">Delivery ₹<input id="ndel" data-lv="ndel" inputmode="numeric" placeholder="${f.delivery}"></label>`}<label class="field grow">Handling ₹<input id="nhand" data-lv="nhand" inputmode="numeric" placeholder="${f.handling}"></label><label class="field grow">Discount ₹<input id="ndis" data-lv="ndis" inputmode="numeric" placeholder="0"></label></div>
       <dl class="kv num"><dt>Items</dt><dd>${money(items)}</dd><dt>Delivery</dt><dd>${del ? money(del) : 'Free'}</dd><dt>Handling</dt><dd>${money(hand)}</dd>${dis ? `<dt>Discount</dt><dd>−${money(dis)}</dd>` : ''}<dt><b style="color:var(--ink)">Total</b></dt><dd><b>${money(Math.max(0, items + del + hand - dis))}</b></dd></dl>
-      <label class="field">Payment${sel('npay', walk ? [['cash','Paid by cash'],['upi','Paid by UPI']] : [['cod','Pay on delivery (cash or UPI)'],['upi','Already paid by UPI'],['cash','Already paid by cash']], walk ? 'cash' : 'cod')}</label>
+      <label class="field">Payment${sel('npay', walk ? [['cash','Paid by cash'],['upi','Paid by UPI']] : [['upi','Already paid by UPI'],['cash','Already paid by cash']], walk ? 'cash' : 'upi')}</label>
       <label class="field">Note for the team (optional)<textarea id="nnote" data-lv="nnote" rows="2" placeholder="Small pieces, head separately, call before coming"></textarea></label></div>
     ${ui.nerr ? `<div class="err" role="alert">${esc(ui.nerr)}</div>` : ''}
     <button class="btn pri block" data-a="nwSave" ${ui.nbusy ? 'disabled' : ''}>${ui.nbusy ? 'Saving…' : walk ? 'Save counter sale' : 'Create order'}</button>
@@ -288,7 +288,7 @@ async function nwSave(s) {
   ui.nerr = !walk && p.length !== 10 ? 'Enter the customer\'s 10 digit mobile number.' : !name && !walk ? 'Enter the customer\'s name.' : !walk && !(lv.nln || '').trim() ? 'Enter the delivery address.' : !lines.length ? 'Add at least one item with its kg or eggs.' : '';
   if (ui.nerr) return render();
   const cart = {}; lines.forEach(l => cart[l.id] = (cart[l.id] || 0) + l.qty);
-  const day = lv.nday || iso(Date.now()), si = +(lv.nslot || 0), pay = lv.npay || (walk ? 'cash' : 'cod');
+  const day = lv.nday || iso(Date.now()), si = +(lv.nslot || 0), pay = lv.npay || (walk ? 'cash' : 'upi');
   const items = lines.reduce((n,l) => n + l.amt, 0), f = PF.fees(s, items);
   ui.nbusy = true; render();
   const id = await act.placeManual({cart, src, bulk:NW.bulk || src === 'bulk', note:(lv.nnote || '').trim(), enquiry:NW.enquiry,
@@ -373,7 +373,7 @@ function payTab(s) {
   return `<h2 class="sec" style="margin-top:0">Delivery and handling charges</h2>
   <div class="card row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:6px"><label class="field" style="width:150px">Delivery ₹<input id="fd" data-lv="fd" inputmode="numeric" placeholder="${f.delivery}"></label><label class="field" style="width:190px">Free delivery from ₹<input id="ff" data-lv="ff" inputmode="numeric" placeholder="${f.freeAt}"></label><label class="field" style="width:150px">Handling ₹<input id="fh" data-lv="fh" inputmode="numeric" placeholder="${f.handling}"></label><button class="btn pri" data-a="saveFees">Save charges</button></div>
   <p class="small mut" style="margin:0 0 18px">Now: ${money(f.delivery)} delivery below ${money(f.freeAt)}, free from ${money(f.freeAt)}; ${money(f.handling)} handling per order. The website and the app use these at once.</p>
-  <p class="note" style="margin:0 0 14px">Online payments are in test mode. No live keys are linked, so no money is taken and those orders are marked "Test payment". Switch the online methods off below before real customers order, and keep Pay on delivery on. Live keys go on a server when you link a gateway. They are never typed into this page.</p>
+  <p class="note" style="margin:0 0 14px">Online payments are in test mode. No live keys are linked, so no money is taken and those orders are marked "Test payment". Cash on delivery is not offered, so link a live gateway before real customers order. Live keys go on a server when you link a gateway. They are never typed into this page.</p>
   <h2 class="sec" style="margin-top:0">Payment gateways</h2>
   <div class="list"><table><thead><tr><th>Gateway</th><th>Status</th><th>Route online payments here</th></tr></thead><tbody>${PF.GATEWAYS.map(n => `<tr><td><b>${esc(n)}</b></td><td>${pill('Test mode · keys not linked','warn')}</td><td>${g.gateway === n ? pill('Default','ok') : `<button class="btn sm" data-a="gateway" data-g="${esc(n)}">Make default</button>`}</td></tr>`).join('')}</tbody></table></div>
   <h2 class="sec">Payment methods shown to customers</h2>
