@@ -6,7 +6,7 @@ window.PF_BIZ = {
   address: "",                // full outlet / office address with PIN code
   city: "Hyderabad, Telangana, India",
   email: "info@pakkafresh.com",
-  phone: "",                  // customer care mobile, e.g. "+91 90000 00000"
+  phone: "+91 90597 99938",                  // customer care mobile, e.g. "+91 90000 00000"
   whatsapp: "",               // WhatsApp number in digits with country code, e.g. "919000000000"
   hours: "",                  // customer care hours, e.g. "7 days, 6:00 AM to 8:00 PM"
   grievanceName: "",          // name of the Grievance Officer
@@ -14,7 +14,7 @@ window.PF_BIZ = {
   grievanceEmail: "info@pakkafresh.com",
   fssai: "",                  // 14-digit FSSAI licence / registration number
   gstin: "",                  // GSTIN, if registered
-  updated: "11 December 2026"
+  updated: "20 December 2026"
 };
 (function () {
   var B = window.PF_BIZ, fill = function () {
