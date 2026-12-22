@@ -165,6 +165,8 @@ html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{dis
 .it .tn{display:block;font-size:13.5px;line-height:1.5;color:#5a544c}
 .it .r{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin-top:4px;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}.it .r small{font-weight:400;font-size:14px;color:var(--mute)}
 .it .ds{font-size:13.5px;line-height:1.45;color:var(--mute);margin-top:4px}
+.sea{margin:0 0 14px;padding:10px 14px;border-radius:12px;background:var(--leafbg);border:1px solid #bfd9c3;color:#1f4a28;font-weight:600;font-size:14.5px;line-height:1.45}.sea .te{display:block;font-size:13.5px}
+.vr.sun{color:#1f4a28;font-weight:600}
 .vr{display:block;margin-top:4px;font-size:12.5px;line-height:1.4;color:var(--mute)}
 .ac{grid-column:2;grid-row:2;width:136px;margin-top:12px}
 .addb{width:100%;border:1.5px solid var(--wine);color:var(--wine);background:#fff;border-radius:12px;font-weight:700;height:44px;font-size:15px;transition:background-color .16s,color .16s,transform .14s}
@@ -211,6 +213,7 @@ html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{dis
 <div class="tabs" id="tabs" role="tablist" aria-label="Category"></div>
 <div class="wrap shop">
   <section>
+    <p class="sea" id="sea"></p>
     <div class="bf" id="bf" role="group" aria-label="With bone or boneless" hidden></div>
     <ul class="list" id="list"></ul>
     <p class="disc">Rates change daily and include taxes. Every cut is weighed after cleaning, so weights can vary slightly; photos are for illustration. <a href="/disclaimer/">Read the disclaimer</a></p>
@@ -424,7 +427,7 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 </div>
 
 <script src="/appcore/config.js?v=20261222live"></script>
-<script src="/appcore/core.js?v=20261222k"></script>
+<script src="/appcore/core.js?v=20261222sun"></script>
 <script src="/appcore/lib/qrcode.js"></script>
 <script src="/appcore/pay.js?v=20261222upi"></script>
 <script src="/appcore/map.js?v=20261222apk"></script>
@@ -484,8 +487,8 @@ function rail(){
 function ink(){const b=$('#tabs [aria-selected=true]'),i=$('#tabs .rail i');if(b&&i){i.style.width=b.offsetWidth+'px';i.style.transform=`translateX(${b.offsetLeft}px)`}}
 function card(i){
   const id=i.id,st=S.items[id]||{},q=cart.get(id),u=U(id),tg=i.bone?`<span class="tg">${BL[i.bone]}</span>`:'';
-  const tx=`<h3>${esc(i.name)}</h3>${i.te?`<span class="tn te" lang="te">${esc(i.te)}</span>`:''}`+(i.soon?'':`<p class="r"><span>${rate(id)}</span>${tg}</p><p class="ds">${esc(i.note)}</p>${pre?'<span class="vr">May change by delivery date</span>':''}`);
-  if(i.soon||pre||!st.stock)return {tx,ac:i.soon?'<span class="soon">Coming soon</span>':pre?'<span class="pre-tag">Opens 23 Dec</span>':'<span class="soon">Sold out today</span>',ops:null};
+  const tx=`<h3>${esc(i.name)}</h3>${i.te?`<span class="tn te" lang="te">${esc(i.te)}</span>`:''}`+(i.soon?'':`<p class="r"><span>${rate(id)}</span>${tg}</p><p class="ds">${esc(i.note)}</p>${PF.sunOnly(id)?`<span class="vr sun">Sundays only. ${PF.sunOpen()?'Delivery on':'Next delivery'} ${PF.sunNext()}</span>`:pre?'<span class="vr">May change by delivery date</span>':''}`);
+  if(i.soon||pre||!PF.canSell(S,id))return {tx,ac:i.soon?'<span class="soon">Coming soon</span>':PF.sunOnly(id)&&(pre||st.stock)?'<span class="pre-tag">Opens Saturday</span>':pre?'<span class="pre-tag">Opens 23 Dec</span>':'<span class="soon">Sold out today</span>',ops:null};
   return {tx,q,u,ac:q?stp(id,q):`<button class="addb" type="button" data-add="${id}" aria-label="Add ${esc(i.name)}, ${u.fmt(u.def)}">Add</button>`,ops:u.opts.map(w=>`<button type="button" data-set="${id}" data-g="${w}">${u.fmt(w)}</button>`).join('')+'<span></span>'};
 }
 function paint(li,i){
@@ -526,13 +529,13 @@ function menu(){
     mv.forEach(([li,x,y])=>li.animate&&li.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],{duration:320,easing:'cubic-bezier(.22,1,.36,1)'}))}
 }
 function showList(){
-  const l=$('#list'),b=$('#bf'),T=$('#tabs'),s=T.querySelector('[aria-selected=true]'),top=(b.hidden?l:b).getBoundingClientRect().top,off=60+T.offsetHeight;
+  const l=$('#list'),b=$('#bf'),T=$('#tabs'),s=T.querySelector('[aria-selected=true]'),top=$('#sea').getBoundingClientRect().top,off=60+T.offsetHeight;
   T.scrollTo({left:s.offsetLeft-(T.clientWidth-s.offsetWidth)/2+16,behavior:RM?'auto':'smooth'});
   if(top<off)scrollBy(0,top-off);
 }
 function box(){
-  /* a cart line drops out if the outlet switches the item off */
-  if(ready())[...cart.keys()].forEach(id=>{if(!S.items[id]||!S.items[id].stock)cart.delete(id)});
+  /* a cart line drops out if the outlet switches the item off, or when seafood closes for the week */
+  if(ready())[...cart.keys()].forEach(id=>{if(!PF.canSell(S,id))cart.delete(id)});
   const n=cart.size,t=ready()?items():0,B=ready()?bill():null;
   $('#hdN').textContent=n;
   const bar=$('#bar');bar.hidden=!n||anyOpen();$('#barTxt').innerHTML=`${n} ${n===1?'item':'items'} · ${inr(t)}<small>${B&&B.d?`Add ${inr(B.free-t)} for free delivery`:'Free delivery'}</small>`;
@@ -546,6 +549,7 @@ function lines(){
   if(!cart.size){co(false);return}
   $('#lines').innerHTML=[...cart].map(([id,q])=>`<div class="ln"><span>${esc(ITEM[id].name)}<br><small class="note">${rate(id).replace(/<\/?small>/g,'')}</small></span>${stp(id,q)}<span></span><b style="text-align:right">${inr(amt(id,q))}</b></div>`).join('');
   const B=bill(),d=$('#coDel');$('#coItems').textContent=inr(B.i);d.textContent=B.d?inr(B.d):'Free';d.className=B.d?'':'fr';$('#coFree').textContent=B.d?`(add ${inr(B.free-B.i)} for free delivery)`:'';$('#coHand').textContent=inr(B.h);$('#coTot').textContent=inr(B.t);
+  slots();
   payLabel();wa();
 }
 function fly(img){
@@ -568,15 +572,16 @@ function co(open){if(open&&pre){toast('Pre-orders open on 23 December');return}i
 const CUT=PF.CUTOFF;
 /* before deliveries start, 'today' has no slots: until then only 25 Dec can be booked */
 const noToday=()=>Date.now()<LAUNCH;
-const isOpen=(dy,i)=>dy===0&&noToday()?false:PF.slotOpen(dy,i);
+const fits=dy=>PF.dayFits([...cart.keys()],dy);
+const isOpen=(dy,i)=>(dy===0&&noToday())||!fits(dy)?false:PF.slotOpen(dy,i);
 let day=0,si=0;
 function dd(d){return d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function slots(){
-  if(!isOpen(day,si)){const i=SLOTS.findIndex((x,k)=>isOpen(day,k));if(i>=0)si=i;else{day=1;si=0}}
-  const D=[0,1].map(i=>new Date(PF.dayTime(i))),none=!SLOTS.some((x,k)=>isOpen(0,k));
-  $('#days').innerHTML=[0,1].map(PF.dayName).map((n,i)=>`<label><input type="radio" name="day" value="${i}"${i===day?' checked':''}${i===0&&none?' disabled':''}><span>${n}<small>${i===0&&none?(noToday()?'Deliveries start 25 Dec':'All slots closed'):dd(D[i])}</small></span></label>`).join('');
-  $('#slots').innerHTML=SLOTS.map((s,i)=>{const o=isOpen(day,i);return `<label><input type="radio" name="slot" value="${i}"${i===si?' checked':''}${o?'':' disabled'}><span>${s}<small>${o?PF.orderBy(day,i):'Closed for today'}</small></span></label>`}).join('');
+  if(!isOpen(day,si)){const i=SLOTS.findIndex((x,k)=>isOpen(day,k));if(i>=0)si=i;else{day=[1,0].find(y=>SLOTS.some((x,k)=>isOpen(y,k)))||0;si=Math.max(0,SLOTS.findIndex((x,k)=>isOpen(day,k)))}}
+  const D=[0,1].map(i=>new Date(PF.dayTime(i))),none=[0,1].map(y=>!SLOTS.some((x,k)=>isOpen(y,k)));
+  setH($('#days'),[0,1].map(PF.dayName).map((n,i)=>`<label><input type="radio" name="day" value="${i}"${i===day?' checked':''}${none[i]?' disabled':''}><span>${n}<small>${!none[i]?dd(D[i]):i===0&&noToday()?'Deliveries start 25 Dec':!fits(i)?'Seafood: Sundays only':'All slots closed'}</small></span></label>`).join(''));
+  setH($('#slots'),SLOTS.map((s,i)=>{const o=isOpen(day,i);return `<label><input type="radio" name="slot" value="${i}"${i===si?' checked':''}${o?'':' disabled'}><span>${s}<small>${o?PF.orderBy(day,i):'Closed for today'}</small></span></label>`}).join(''));
 }
 let plc=PFPlace.saved();
 function areas(){
@@ -603,6 +608,7 @@ async function place(){
   if(!/^[6-9]\d{9}$/.test(ph))return bad('Enter a 10-digit mobile number so the delivery partner can call you.',$('#cPhone'));
   if(!plc)return bad('Add your delivery address.',$('#plc button'));
   const {line:ad,landmark:lm,area:ar}=plc;
+  if([...cart.keys()].some(id=>!PF.canSell(S,id))){const m='Some items just closed, so we took them out of your cart. Please check it.';menu();box();toast(m);return bad(m)}
   if(!isOpen(day,si)){slots();return bad('That slot just closed. We moved you to the next open slot; please check it.')}
   er.hidden=true;busy=true;payLabel();
   const phone=ph.replace(/(\d{5})/,'$1 '),D=new Date(PF.dayTime(day));
@@ -654,6 +660,7 @@ async function bulkSend(){
 }
 
 $('#today').textContent=dd(new Date());
+$('#sea').innerHTML=PF.seaNote()[0]+`<span class="te" lang="te">${PF.seaNote()[1]}</span>`;
 /* rail gets its own background only once it is stuck under the header */
 if('IntersectionObserver' in window)new IntersectionObserver(([e])=>$('#tabs').classList.toggle('stuck',!e.isIntersecting&&e.boundingClientRect.top<62),{rootMargin:'-61px 0px 0px 0px'}).observe($('#stk'));
 addEventListener('resize',ink);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(ink);

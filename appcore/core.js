@@ -101,6 +101,16 @@ const dayTime = d => d && now() < LAUNCH ? LAUNCH + 12*36e5 : now() + d*864e5;
 const dayName = d => { const t = new Date(dayTime(d)), n = new Date(), k = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate()))/864e5); return k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : t.toLocaleDateString('en-IN', {weekday:'long'}); };
 const orderBy = (d, i) => 'Order by ' + CUTOFF_LABEL[i] + ({Today:' today', Tomorrow:' tomorrow'}[dayName(d)] || ', ' + new Date(dayTime(d)).toLocaleDateString('en-IN', {day:'numeric', month:'short'}));
 const slotOpen = (day, i) => { if (day > 0) return true; if (now() < LAUNCH) return false; const n = new Date(); return n.getHours()*60 + n.getMinutes() < CUTOFF[i]; };
+/* seafood (fish and prawns) is delivered on Sundays only: it can be ordered once Sunday is one of the two days on offer, until Sunday's last order time */
+const SUNDAY_CATS = ['fish','prawns'], sunOnly = id => !!ITEM[id] && SUNDAY_CATS.includes(ITEM[id].cat);
+const isSun = d => new Date(dayTime(d)).getDay() === 0;
+const sunOpen = () => [0,1].some(d => isSun(d) && SLOTS.some((x, i) => slotOpen(d, i)));
+const canSell = (s, id) => !!(s.items[id] && s.items[id].stock) && (!sunOnly(id) || sunOpen());
+/* the seafood caption. The words "until January" go on 1 Jan 2027; the Sunday rule itself stays until it is changed here */
+const seaNote = () => now() < Date.parse('2027-01-01T00:00:00+05:30') ? ['Until January, seafood (fish and prawns) is available on Sundays only.', 'జనవరి వరకు సీ ఫుడ్ (చేపలు, రొయ్యలు) ఆదివారాల్లో మాత్రమే.'] : ['Seafood (fish and prawns) is available on Sundays only.', 'సీ ఫుడ్ (చేపలు, రొయ్యలు) ఆదివారాల్లో మాత్రమే.'];
+/* can everything in this cart be delivered on day d */
+const dayFits = (ids, d) => isSun(d) || !ids.some(sunOnly);
+const sunNext = () => { const t = new Date(Math.max(now(), LAUNCH)); if (t.getDay() === 0 && now() >= LAUNCH && !sunOpen()) t.setDate(t.getDate() + 1); t.setDate(t.getDate() + (7 - t.getDay()) % 7); return t.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'short'}); };
 const GATEWAYS = ['Razorpay','Cashfree Payments','PayU','PhonePe Payment Gateway','Paytm Payment Gateway','CCAvenue'];
 const METHODS = [['upi','UPI'],['card','Credit or debit card'],['netbanking','Net banking'],['wallet','Wallets']];
 
@@ -303,7 +313,9 @@ const act = {
   saveProfile: patch => mem.me ? guard(drv.member(collName(), mem.me.uid, patch)) : Promise.resolve(),
   /* Play Store rule: a customer can delete their own account and profile from inside the app */
   async deleteMe() { if (!mem.me) return 'ok'; const r = await guard(drv.member(collName(), mem.me.uid, null)); if (r === 'error') return 'error'; if (drv.dropUser) await drv.dropUser(); return 'ok'; },
-  place(cart, coupon, addr, slot, method, app, src) { const o = build(mem, cart, coupon, addr, slot, method, newId(), now(), app, src); o.uid = mem.me ? mem.me.uid : drv.uid();
+  place(cart, coupon, addr, slot, method, app, src) {
+    if (Object.keys(cart).some(k => cart[k] > 0 && sunOnly(k)) && new Date(slot.date + 'T12:00:00+05:30').getUTCDay() !== 0) return Promise.resolve(null);
+    const o = build(mem, cart, coupon, addr, slot, method, newId(), now(), app, src); o.uid = mem.me ? mem.me.uid : drv.uid();
     /* the order waits for payment; it reaches the outlet once the customer has paid and sent the reference */
     o.status = 'PAYMENT_PENDING'; o.timeline = [{s:'PAYMENT_PENDING', t:o.created}]; o.pay = {method:'', label:'Online payment', gateway:'', status:'UNPAID', test:false, txn:''};
     return addNew(o); },
@@ -509,7 +521,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   act.register(p).then(r => { gateBusy = false; if (r === 'error') gateErr = 'Could not register. Check your internet and try again.'; emit(); }); });
 function beep() { try { const C = window.AudioContext || window.webkitAudioContext, c = beep.c || (beep.c = new C()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); } catch (e) {} }
 
-window.PF = {GEO, OPENS, LAUNCH, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, wt, lineAmt, lineQty, rateTxt, amtOf, fees, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
+window.PF = {GEO, OPENS, LAUNCH, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, wt, lineAmt, lineQty, rateTxt, amtOf, fees, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, seaNote, sunOnly, sunOpen, sunNext, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, get, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();

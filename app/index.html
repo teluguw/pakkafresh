@@ -89,7 +89,7 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261222k"></script>
+<script src="../appcore/core.js?v=20261222sun"></script>
 <script src="../appcore/lib/qrcode.js"></script>
 <script src="../appcore/pay.js?v=20261222upi"></script>
 <script src="../appcore/map.js?v=20261222apk"></script>
@@ -107,9 +107,12 @@ let plc = PFPlace.saved(); if (plc) d.area = plc.area;
 const choose = () => PFPlace.choose(p => { plc = p; d.area = p.area; ui.err = ''; keep(); render(); });
 const isoDay = i => { const t = new Date(PF.dayTime(i)); return t.getFullYear() + '-' + String(t.getMonth()+1).padStart(2,'0') + '-' + String(t.getDate()).padStart(2,'0'); };
 const dayLabel = i => { const t = new Date(PF.dayTime(i)); return PF.dayName(i) + ', ' + t.toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'}); };
+/* a day is open only if everything in the cart can be delivered on it: seafood goes out on Sundays only */
+const inCart = () => Object.keys(cart).filter(k => cart[k] > 0 && PF.canSell(PF.get(), k));
+const open = (y, i) => PF.dayFits(inCart(), y) && PF.slotOpen(y, i);
 /* keep the chosen slot bookable: past a slot's cut-off it moves to the next open one */
-function fixSlot() { if (PF.slotOpen(d.day, d.slot)) return; const i = SLOTS.findIndex((x, k) => PF.slotOpen(d.day, k)); if (i >= 0) d.slot = i; else { d.day = 1; d.slot = 0; } }
-const count = () => Object.keys(cart).filter(k => cart[k] > 0 && ITEM[k]).length;
+function fixSlot() { if (open(d.day, d.slot)) return; const i = SLOTS.findIndex((x, k) => open(d.day, k)); if (i >= 0) d.slot = i; else { d.day = [1,0].find(y => SLOTS.some((x, k) => open(y, k))) || 0; d.slot = Math.max(0, SLOTS.findIndex((x, k) => open(d.day, k))); } }
+const count = () => Object.keys(cart).filter(k => cart[k] > 0 && ITEM[k] && PF.canSell(PF.get(), k)).length;
 const mine = s => s.orders.slice().sort((a,b) => b.created - a.created);
 window.addEventListener('pf-error', e => toast(e.detail));
 
@@ -122,24 +125,26 @@ function stepper(id, s) {
   const it = s.items[id], q = cart[id] || 0, u = PF.U(id);
   if (ITEM[id].soon) return PF.pill('Coming soon','mut');
   if (!it.stock) return PF.pill('Sold out today','crit');
+  if (!PF.canSell(s, id)) return PF.pill('Opens Saturday','mut');
   return q ? `<div class="step"><button data-a="dec" data-id="${id}" aria-label="Less">−</button><span class="num" style="min-width:58px;text-align:center">${u.fmt(q)}</span><button data-a="inc" data-id="${id}" aria-label="More">+</button></div>` : `<button class="add" data-a="inc" data-id="${id}">Add</button>`;
 }
 function shop(s) {
-  const rows = CATALOG.filter(i => i.cat === ui.cat).map(i => `<div class="rate"><div class="grow"><h3>${esc(i.name)}${i.te ? ` <span class="small mut" lang="te">${esc(i.te)}</span>` : ''}</h3><div class="small mut">${esc(i.soon ? 'Coming soon' : i.note)}${i.bone ? ' · ' + (i.bone === 'bone' ? 'With bone' : 'Boneless') : ''}</div>${i.soon ? '' : `<div class="price num" style="margin-top:4px">${PF.rateTxt(i.id, s.items[i.id].price)}</div>`}</div>${stepper(i.id, s)}</div>`).join('');
+  const rows = CATALOG.filter(i => i.cat === ui.cat).map(i => `<div class="rate"><div class="grow"><h3>${esc(i.name)}${i.te ? ` <span class="small mut" lang="te">${esc(i.te)}</span>` : ''}</h3><div class="small mut">${esc(i.soon ? 'Coming soon' : i.note)}${i.bone ? ' · ' + (i.bone === 'bone' ? 'With bone' : 'Boneless') : ''}</div>${PF.sunOnly(i.id) ? `<div class="small" style="color:var(--leaf);font-weight:600">Sundays only. ${PF.sunOpen() ? 'Delivery on' : 'Next delivery'} ${PF.sunNext()}</div>` : ''}${i.soon ? '' : `<div class="price num" style="margin-top:4px">${PF.rateTxt(i.id, s.items[i.id].price)}</div>`}</div>${stepper(i.id, s)}</div>`).join('');
   return `${plc ? '' : `<button class="btn pri block" data-a="place">Use my current location</button>`}
   <p class="small mut" style="margin:0">Pre-order now. We cut it fresh and deliver in your slot. Today's rates.</p>
+  <p class="small" style="margin:10px 0 0;color:var(--leaf);font-weight:600">${PF.seaNote()[0]}<br><span lang="te">${PF.seaNote()[1]}</span></p>
   <div class="cats">${CATS.map(c => `<button class="${c[0]===ui.cat?'on':''}" data-a="cat" data-c="${c[0]}">${c[1]}</button>`).join('')}</div>
   <div class="rates">${rows}</div>`;
 }
 function cartView(s) {
-  const ids = Object.keys(cart).filter(k => cart[k] > 0 && s.items[k] && s.items[k].stock);
+  const ids = Object.keys(cart).filter(k => cart[k] > 0 && PF.canSell(s, k));
   if (!ids.length) return `<div class="card stack" style="text-align:center;padding:32px 16px"><h2>Your cart is empty</h2><p class="mut" style="margin:0">Add items from today's rates.</p><button class="btn pri" data-a="go" data-v="shop">See today's rates</button></div>`;
   const b = PF.bill(s, cart, '');
   const items = ids.map(id => `<div class="rate"><div class="grow"><h3>${esc(ITEM[id].name)}</h3><div class="small mut">${PF.rateTxt(id, s.items[id].price)}</div></div><div class="price num">${money(PF.amtOf(s, id, cart[id]))}</div>${stepper(id, s)}</div>`).join('');
   return `<div class="rates">${items}</div>
   <h2 class="sec">1. Delivery slot</h2>
-  <div class="seg">${[0,1].map(i => `<button class="opt ${d.day===i?'on':''}" data-a="day" data-i="${i}">${dayLabel(i)}</button>`).join('')}</div>
-  <div class="seg slots" style="margin-top:8px">${SLOTS.map((x,i) => { const open = PF.slotOpen(d.day, i); return `<button class="opt ${d.slot===i?'on':''}" data-a="slot" data-i="${i}" ${open?'':'disabled'}>${x}<small>${open ? PF.orderBy(d.day, i) : 'Closed for today'}</small></button>`; }).join('')}</div>
+  <div class="seg">${[0,1].map(i => `<button class="opt ${d.day===i?'on':''}" data-a="day" data-i="${i}" ${PF.dayFits(inCart(), i) ? '' : 'disabled'}>${dayLabel(i)}${PF.dayFits(inCart(), i) ? '' : '<small>Seafood: Sundays only</small>'}</button>`).join('')}</div>
+  <div class="seg slots" style="margin-top:8px">${SLOTS.map((x,i) => { const ok = open(d.day, i); return `<button class="opt ${d.slot===i?'on':''}" data-a="slot" data-i="${i}" ${ok?'':'disabled'}>${x}<small>${ok ? PF.orderBy(d.day, i) : 'Closed for today'}</small></button>`; }).join('')}</div>
   <h2 class="sec">2. Delivery address</h2>
   <div class="card stack">
     <label class="field">Your name<input id="f-name" data-f="name" value="${esc(d.name)}" autocomplete="name" placeholder="Full name"></label>
@@ -185,6 +190,8 @@ function render() {
   if (PF.gate(app, {title:'Create your account', sub:'Fresh chicken, mutton and fish, cut for your order and delivered in your slot.', cta:'Continue', legal:'By continuing you agree to our <a href="https://pakkafresh.com/terms/" target="_blank" rel="noopener">Terms</a> and <a href="https://pakkafresh.com/privacy/" target="_blank" rel="noopener">Privacy policy</a>.', fields:[{k:'name',label:'Your name',ph:'Full name'},{k:'phone',label:'Mobile number',ph:'10 digit number'}]})) return;
   if (!filled) { filled = true; const m = s.me; if (!d.name) d.name = m.name || ''; if (!d.phone) d.phone = (m.phone || '').replace(/\s/g,''); }
   if (plc && !s.areas[plc.area]) plc = null;
+  /* an item that closed since it was added drops out of the cart */
+  if (s.ready) Object.keys(cart).forEach(k => { if (s.items[k] && !PF.canSell(s, k)) delete cart[k]; });
   fixSlot();
   const n = count(), b = PF.bill(s, cart, ''), v = ui.view;
   const body = v === 'shop' ? shop(s) : v === 'cart' ? cartView(s) : v === 'track' ? track(s) : orders(s);
@@ -206,11 +213,11 @@ app.addEventListener('click', e => {
   else if (a === 'slot') d.slot = +t.dataset.i;
   else if (a === 'checkout') {
     ui.err = !d.name.trim() ? 'Enter your name.' : !/^\d{10}$/.test(d.phone) ? 'Enter a 10 digit mobile number.' : !plc ? 'Add your delivery address.' : '';
-    if (!ui.err && !PF.slotOpen(d.day, d.slot)) { fixSlot(); ui.err = 'That slot just closed. We moved you to the next open slot; please check it.'; }
+    if (!ui.err && !open(d.day, d.slot)) { fixSlot(); ui.err = 'That slot just closed. We moved you to the next open slot; please check it.'; }
     if (!ui.err && Date.now() < PF.OPENS) ui.err = 'Pre-orders open on 23 December, for delivery from 25 December.';
     if (!ui.err && (ui.busy || !PF.payOn(s))) return;
     if (!ui.err) {
-      const live = {}, to = plc; Object.keys(cart).forEach(k => { if (cart[k] > 0 && s.items[k] && s.items[k].stock) live[k] = cart[k]; });
+      const live = {}, to = plc; Object.keys(cart).forEach(k => { if (cart[k] > 0 && PF.canSell(s, k)) live[k] = cart[k]; });
       ui.busy = true;
       act.place(live, '', Object.assign({name:d.name.trim(), phone:d.phone.replace(/(\d{5})/, '$1 ')}, to), {day:dayLabel(d.day), label:SLOTS[d.slot], date:isoDay(d.day), i:d.slot}, 'upi', '', 'app').then(id => {
         ui.busy = false; if (!id) return render();
