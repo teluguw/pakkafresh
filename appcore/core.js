@@ -96,9 +96,9 @@ const METHODS = [['upi','UPI'],['card','Credit or debit card'],['netbanking','Ne
 /* ---------- order states (same chain as the roadmap) ---------- */
 const FLOW = ['PAYMENT_PENDING','PLACED','ACCEPTED','PREPARING','RIDER_ASSIGNED','RIDER_ARRIVED','PICKED_UP','OUT_FOR_DELIVERY','ARRIVED','DELIVERED','COMPLETED'];
 const ST = {
-  /* the business runs three steps: new order, on the way, delivered (older in-between states read as one of these) */
-  PAYMENT_PENDING:['Payment pending','mut'], PLACED:['New order','crit'], ACCEPTED:['New order','crit'],
-  PREPARING:['New order','crit'], RIDER_ASSIGNED:['New order','crit'], RIDER_ARRIVED:['New order','crit'],
+  /* the business runs four steps: new order, confirmed by the outlet, on the way, delivered (in-between states read as one of these) */
+  PAYMENT_PENDING:['Payment pending','mut'], PLACED:['New order','crit'], ACCEPTED:['Confirmed','warn'],
+  PREPARING:['Confirmed','warn'], RIDER_ASSIGNED:['Confirmed','warn'], RIDER_ARRIVED:['Confirmed','warn'],
   PICKED_UP:['On the way','info'], OUT_FOR_DELIVERY:['On the way','info'], ARRIVED:['On the way','info'],
   DELIVERED:['Delivered','ok'], COMPLETED:['Delivered','ok'], CANCELLED:['Cancelled','mut']
 };
@@ -118,7 +118,8 @@ const FEES0 = {delivery:39, freeAt:499, handling:5};
 function defaults() { const d = {items:{}, areas:{}, partners:[], settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true,cod:false}, fees:Object.assign({}, FEES0)}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
 function setShared(sh) { const d = defaults(); sh = sh || {}; const st = sh.settings || {};
   mem.items = Object.assign(d.items, sh.items); mem.areas = Object.assign(d.areas, sh.areas && sh.areas._v === 2 ? sh.areas : {});
-  mem.settings = {gateway:st.gateway || d.settings.gateway, methods:Object.assign(d.settings.methods, st.methods), fees:Object.assign(d.settings.fees, st.fees)};
+  /* resetAt: the dashboard only counts orders placed after this moment (set from Settings > Start fresh) */
+  mem.settings = {gateway:st.gateway || d.settings.gateway, methods:Object.assign(d.settings.methods, st.methods), fees:Object.assign(d.settings.fees, st.fees), resetAt:+st.resetAt || 0};
   mem.partners = Array.isArray(sh.partners) ? sh.partners : []; }
 function setOrders(list) { list = list.sort((a,b) => a.created - b.created);
   /* bulk enquiries from the website live in the same collection but are not orders yet */
@@ -185,7 +186,7 @@ const live = (() => {
   const ready = () => { mem.ready = got.shared && got.me; if (mem.ready) mem.error = ''; emit(); };
   const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); });
   function attach() { if (attached || !mem.me || (role !== 'customer' && !mem.me.approved)) return; attached = true;
-    const q = role === 'customer' ? db.collection('orders').where('uid','==',uid) : db.collection('orders').orderBy('created','desc').limit(200);
+    const q = role === 'customer' ? db.collection('orders').where('uid','==',uid) : db.collection('orders').orderBy('created','desc').limit(1000);
     q.onSnapshot(s => { setOrders(s.docs.map(d => d.data())); emit(); }, fail);
     if (role !== 'customer') db.collection('riders').onSnapshot(s => { mem.riders = s.docs.map(d => Object.assign({id:d.id}, d.data())); emit(); }, fail);
     if (role === 'admin') db.collection('admins').onSnapshot(s => { splitAdmins(s.docs.map(d => Object.assign({id:d.id}, d.data()))); emit(); }, fail); }
@@ -274,6 +275,7 @@ const act = {
     if (p.paid && p.method !== 'cod') { o.pay.test = false; o.pay.gateway = ''; o.pay.txn = ''; o.pay.label = p.method === 'upi' ? 'UPI (received)' : 'Cash (received)'; o.pay.status = 'COLLECTED'; }
     const b = o.bill; if (p.delivery != null) b.delivery = Math.max(0, Math.round(p.delivery)); if (p.handling != null) b.handling = Math.max(0, Math.round(p.handling)); b.discount = Math.max(0, Math.round(p.discount || 0)); b.total = b.items + b.delivery + b.handling - b.discount;
     if (p.enquiry) o.fromEnquiry = p.enquiry;
+    setSt(o, 'ACCEPTED');
     if (p.src === 'walkin') { b.delivery = 0; b.total = b.items + b.handling - b.discount; o.pay.status = 'COLLECTED'; setSt(o, 'DELIVERED'); setSt(o, 'COMPLETED'); }
     return guard(drv.addOrder(o)).then(r => r === 'error' ? null : o.id); },
   /* a bulk-order request from the website: the outlet calls back with a quote */
@@ -302,6 +304,7 @@ const act = {
   /* send the order out with a delivery partner: the customer sees "On the way" with his name and number */
   sendOut: (id, d) => ord(id, o => { if (o.status === 'CANCELLED' || idx(o.status) >= 9 || !d || !d.name) return 'state';
     o.driver = {name:d.name, phone:d.phone || '', bike:d.bike || '', pid:d.pid || '', at:now()};
+    if (o.status === 'PLACED') setSt(o, 'ACCEPTED');
     if (idx(o.status) < 6) { setSt(o, 'OUT_FOR_DELIVERY'); o.trip = {start:now(), dur:TRIP_MS}; } return 'ok'; }),
   outletDeliver: (id, how) => ord(id, o => { if (o.status === 'CANCELLED' || idx(o.status) >= 9) return 'state';
     if (o.pay.status === 'DUE') { o.pay.status = 'COLLECTED'; o.pay.label = 'Pay on delivery · ' + (how || 'Cash'); }
@@ -321,7 +324,7 @@ const act = {
   setSettings: fn => guard(drv.shared(sh => fn(sh.settings))),
   setRider: (id, patch) => guard(drv.member('riders', id, patch)),
   /* the name, mobile and bike the outlet types in for an order; the customer sees it on the order screen */
-  setDriver: (id, d) => ord(id, o => { o.driver = d && d.name ? {name:d.name, phone:d.phone || '', bike:d.bike || '', at:now()} : null; }),
+  setDriver: (id, d) => ord(id, o => { o.driver = d && d.name ? {name:d.name, phone:d.phone || '', bike:d.bike || '', pid:d.pid || '', at:now()} : null; }),
   approve: (kind, id, ok) => guard(drv.member(kind, id, ok ? {approved:true} : null))
 };
 function riderStats(rid) { const today = new Date().toDateString(); const n = mem.orders.filter(o => o.riderId === rid && idx(o.status) >= 9 && new Date(o.created).toDateString() === today).length; return {done:n, earn:n*RIDER_FEE}; }
