@@ -104,13 +104,18 @@ const track = o => PF.idx(o.status) >= 6 && PF.idx(o.status) <= 8 && (o.riderId 
 
 /* ---------- the delivery partner's phone: share its position while an order is on the way ---------- */
 const share = {on:false, err:'', id:null, last:null, lock:null};
+function got(lat, lng) { const c = {lat:+lat.toFixed(5), lng:+lng.toFixed(5), t:Date.now()}, was = share.on; PFMap.self = c; share.on = true; share.err = '';
+  const l = share.last, list = share.ids().slice(0, 8), key = list.join(); if (list.length && (!l || l.key !== key || c.t - l.t > 120e3 || (c.t - l.t > 25e3 && km(l, c) > .05))) { share.last = Object.assign({key}, c); list.forEach(id => PF.act.riderAt(id, c)); } if (!was && share.changed) share.changed(); }
+/* the Android delivery app finds the position itself, so tracking goes on while Google Maps is open or the screen is off */
+const app = window.PFAndroid && window.PFAndroid.share ? window.PFAndroid : null;
+window.PFNative = {at:(lat, lng) => { if (share.ids && share.ids().length) got(lat, lng); }, err:m => { share.on = false; share.err = m; if (share.changed) share.changed(); }};
 function shareWith(getIds) {
   const ids = getIds(); share.ids = getIds;
+  if (app) { app.share(ids.length > 0); if (!ids.length) { share.on = false; share.last = null; } return; }
   if (!ids.length) { if (share.id != null) navigator.geolocation.clearWatch(share.id); share.id = null; share.last = null; share.on = false; if (share.lock && share.lock.release) share.lock.release().catch(() => {}); share.lock = null; return; }
   if (!share.lock && navigator.wakeLock && document.visibilityState === 'visible') { share.lock = 1; navigator.wakeLock.request('screen').then(k => { if (share.id == null) return k.release(); share.lock = k; k.addEventListener('release', () => { share.lock = null; }); }).catch(() => { share.lock = null; }); }
   if (share.id != null || !navigator.geolocation) { if (!navigator.geolocation) share.err = 'This phone cannot share its location.'; return; }
-  share.id = navigator.geolocation.watchPosition(p => { const c = {lat:+p.coords.latitude.toFixed(5), lng:+p.coords.longitude.toFixed(5), t:Date.now()}, was = share.on; PFMap.self = c; share.on = true; share.err = '';
-    const l = share.last, list = share.ids().slice(0, 8), key = list.join(); if (!l || l.key !== key || c.t - l.t > 120e3 || (c.t - l.t > 25e3 && km(l, c) > .05)) { share.last = Object.assign({key}, c); list.forEach(id => PF.act.riderAt(id, c)); } if (!was && share.changed) share.changed(); },
+  share.id = navigator.geolocation.watchPosition(p => got(p.coords.latitude, p.coords.longitude),
     e => { share.on = false; share.err = e.code === 1 ? 'Location is blocked. Allow location for this app in your phone settings, so the customer can track you.' : 'GPS is off or weak. Switch on location.'; if (e.code === 1) { navigator.geolocation.clearWatch(share.id); share.id = null; } if (share.changed) share.changed(); }, {enableHighAccuracy:true, maximumAge:10000, timeout:30000});
 }
 window.PFMap = {box, track, status, share, shareWith, self:null, km};

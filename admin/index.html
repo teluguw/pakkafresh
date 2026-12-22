@@ -163,8 +163,8 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <script src="../appcore/core.js?v=20261222k"></script>
 <script src="../appcore/lib/qrcode.js"></script>
 <script src="../appcore/pay.js?v=20261222upi"></script>
-<script src="../appcore/map.js?v=20261222g"></script>
-<script src="../appcore/print.js?v=20261222g"></script>
+<script src="../appcore/map.js?v=20261222apk"></script>
+<script src="../appcore/print.js?v=20261222apk"></script>
 <script>
 (() => {
 const {esc, money, clock, ago, act, NODES, ITEM, CATS, CATALOG, idx, pill} = PF;
@@ -781,8 +781,10 @@ setInterval(cfSweep, 10000);
 /* new orders: a toast and a beep when one lands, then a ring every few seconds until it is accepted */
 let seen = null;
 PF.start('admin', raw => { const s = view(raw), fresh = s.orders.filter(o => o.status === 'PLACED').map(o => o.id);
-  if (seen) { const n = s.orders.find(o => o.status === 'PLACED' && !seen.includes(o.id)); if (n) { toast('New order ' + n.id + ' from ' + n.addr.name); if (ui.sound) PF.beep(); } }
+  if (seen) { const n = s.orders.find(o => o.status === 'PLACED' && !seen.includes(o.id)); if (n) { toast('New order ' + n.id + ' from ' + n.addr.name); if (window.PFAndroid && PFAndroid.alert) PFAndroid.alert('New order ' + n.id, n.addr.name + ', ' + money(n.bill.total)); if (ui.sound) PF.beep(); } }
+  if (window.PFAndroid && PFAndroid.online && raw.ready) PFAndroid.online(!!(raw.me && raw.me.approved));
   if (raw.ready && raw.me) seen = fresh; render(); });
+window.pfBack = () => { const b = document.querySelector('.pfb'); if (b) { b.remove(); return true; } if (ui.sel) { ui.sel = null; ui.rej = null; ui.chDriver = null; render(); return true; } if (ui.tab !== 'live') { ui.tab = 'live'; render(); return true; } return false; };
 setInterval(() => { const raw = PF.get(); if (!ui.sound || !raw.ready || !raw.me || !raw.me.approved) return; if (view(raw).orders.some(o => o.status === 'PLACED')) { PF.beep(); setTimeout(PF.beep, 260); } }, 4000);
 /* keep "x min ago" fresh without disturbing someone who is typing or picking from a list */
 setInterval(() => { const a = document.activeElement; if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return; const raw = PF.get(); if (raw.ready && raw.me && raw.me.approved) render(); }, 30000);

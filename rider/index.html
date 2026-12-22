@@ -32,7 +32,7 @@ a.btn{text-decoration:none;color:var(--ink)}.sc{font-size:15px;margin:6px 0 0}.j
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../appcore/core.js?v=20261222k"></script>
-<script src="../appcore/map.js?v=20261222g"></script>
+<script src="../appcore/map.js?v=20261222apk"></script>
 <script>
 (() => {
 const {esc, money, act, NODES, idx} = PF;
@@ -63,10 +63,11 @@ function render() {
   if (PF.gate(app, {approval:true, title:'Register as a delivery partner', sub:'Pakka Fresh approves your account before you get deliveries.', cta:'Register', pending:'Pakka Fresh will approve your account soon. Keep this app installed.', fields:[{k:'name',label:'Your name',ph:'Full name'},{k:'phone',label:'Mobile number',ph:'10 digit number'},{k:'bike',label:'Bike number',ph:'TS 07 AB 1234'}]})) return;
   const id = s.me.uid, my = s.orders.filter(o => o.riderId === id && idx(o.status) >= 2 && idx(o.status) <= 8).sort((a,b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : a.created - b.created);
   const road = my.filter(o => idx(o.status) >= 6), pick = my.filter(o => idx(o.status) < 6), st = PF.riderStats(id);
-  if (known && my.some(o => !known.includes(o.id))) { toast('New delivery for you'); PF.beep(); setTimeout(PF.beep, 300); } known = my.map(o => o.id);
+  if (known && my.some(o => !known.includes(o.id))) { toast('New delivery for you'); if (window.PFAndroid && PFAndroid.alert) PFAndroid.alert('New delivery', 'Open the app to see the address'); PF.beep(); setTimeout(PF.beep, 300); } known = my.map(o => o.id);
   const roadIds = () => PF.get().orders.filter(o => PF.get().me && o.riderId === PF.get().me.uid && idx(o.status) >= 6 && idx(o.status) <= 8).map(o => o.id);
+  if (window.PFAndroid && PFAndroid.online) PFAndroid.online(!!s.me.online);
   PFMap.shareWith(roadIds); PFMap.share.changed = render;
-  const sh = PFMap.share, gps = road.length ? (sh.err ? `<div class="err">${esc(sh.err)}<button class="btn sm" data-a="gps" style="margin-top:8px">Try again</button></div>` : `<div class="note">${sh.on ? 'The customer can see where you are. Keep this app open while you ride.' : 'Finding your location…'}</div>`) : '';
+  const sh = PFMap.share, gps = road.length ? (sh.err ? `<div class="err">${esc(sh.err)}<button class="btn sm" data-a="gps" style="margin-top:8px">Try again</button></div>` : `<div class="note">${sh.on ? 'The customer can see where you are. ' + (window.PFAndroid ? 'You can use Google Maps, it keeps sharing.' : 'Keep this app open while you ride.') : 'Finding your location…'}</div>`) : '';
   const body = `${gps}<div class="stat"><div class="card"><b class="num">${my.length}</b><span class="mut small">To deliver</span></div><div class="card"><b class="num">${st.done}</b><span class="mut small">Delivered today</span></div></div>
     ${road.length ? `<h3 class="sc">On the way · ${road.length}</h3>${road.map(card).join('')}` : ''}${pick.length ? `<h3 class="sc">Pick up at the outlet · ${pick.length}</h3>${pick.map(card).join('')}` : ''}
     ${my.length ? '' : `<div class="card" style="text-align:center;padding:28px 16px"><h1 style="font-size:23px">No deliveries right now</h1><p class="mut" style="margin:8px 0 0">${s.me.online ? 'When Pakka Fresh assigns an order to you, it shows here with a sound. Keep this app open.' : 'You are marked offline. Go online when you start work.'}</p></div>`}`;
@@ -76,7 +77,7 @@ app.addEventListener('change', e => { if (e.target.id === 'who') { known = null;
 app.addEventListener('click', async e => {
   const t = e.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a, s = PF.get(), o = t.dataset.id && PF.find(t.dataset.id); if (!s.me) return;
   if (a === 'duty') return act.setRider(s.me.uid, {online:!s.me.online});
-  if (a === 'gps') { PFMap.share.err = ''; return render(); }
+  if (a === 'gps') { PFMap.share.err = ''; if (window.PFAndroid && PFAndroid.askLocation) PFAndroid.askLocation(); return render(); }
   if (a === 'map') { ui.open = o.id; return render(); }
   if (!o || ui.busy) return;
   if (a === 'unreach') { act.notReachable(o.id); return toast('The outlet has been told'); }
