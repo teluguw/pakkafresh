@@ -89,7 +89,9 @@ const rateTxt = (id, r) => ITEM[id] && ITEM[id].sell === 'egg' ? '₹' + (+r).to
 const SLOTS = ['6:00 – 9:00 AM','9:00 AM – 12:00 PM','3:00 – 7:30 PM'];
 /* last time to order for each slot on the same day (minutes after midnight): 4 AM, 7 AM, 2 PM */
 const CUTOFF = [240, 420, 840], CUTOFF_LABEL = ['4:00 AM','7:00 AM','2:00 PM'];
-const slotOpen = (day, i) => { if (day > 0) return true; const n = new Date(); return n.getHours()*60 + n.getMinutes() < CUTOFF[i]; };
+/* pre-orders open on 24 Dec 2026, deliveries start on 25 Dec. ?preview=1 opens ordering early, for a test order */
+const PREVIEW = /[?&]preview=1/.test((window.location || {}).search || ''), OPENS = PREVIEW ? 0 : Date.parse('2026-12-24T00:00:00+05:30'), LAUNCH = Date.parse('2026-12-25T00:00:00+05:30');
+const slotOpen = (day, i) => { if (day > 0) return true; if (now() < LAUNCH) return false; const n = new Date(); return n.getHours()*60 + n.getMinutes() < CUTOFF[i]; };
 const GATEWAYS = ['Razorpay','Cashfree Payments','PayU','PhonePe Payment Gateway','Paytm Payment Gateway','CCAvenue'];
 const METHODS = [['upi','UPI'],['card','Credit or debit card'],['netbanking','Net banking'],['wallet','Wallets']];
 
@@ -119,7 +121,7 @@ function defaults() { const d = {items:{}, areas:{}, partners:[], settings:{gate
 function setShared(sh) { const d = defaults(); sh = sh || {}; const st = sh.settings || {};
   mem.items = Object.assign(d.items, sh.items); mem.areas = Object.assign(d.areas, sh.areas && sh.areas._v === 2 ? sh.areas : {});
   /* resetAt: the dashboard only counts orders placed after this moment (set from Settings > Start fresh) */
-  mem.settings = {gateway:st.gateway || d.settings.gateway, methods:Object.assign(d.settings.methods, st.methods), fees:Object.assign(d.settings.fees, st.fees), resetAt:+st.resetAt || 0};
+  mem.settings = {gateway:st.gateway || d.settings.gateway, methods:Object.assign(d.settings.methods, st.methods), fees:Object.assign(d.settings.fees, st.fees), resetAt:+st.resetAt || 0, payTo:Object.assign({on:false, upi:'', name:'', bank:{}, link:''}, st.payTo)};
   mem.partners = Array.isArray(sh.partners) ? sh.partners : []; }
 function setOrders(list) { list = list.sort((a,b) => a.created - b.created);
   /* bulk enquiries from the website live in the same collection but are not orders yet */
@@ -186,7 +188,7 @@ const live = (() => {
   const ready = () => { mem.ready = got.shared && got.me; if (mem.ready) mem.error = ''; emit(); };
   const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); });
   function attach() { if (attached || !mem.me || (role !== 'customer' && !mem.me.approved)) return; attached = true;
-    const q = role === 'customer' ? db.collection('orders').where('uid','==',uid) : db.collection('orders').orderBy('created','desc').limit(1000);
+    const q = role === 'customer' ? db.collection('orders').where('uid','==',uid) : db.collection('orders').orderBy('created','desc').limit(role === 'admin' ? 1000 : 200);
     q.onSnapshot(s => { setOrders(s.docs.map(d => d.data())); emit(); }, fail);
     if (role !== 'customer') db.collection('riders').onSnapshot(s => { mem.riders = s.docs.map(d => Object.assign({id:d.id}, d.data())); emit(); }, fail);
     if (role === 'admin') db.collection('admins').onSnapshot(s => { splitAdmins(s.docs.map(d => Object.assign({id:d.id}, d.data()))); emit(); }, fail); }
@@ -258,8 +260,17 @@ function offer(o, rid) { o.offerTo = rid || null; o.offerAt = now(); o.noRider =
 function doCancel(o, by, reason) {
   o.status = 'CANCELLED'; o.timeline.push({s:'CANCELLED', t:now()}); o.cancel = {by, reason};
   o.offerTo = null; o.riderId = null; o.noRider = false;
-  if (o.pay.status === 'PAID') { o.pay.status = 'REFUNDED'; o.pay.refundAt = now(); }
+  const p = o.pay;
+  if (p.test && p.status === 'PAID') { p.status = 'REFUNDED'; p.refundAt = now(); }
+  else if (p.status === 'PAID' || p.status === 'COLLECTED') p.status = 'REFUND_DUE';
+  else if (p.status === 'VERIFY') { p.status = 'REFUND_DUE'; p.unconfirmed = true; }
 }
+/* can customers pay online: the owner has filled in a UPI ID, a bank account or a payment link, and switched it on */
+const payOn = s => { const t = (s.settings || {}).payTo || {}; return !!(t.on && (t.upi || (t.bank && t.bank.acc && t.bank.ifsc) || t.link)); };
+/* an unpaid order can be paid until its slot's order time passes */
+const payOpen = o => !(o.slot && o.slot.date && o.slot.i >= 0) || now() < Date.parse(o.slot.date + 'T00:00:00+05:30') + CUTOFF[o.slot.i]*60e3;
+const appRider = d => d && String(d.pid || '').startsWith('r:') ? String(d.pid).slice(2) : null;
+const setMan = (o, d) => { o.riderId = appRider(d); o.offerTo = null; o.noRider = false; if (!o.riderId) o.rider = null; else o.rider = {name:d.name, phone:d.phone || '', bike:d.bike || ''}; };
 const guard = p => Promise.resolve(p).catch(e => { console.error(e); try { window.dispatchEvent(new CustomEvent('pf-error', {detail:e && e.code === 'permission-denied' ? 'You do not have permission for that.' : 'Could not save. Check your internet and try again.'})); } catch (x) {} return 'error'; });
 const ord = (id, fn) => guard(drv.order(id, fn));
 const newId = () => 'PF-' + String(Math.floor(now()/1000) % 1000000).padStart(6,'0') + String(Math.floor(Math.random()*10));
@@ -268,7 +279,25 @@ const act = {
   saveProfile: patch => mem.me ? guard(drv.member(collName(), mem.me.uid, patch)) : Promise.resolve(),
   /* Play Store rule: a customer can delete their own account and profile from inside the app */
   async deleteMe() { if (!mem.me) return 'ok'; const r = await guard(drv.member(collName(), mem.me.uid, null)); if (r === 'error') return 'error'; if (drv.dropUser) await drv.dropUser(); return 'ok'; },
-  place(cart, coupon, addr, slot, method, app, src) { const o = build(mem, cart, coupon, addr, slot, method, newId(), now(), app, src); o.uid = mem.me ? mem.me.uid : drv.uid(); return guard(drv.addOrder(o)).then(r => r === 'error' ? null : o.id); },
+  place(cart, coupon, addr, slot, method, app, src) { const o = build(mem, cart, coupon, addr, slot, method, newId(), now(), app, src); o.uid = mem.me ? mem.me.uid : drv.uid();
+    /* the order waits for payment; it reaches the outlet once the customer has paid and sent the reference */
+    o.status = 'PAYMENT_PENDING'; o.timeline = [{s:'PAYMENT_PENDING', t:o.created}]; o.pay = {method:'', label:'Online payment', gateway:'', status:'UNPAID', test:false, txn:''};
+    return guard(drv.addOrder(o)).then(r => r === 'error' ? null : o.id); },
+  /* customer: I have paid, this is the reference */
+  sentPayment: (id, how, ref) => ord(id, o => { if (o.status !== 'PAYMENT_PENDING') return 'state'; if (!payOpen(o)) return 'late';
+    Object.assign(o.pay, {method:how, label:({upi:'UPI', bank:'Bank transfer', link:'Payment link'})[how] || 'Online payment', ref, status:'VERIFY', saidAt:now(), rejected:''}); setSt(o, 'PLACED'); return 'ok'; }),
+  /* outlet: the money is in the account. Confirms the payment and accepts the order in one step */
+  confirmPay: (id, ref) => ord(id, o => { if (o.status === 'CANCELLED' || !['VERIFY','UNPAID'].includes(o.pay.status)) return 'state';
+    if (ref) o.pay.ref = ref; if (!o.pay.method) { o.pay.method = 'upi'; o.pay.label = 'UPI'; }
+    o.pay.status = 'PAID'; o.pay.test = false; o.pay.confirmedAt = now(); o.pay.confirmedBy = (mem.me && mem.me.name) || 'Outlet';
+    if (o.status === 'PAYMENT_PENDING') setSt(o, 'PLACED'); if (o.status === 'PLACED') setSt(o, 'ACCEPTED'); return 'ok'; }),
+  /* outlet: no such payment in the account. The customer is asked to check and send the reference again */
+  payMissing: id => ord(id, o => { if (o.pay.status !== 'VERIFY' || o.status !== 'PLACED') return 'state'; o.pay.rejected = o.pay.ref || '-'; o.pay.ref = ''; o.pay.status = 'UNPAID'; setSt(o, 'PAYMENT_PENDING'); return 'ok'; }),
+  refundSent: (id, ref) => ord(id, o => { if (o.pay.status !== 'REFUND_DUE') return 'state'; o.pay.status = 'REFUNDED'; o.pay.unconfirmed = false; o.pay.refundRef = ref || ''; o.pay.refundAt = now(); return 'ok'; }),
+  noMoneyCame: id => ord(id, o => { if (o.pay.status !== 'REFUND_DUE' || !o.pay.unconfirmed) return 'state'; o.pay.status = 'NONE'; return 'ok'; }),
+  setPayTo: p => guard(drv.shared(sh => { sh.settings.payTo = Object.assign({}, sh.settings.payTo, p); })),
+  /* delivery app: the partner has the box and is leaving the outlet */
+  riderGo: (id, rid) => ord(id, o => { if (o.riderId !== rid || idx(o.status) < 2 || idx(o.status) > 5) return 'state'; o.packed = true; setSt(o, 'OUT_FOR_DELIVERY'); o.trip = {start:now(), dur:TRIP_MS}; return 'ok'; }),
   /* an order the outlet takes by WhatsApp, phone, walk-in or as a bulk order: entered in the dashboard, already accepted */
   placeManual(p) { const o = build(mem, p.cart, '', p.addr, p.slot, p.method, newId(), now(), '', p.src);
     o.uid = drv.uid(); o.bulk = !!p.bulk; o.note = p.note || ''; o.by = (mem.me && mem.me.name) || 'Outlet';
@@ -304,6 +333,7 @@ const act = {
   /* send the order out with a delivery partner: the customer sees "On the way" with his name and number */
   sendOut: (id, d) => ord(id, o => { if (o.status === 'CANCELLED' || idx(o.status) >= 9 || !d || !d.name) return 'state';
     o.driver = {name:d.name, phone:d.phone || '', bike:d.bike || '', pid:d.pid || '', at:now()};
+    setMan(o, d);
     if (o.status === 'PLACED') setSt(o, 'ACCEPTED');
     if (idx(o.status) < 6) { setSt(o, 'OUT_FOR_DELIVERY'); o.trip = {start:now(), dur:TRIP_MS}; } return 'ok'; }),
   outletDeliver: (id, how) => ord(id, o => { if (o.status === 'CANCELLED' || idx(o.status) >= 9) return 'state';
@@ -324,10 +354,10 @@ const act = {
   setSettings: fn => guard(drv.shared(sh => fn(sh.settings))),
   setRider: (id, patch) => guard(drv.member('riders', id, patch)),
   /* the name, mobile and bike the outlet types in for an order; the customer sees it on the order screen */
-  setDriver: (id, d) => ord(id, o => { o.driver = d && d.name ? {name:d.name, phone:d.phone || '', bike:d.bike || '', pid:d.pid || '', at:now()} : null; }),
+  setDriver: (id, d) => ord(id, o => { o.driver = d && d.name ? {name:d.name, phone:d.phone || '', bike:d.bike || '', pid:d.pid || '', at:now()} : null; setMan(o, d); }),
   approve: (kind, id, ok) => guard(drv.member(kind, id, ok ? {approved:true} : null))
 };
-function riderStats(rid) { const today = new Date().toDateString(); const n = mem.orders.filter(o => o.riderId === rid && idx(o.status) >= 9 && new Date(o.created).toDateString() === today).length; return {done:n, earn:n*RIDER_FEE}; }
+function riderStats(rid) { const today = new Date().toDateString(); const n = mem.orders.filter(o => o.riderId === rid && idx(o.status) >= 9 && new Date((o.timeline.find(t => t.s === 'DELIVERED') || {t:0}).t).toDateString() === today).length; return {done:n}; }
 /* timers every app runs: acceptance timeout, rider offer timeout, auto close */
 let ticking = false;
 function tick() {
@@ -419,7 +449,7 @@ const clock = t => new Date(t).toLocaleTimeString('en-IN', {hour:'numeric', minu
 const ago = t => { const m = Math.round((now()-t)/60e3); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.floor(m/60) + ' h ' + (m%60) + ' min ago'; };
 const pill = (text, tone) => '<span class="pill ' + tone + '">' + esc(text) + '</span>';
 const stPill = o => pill(ST[o.status][0], ST[o.status][1]);
-const payPill = o => { const p = o.pay.status; if (p === 'PAID' && o.pay.test) return pill('Test payment · no money taken', 'warn'); return pill(p === 'PAID' ? 'Paid' : p === 'DUE' ? 'Collect ' + money(o.bill.total) : p === 'COLLECTED' ? 'Collected' : 'Refunded', p === 'DUE' ? 'warn' : p === 'REFUNDED' ? 'mut' : 'ok'); };
+const payPill = o => { const p = o.pay.status; if (p === 'PAID' && o.pay.test) return pill('Test payment · no money taken', 'warn'); return pill(p === 'PAID' ? 'Paid' : p === 'DUE' ? 'Collect ' + money(o.bill.total) : p === 'COLLECTED' ? 'Paid' : p === 'UNPAID' ? 'Not paid yet' : p === 'VERIFY' ? 'Checking payment' : p === 'REFUND_DUE' ? 'Refund in progress' : p === 'NONE' ? 'No payment' : 'Refunded', p === 'DUE' || p === 'UNPAID' || p === 'VERIFY' || p === 'REFUND_DUE' ? 'warn' : p === 'REFUNDED' || p === 'NONE' ? 'mut' : 'ok'); };
 function paint(root, html) {
   const a = document.activeElement, id = a && a.id && root.contains(a) ? a.id : null; let ss, se;
   if (id) { try { ss = a.selectionStart; se = a.selectionEnd; } catch (e) {} }
@@ -448,7 +478,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   act.register(p).then(r => { gateBusy = false; if (r === 'error') gateErr = 'Could not register. Check your internet and try again.'; emit(); }); });
 function beep() { try { const C = window.AudioContext || window.webkitAudioContext, c = beep.c || (beep.c = new C()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); } catch (e) {} }
 
-window.PF = {NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, wt, lineAmt, lineQty, rateTxt, amtOf, fees, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
+window.PF = {OPENS, LAUNCH, payOn, payOpen, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, wt, lineAmt, lineQty, rateTxt, amtOf, fees, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, get, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();

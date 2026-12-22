@@ -87,12 +87,15 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
 <div id="app" style="display:contents"></div>
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js"></script>
-<script src="../appcore/core.js"></script>
+<script src="../assets/biz.js"></script>
+<script src="../appcore/core.js?v=20261222b"></script>
+<script src="../appcore/lib/qrcode.js"></script>
+<script src="../appcore/pay.js?v=20261222b"></script>
 <script>
 (() => {
 const {esc, money, clock, act, NODES, ITEM, CATS, CATALOG, SLOTS, METHODS, idx} = PF;
 const app = document.getElementById('app');
-const ui = {view:'shop', cat:'chicken', track:null, pay:null, err:''};
+const ui = {view:'shop', cat:'chicken', track:null, busy:false, err:''};
 let cart = PF.local.get('pf.cart', {});
 let d = Object.assign({name:'', phone:'', area:'gachibowli', line:'', landmark:'', pin:null, day:0, slot:0, coupon:''}, PF.local.get('pf.draft', {}));
 if (!(d.slot >= 0 && d.slot < PF.SLOTS.length)) d.slot = 0;
@@ -148,37 +151,20 @@ function cartView(s) {
   <h2 class="sec">Bill</h2>
   <div class="card bill num"><span>Item total</span><span>${money(b.items)}</span><span>Delivery fee${b.delivery?' (free from ' + money(s.settings.fees.freeAt) + ')':''}</span><span>${b.delivery?money(b.delivery):'Free'}</span><span>Handling</span><span>${money(b.handling)}</span>${b.discount?`<span style="color:var(--leaf)">Coupon PAKKA50</span><span style="color:var(--leaf)">−${money(b.discount)}</span>`:''}<span class="tot">To pay</span><span class="tot">${money(b.total)}</span></div>
   ${ui.err ? `<p class="note" style="background:var(--cut-soft);color:#7A1119;margin:14px 0 0" role="alert">${esc(ui.err)}</p>` : ''}
-  <button class="btn pri block" style="margin-top:16px;min-height:56px;font-size:17px" data-a="checkout">Choose payment · ${money(b.total)}</button>`;
+  <button class="btn pri block" style="margin-top:16px;min-height:56px;font-size:17px" data-a="checkout" ${ui.busy || !PF.payOn(s) ? 'disabled' : ''}>${ui.busy ? 'Saving your order…' : 'Continue to pay ' + money(b.total)}</button>${PF.payOn(s) ? '' : '<p class="note" style="margin-top:12px">Online payment is not open yet. Please try again a little later, or call us on 90597 99938.</p>'}`;
 }
-function paySheet(s) {
-  if (!ui.pay) return '';
-  const b = PF.bill(s, cart, ''), p = ui.pay, m = s.settings.methods;
-  if (p.busy) return `<div class="sheet-bg"><div class="sheet" style="text-align:center"><div class="spin"></div><h2>Confirming payment</h2><p class="mut">Status: PAYMENT_PENDING. Waiting for ${esc(s.settings.gateway)} to confirm.</p></div></div>`;
-  const list = [];
-  if (m.upi) ['Google Pay','PhonePe','Paytm','BHIM or any UPI app'].forEach(a => list.push(['upi', a, 'UPI · ' + a]));
-  if (m.card) list.push(['card','', 'Credit or debit card']);
-  if (m.netbanking) list.push(['netbanking','', 'Net banking']);
-  if (m.wallet) list.push(['wallet','', 'Wallets']);
-  const cod = p.method === 'cod';
-  return `<div class="sheet-bg" data-a="closepay"><div class="sheet stack" role="dialog" aria-label="Payment">
-    <div class="row between"><h2>Pay ${money(b.total)}</h2><button class="back" data-a="closepay" aria-label="Close">×</button></div>
-    <p class="note" style="margin:0">Online payment is in test mode: no money is taken, and the order is marked as a test payment. It will go through <b>${esc(s.settings.gateway)}</b> once its live keys are linked.</p>
-    ${p.failed ? `<p class="note" style="margin:0;background:var(--cut-soft);color:#7A1119" role="alert">Payment failed. No order was created and your cart is safe. Try again or pick another method.</p>` : ''}
-    ${list.map(x => `<button class="method ${p.method===x[0]&&p.app===x[1]?'on':''}" data-a="method" data-m="${x[0]}" data-app="${esc(x[1])}"><span class="dot"></span>${esc(x[2])}</button>`).join('')}
-    <button class="btn pri block" style="min-height:56px;font-size:17px" data-a="pay" data-ok="1">${cod ? 'Place order · pay ' + money(b.total) + ' on delivery' : 'Pay ' + money(b.total)}</button>
-  </div></div>`;
-}
-const NEWH = ['Order placed','Booked for your slot. We will bring it on time.'], ROADH = ['On the way',''], DONEH = ['Delivered','Thank you for ordering from Pakka Fresh.'];
-const HEAD = {PAYMENT_PENDING:NEWH, PLACED:NEWH, ACCEPTED:NEWH, PREPARING:NEWH, RIDER_ASSIGNED:NEWH, RIDER_ARRIVED:NEWH, PICKED_UP:ROADH, OUT_FOR_DELIVERY:ROADH, ARRIVED:ROADH, DELIVERED:DONEH, COMPLETED:DONEH, CANCELLED:['Cancelled','']};
-const STEPS = [['Order placed',1],['On the way',6],['Delivered',9]];
+const PAYH = ['Payment pending','Pay to confirm this order.'], NEWH = ['Order placed','We are checking your payment.'], CNFH = ['Confirmed','Booked for your slot. We will bring it on time.'], ROADH = ['On the way',''], DONEH = ['Delivered','Thank you for ordering from Pakka Fresh.'];
+const HEAD = {PAYMENT_PENDING:PAYH, PLACED:NEWH, ACCEPTED:CNFH, PREPARING:CNFH, RIDER_ASSIGNED:CNFH, RIDER_ARRIVED:CNFH, PICKED_UP:ROADH, OUT_FOR_DELIVERY:ROADH, ARRIVED:ROADH, DELIVERED:DONEH, COMPLETED:DONEH, CANCELLED:['Cancelled','']};
+const STEPS = [['Order placed',1],['Confirmed',2],['On the way',6],['Delivered',9]];
 function track(s) {
   const o = s.orders.find(x => x.id === ui.track); if (!o) return '';
   const i = idx(o.status), h = HEAD[o.status], cx = o.status === 'CANCELLED', r = o.driver && o.driver.name ? o.driver : o.riderId ? o.rider : null;
-  const sub = cx ? esc(o.cancel.reason) + (o.pay.status === 'REFUNDED' ? '. ' + money(o.bill.total) + ' refunded to your ' + esc(o.pay.label) + '.' : '.') : i >= 6 && i < 9 ? (r ? 'With ' + esc(r.name) + '. ' : '') + (o.pay.status === 'DUE' ? 'Please keep ' + money(o.bill.total) + ' ready, cash or UPI.' : 'Already paid.') : esc(h[1]);
-  const steps = cx ? '' : `<ol class="steps card">${STEPS.map((st,k) => { const next = STEPS[k+1] ? STEPS[k+1][1] : 99; const cls = i >= next || i >= 9 ? 'done' : i >= st[1] ? 'now' : ''; const tl = o.timeline.find(t => idx(t.s) >= st[1]); return `<li class="${cls}"><span class="grow">${st[0]}</span>${tl && cls ? `<span class="small mut num">${clock(tl.t)}</span>` : ''}</li>`; }).join('')}</ol>`;
+  const sub = cx ? esc(o.cancel.reason) + '.' : i >= 6 && i < 9 ? (r ? 'With ' + esc(r.name) + '. ' : '') + (o.pay.status === 'DUE' ? 'Please keep ' + money(o.bill.total) + ' ready, cash or UPI.' : 'Already paid.') : esc(h[1]);
+  const steps = cx || i < 1 ? '' : `<ol class="steps card">${STEPS.map((st,k) => { const next = STEPS[k+1] ? STEPS[k+1][1] : 99; const cls = i >= next || i >= 9 ? 'done' : i >= st[1] ? 'now' : ''; const tl = o.timeline.find(t => idx(t.s) >= st[1]); return `<li class="${cls}"><span class="grow">${st[0]}</span>${tl && cls ? `<span class="small mut num">${clock(tl.t)}</span>` : ''}</li>`; }).join('')}</ol>`;
   const rate = i >= 9 ? `<div class="card stack"><b>${o.rating ? 'Thanks for rating' : 'How was your order?'}</b><div class="stars">${[1,2,3,4,5].map(n => `<button class="${o.rating>=n?'on':''}" data-a="rate" data-n="${n}" aria-label="${n} out of 5">${n}</button>`).join('')}</div>${o.issue ? `<p class="small mut" style="margin:0">Issue reported: ${esc(o.issue.text)}. ${o.pay.status==='REFUNDED'?'Refund issued.':o.issue.open?'Our team is checking.':'Closed by support.'}</p>` : `<button class="link" data-a="issue" style="align-self:flex-start">Report a wrong or missing item</button>`}</div>` : '';
   return `<div class="stack">
     <div class="hero" style="${cx?'background:#3A4640':''}"><div class="small" style="color:#CFE5D7">${o.id} · ${esc(o.slot.day)}, ${esc(o.slot.label)}</div><h1>${h[0]}</h1><p>${sub}</p></div>
+    ${PFPay.html(o)}
     ${r && !cx && i < 9 ? `<div class="card row between"><div><b>${esc(r.name)}</b><div class="small mut">Your delivery partner${r.bike ? ' · ' + esc(r.bike) : ''}</div></div>${r.phone ? `<a class="tel num" href="tel:${esc(String(r.phone).replace(/\s/g,''))}">Call ${esc(r.phone)}</a>` : ''}</div>` : ''}
     ${steps}${rate}
     <div class="card stack"><b>Items</b>${o.items.map(x => `<div class="row between"><span>${esc(PF.lineQty(x))} ${esc(x.name)}</span><span class="num">${money(PF.lineAmt(x))}</span></div>`).join('')}
@@ -220,7 +206,7 @@ function render() {
   PF.paint(app, (PF.live ? '' : '<div class="demo">Demo mode. Orders stay on this phone.</div>') + (v === 'cart' ? header(s,'Your cart','shop') : v === 'track' ? header(s,'Track order','orders') : header(s)) +
     `<main data-scroll="${v}">${body}${v === 'orders' ? POL + DEL : ''}</main>` +
     (v === 'shop' && n ? `<button class="cartbar" data-a="go" data-v="cart"><span>${n} item${n>1?'s':''} · <span class="num">${money(b.items)}</span></span><span>View cart ›</span></button>` : '') +
-    (v === 'shop' || v === 'orders' ? `<nav><button class="${v==='shop'?'on':''}" data-a="go" data-v="shop">Shop</button><button class="${v==='orders'?'on':''}" data-a="go" data-v="orders">My orders${mine(s).some(o => idx(o.status) < 9 && o.status !== 'CANCELLED') ? ' •' : ''}</button></nav>` : '') + paySheet(s));
+    (v === 'shop' || v === 'orders' ? `<nav><button class="${v==='shop'?'on':''}" data-a="go" data-v="shop">Shop</button><button class="${v==='orders'?'on':''}" data-a="go" data-v="orders">My orders${mine(s).some(o => idx(o.status) < 9 && o.status !== 'CANCELLED') ? ' •' : ''}</button></nav>` : ''));
 }
 app.addEventListener('input', e => { const f = e.target.dataset.f; if (f) { d[f] = f === 'phone' ? e.target.value.replace(/\D/g,'') : e.target.value; keep(); } });
 app.addEventListener('change', e => { if (e.target.id === 'areaSel') { d.area = e.target.value; d.pin = null; d.gps = null; keep(); render(); toast('Delivering to ' + NODES[d.area].name); } });
@@ -232,8 +218,7 @@ app.addEventListener('click', e => {
     d.area = n.id; d.pin = p; d.gps = null; keep(); render(); return; }
   const t = e.target.closest('[data-a]'); if (!t) return;
   const a = t.dataset.a, s = PF.get();
-  if (a === 'closepay') { if (e.target !== t && !e.target.closest('.back')) return; ui.pay = null; }
-  else if (a === 'go') { ui.view = t.dataset.v; ui.err = ''; }
+  if (a === 'go') { ui.view = t.dataset.v; ui.err = ''; }
   else if (a === 'locate') return locate();
   else if (a === 'cat') ui.cat = t.dataset.c;
   else if (a === 'inc') { const u = PF.U(t.dataset.id), q = cart[t.dataset.id] || 0; cart[t.dataset.id] = q ? Math.min(u.max, q + u.step) : u.def; }
@@ -244,23 +229,17 @@ app.addEventListener('click', e => {
   else if (a === 'checkout') {
     ui.err = !d.name.trim() ? 'Enter your name.' : !/^\d{10}$/.test(d.phone) ? 'Enter a 10 digit mobile number.' : !d.line.trim() ? 'Enter your flat, building and street.' : '';
     if (!ui.err && !PF.slotOpen(d.day, d.slot)) { fixSlot(); ui.err = 'That slot just closed. We moved you to the next open slot; please check it.'; }
-  if (!ui.err) { const m = s.settings.methods; ui.pay = {method: m.upi ? 'upi' : 'card', app: m.upi ? 'Google Pay' : ''}; }
-    else setTimeout(() => { const n = app.querySelector('[role=alert]'); n && n.scrollIntoView({block:'center', behavior:'smooth'}); }, 30);
-  }
-  else if (a === 'method') { ui.pay.method = t.dataset.m; ui.pay.app = t.dataset.app; ui.pay.failed = false; }
-  else if (a === 'pay') {
-    const ok = t.dataset.ok === '1', p = ui.pay, total = PF.bill(s, cart, '').total;
-    const done = () => {
-      if (!ok) { ui.pay = {method:p.method, app:p.app, failed:true}; return render(); }
-      const live = {}; Object.keys(cart).forEach(k => { if (cart[k] > 0 && s.items[k].stock) live[k] = cart[k]; });
-      const pin = pinFor();
-      act.place(live, '', {name:d.name.trim(), phone:d.phone.replace(/(\d{5})/, '$1 '), area:d.area, line:d.line.trim(), landmark:d.landmark.trim(), pin, gps:d.gps || null}, {day:dayLabel(d.day), label:SLOTS[d.slot], date:isoDay(d.day), i:d.slot}, p.method, p.app, 'app').then(id => {
-        if (!id) { ui.pay = {method:p.method, app:p.app}; return render(); }
+    if (!ui.err && Date.now() < PF.OPENS) ui.err = 'Pre-orders open on 24 December, for delivery from 25 December.';
+    if (!ui.err && (ui.busy || !PF.payOn(s))) return;
+    if (!ui.err) {
+      const live = {}, pin = pinFor(); Object.keys(cart).forEach(k => { if (cart[k] > 0 && s.items[k] && s.items[k].stock) live[k] = cart[k]; });
+      ui.busy = true;
+      act.place(live, '', {name:d.name.trim(), phone:d.phone.replace(/(\d{5})/, '$1 '), area:d.area, line:d.line.trim(), landmark:d.landmark.trim(), pin, gps:d.gps || null}, {day:dayLabel(d.day), label:SLOTS[d.slot], date:isoDay(d.day), i:d.slot}, 'upi', '', 'app').then(id => {
+        ui.busy = false; if (!id) return render();
         act.saveProfile({line:d.line.trim(), landmark:d.landmark.trim(), area:d.area, pin});
-        cart = {}; keep(); ui.pay = null; ui.view = 'track'; ui.track = id; render(); toast('Order ' + id + ' placed'); });
-    };
-    if (p.method === 'cod') return done();
-    ui.pay.busy = true; render(); setTimeout(done, 1500); return;
+        cart = {}; keep(); ui.view = 'track'; ui.track = id; render(); });
+    }
+    else setTimeout(() => { const n = app.querySelector('[role=alert]'); n && n.scrollIntoView({block:'center', behavior:'smooth'}); }, 30);
   }
   else if (a === 'open') { ui.view = 'track'; ui.track = t.dataset.id; }
   else if (a === 'delacct') { if (!confirm('Delete your Pakka Fresh account?\n\nYour name, phone number and saved address will be removed from this app. Past order records are kept only as long as the law needs them for billing. This cannot be undone.')) return;
@@ -271,7 +250,7 @@ app.addEventListener('click', e => {
   keep(); render();
 });
 const sp = document.querySelector('.splash'); if (sp) { sp.addEventListener('animationend', e => { if (e.animationName === 'out') sp.remove(); }); setTimeout(() => sp.remove(), 2200); }
-window.pfBack = () => { if (ui.pay) { ui.pay = null; render(); return true; } const to = {cart:'shop', track:'orders', orders:'shop'}[ui.view]; if (to) { ui.view = to; render(); return true; } return false; };
+window.pfBack = () => { const pb = document.querySelector('.pfb'); if (pb) { pb.remove(); return true; } const to = {cart:'shop', track:'orders', orders:'shop'}[ui.view]; if (to) { ui.view = to; render(); return true; } return false; };
 PF.start('customer', render);
 PF.run(cv => { if (cv.dataset.pick) return {pin:pinFor(), area:d.area, anim:false, _k:d.area}; const o = PF.find(cv.dataset.order); return o ? PF.orderMap(o) : null; });
 })();

@@ -1,0 +1,77 @@
+/* Pakka Fresh payment box and bill, shared by the website, the customer app and the dashboard.
+   The owner fills in where money goes (UPI ID / bank / payment link) in the dashboard: Settings > Receive payments.
+   There is no payment server: the customer pays, sends the reference, and the outlet checks the account before accepting. */
+(() => {
+'use strict';
+const {esc, money, act} = PF, st = {};
+const S = id => st[id] || (st[id] = {tab:'', ref:'', err:'', busy:false, msg:''});
+const css = document.createElement('style');
+css.textContent = `.pfp{background:#fff;border:1px solid #DDE3DA;border-radius:18px;padding:18px;color:#1b211d;font-size:15.5px;line-height:1.45}.pfp *{box-sizing:border-box}
+.pfp h3{font-family:inherit;font-weight:700;font-size:19px;line-height:1.25;margin:0;letter-spacing:0;text-transform:none;color:inherit}.pfp p{margin:6px 0 0}.pfp .q{color:#5b665f;font-size:14px}
+.pfp .amt{font-size:32px;font-weight:800;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.pfp .tb{display:flex;gap:8px;margin:14px 0 0}.pfp .tb button{flex:1;min-height:44px;border-radius:11px;border:1.5px solid #D3DAD0;background:#fff;font-weight:700;font-size:14.5px;color:inherit}.pfp .tb button.on{border-color:#14633B;background:#E3F0E7;color:#0D4A2B}
+.pfp .qr{width:min(236px,72vw);margin:14px auto 6px;padding:8px;border:1px solid #DDE3DA;border-radius:14px;background:#fff}.pfp .qr svg{display:block;width:100%;height:auto}
+.pfp .rw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #E8ECE6}.pfp .rw b{overflow-wrap:anywhere}.pfp .rw small{display:block;color:#5b665f;font-size:13px}
+.pfp .cp{flex:none;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #C6D0C4;background:#fff;font-weight:700;font-size:14px;color:inherit}
+.pfp .go{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:12px;border-radius:13px;border:0;background:#14633B;color:#fff;font-weight:700;font-size:16.5px;text-decoration:none}.pfp .go[disabled]{opacity:.55}.pfp .go.o{background:#fff;color:#14633B;border:1.5px solid #14633B}
+.pfp label{display:block;margin-top:16px;padding-top:14px;border-top:1px solid #E8ECE6;font-weight:700}.pfp input{display:block;width:100%;min-height:52px;margin-top:6px;border:1.5px solid #C6D0C4;border-radius:12px;padding:0 12px;font-family:inherit;font-weight:600;font-size:17px;background:#fff;color:inherit}
+.pfp .er{color:#A01620;font-weight:600}.pfp.ok{background:#E3F0E7;border-color:#BFDCC9}.pfp.wt{background:#FAEFD8;border-color:#EBD6A6}.pfp.bad{background:#FBE7E8;border-color:#EBC3C6}
+.pfb{position:fixed;inset:0;z-index:95;background:rgba(14,26,21,.5);overflow-y:auto;padding:20px 14px}.pfb>div{max-width:440px;margin:0 auto;background:#fff;color:#111;border-radius:16px;padding:22px;font:14.5px/1.5 system-ui,sans-serif}.pfb h2{font:800 22px/1.2 system-ui,sans-serif;margin:0;color:#111}.pfb .m{color:#555;font-size:13px}.pfb table{width:100%;border-collapse:collapse;margin:12px 0}.pfb td{padding:5px 0;vertical-align:top;border:0}.pfb td:last-child{text-align:right;white-space:nowrap}.pfb .t td{border-top:1.5px solid #111;font-weight:800;font-size:17px;padding-top:9px}.pfb hr{border:0;border-top:1px dashed #999;margin:12px 0}.pfb .bt{display:flex;gap:8px;margin-top:14px}.pfb .bt button{flex:1;min-height:46px;border-radius:11px;border:1px solid #C6D0C4;background:#fff;color:#111;font-weight:700}.pfb .bt .p{background:#14633B;border-color:#14633B;color:#fff}
+@media print{body>*:not(.pfb){display:none!important}.pfb{position:static;background:none;padding:0;overflow:visible}.pfb .bt{display:none}html,body{height:auto!important;overflow:visible!important}}`;
+document.head.appendChild(css);
+const wv = /; wv\)/.test(navigator.userAgent), phone = /Android|iPhone|iPad/i.test(navigator.userAgent);
+const upiUrl = (t, amt, note) => 'upi://pay?pa=' + encodeURIComponent(t.upi).replace('%40', '@') + '&pn=' + encodeURIComponent(t.name || 'Pakka Fresh') + '&am=' + Number(amt).toFixed(2) + '&cu=INR&tn=' + encodeURIComponent(note);
+function qr(text) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q; }
+const qrSvg = text => qr(text).createSvgTag({cellSize:4, margin:8, scalable:true});
+const phoneTxt = () => (window.PF_BIZ && window.PF_BIZ.phone) || '+91 90597 99938';
+const row = (label, v) => `<div class="rw"><div><small>${label}</small><b>${esc(v)}</b></div><button type="button" class="cp" data-pfp="copy" data-v="${esc(v)}">Copy</button></div>`;
+const tabs = t => [t.upi && ['upi','UPI'], t.bank && t.bank.acc && t.bank.ifsc && ['bank','Bank transfer'], t.link && ['link','Payment link']].filter(Boolean);
+function html(o) {
+  const p = o.pay, x = S(o.id), wrap = (c, h) => `<div class="pfp ${c}" data-pay="${esc(o.id)}">${h}</div>`, amt = money(o.bill.total);
+  if (p.status === 'VERIFY') return wrap('wt', `<h3>Checking your payment</h3><p>We are matching ${amt} (reference <b>${esc(p.ref)}</b>) with our account. Your order is confirmed as soon as we find it, and this page updates by itself.</p>`);
+  if (p.status === 'REFUND_DUE') return wrap('wt', `<h3>Refund in progress</h3><p>${p.unconfirmed ? 'We are checking your payment of ' + amt + '. If it reached us, we send it back.' : 'We are sending ' + amt + ' back to you.'} Questions? Call ${esc(phoneTxt())}.</p>`);
+  if (p.status === 'REFUNDED' && !p.test) return wrap('ok', `<h3>Refund sent</h3><p>${amt} was sent back to you.${p.refundRef ? ' Reference <b>' + esc(p.refundRef) + '</b>.' : ''}</p>`);
+  if ((p.status === 'PAID' || p.status === 'COLLECTED') && !p.test) return o.status === 'CANCELLED' ? '' : wrap('ok', `<h3>Payment received · ${amt}</h3><p>${esc(p.label)}${p.ref ? ' · ' + esc(p.ref) : ''}</p><button type="button" class="go o" data-pfp="bill">View your bill</button>`);
+  if (o.status !== 'PAYMENT_PENDING') return '';
+  const t = PF.get().settings.payTo || {};
+  if (!PF.payOpen(o)) return wrap('bad', `<h3>This slot has closed</h3><p>Please do not pay for this order. Cancel it and book a new slot. If you have already paid, call ${esc(phoneTxt())}.</p>`);
+  if (!PF.payOn(PF.get())) return wrap('wt', `<h3>Payment is not available right now</h3><p>Your order is saved. Try again in a while, or call ${esc(phoneTxt())}.</p>`);
+  const tb = tabs(t), tab = tb.some(k => k[0] === x.tab) ? x.tab : tb[0][0], b = t.bank || {}, u = t.upi ? upiUrl(t, o.bill.total, o.id) : '';
+  const how = tab === 'upi' ? `<div class="qr" role="img" aria-label="UPI QR code for ${amt}">${qrSvg(u)}</div><p class="q" style="text-align:center">Scan with Google Pay, PhonePe, Paytm or any UPI app</p>
+      ${phone && !wv ? `<a class="go" href="${esc(u)}">Open a UPI app</a>` : ''}${phone ? `<button type="button" class="go o" data-pfp="saveqr">Save the QR to pay from your gallery</button>` : ''}<div style="margin-top:12px">${row('UPI ID', t.upi)}${t.name ? `<div class="rw"><div><small>Paying to</small><b>${esc(t.name)}</b></div></div>` : ''}</div>`
+    : tab === 'bank' ? `<div style="margin-top:12px">${row('Account name', b.name || '')}${row('Account number', b.acc)}${row('IFSC', b.ifsc)}${b.bank ? `<div class="rw"><div><small>Bank</small><b>${esc(b.bank)}</b></div></div>` : ''}${row('Write this in the remarks', o.id)}</div>`
+    : `<p class="q" style="margin-top:12px">Pay exactly ${amt} and write ${esc(o.id)} in the note.</p><a class="go" href="${esc(t.link)}" target="_blank" rel="noopener">Open the payment page</a>`;
+  return wrap('', `<h3>Pay to confirm your order</h3><div class="amt">${amt}</div><p class="q">Order ${esc(o.id)}. We start on it only after your payment reaches us.</p>
+    ${p.rejected ? `<p class="er" role="alert">We could not find a payment with reference ${esc(p.rejected)}. Check the number and send it again, or call ${esc(phoneTxt())}. Do not pay twice.</p>` : ''}
+    ${tb.length > 1 ? `<div class="tb">${tb.map(k => `<button type="button" class="${k[0] === tab ? 'on' : ''}" data-pfp="tab" data-v="${k[0]}">${k[1]}</button>`).join('')}</div>` : ''}${how}
+    <label>After paying, enter the ${tab === 'upi' ? '12-digit UTR / UPI transaction ID' : 'payment reference number'}<input id="ref-${esc(o.id)}" data-pfpref="1" ${tab === 'upi' ? 'inputmode="numeric" maxlength="12" placeholder="12 digits"' : 'maxlength="30" autocapitalize="characters" placeholder="Reference / UTR"'} autocomplete="off" value="${esc(x.ref)}"></label>
+    <p class="q">${tab === 'upi' ? 'You will find it in the payment details of your UPI app.' : 'You will find it in the payment receipt.'}</p>${x.err ? `<p class="er" role="alert">${esc(x.err)}</p>` : ''}
+    <button type="button" class="go" data-pfp="sent" data-how="${tab}" ${x.busy ? 'disabled' : ''}>${x.busy ? 'Sending…' : 'I have paid ' + amt}</button>`);
+}
+const repaint = id => { const n = document.querySelector('.pfp[data-pay="' + id + '"]'), o = PF.find(id); if (n && o) n.outerHTML = html(o); };
+function bill(o) {
+  const old = document.querySelector('.pfb'); if (old) old.remove(); const p = o.pay, B = window.PF_BIZ || {}, area = PF.NODES[o.addr.area];
+  const paid = p.status === 'REFUNDED' ? 'Refunded' : p.status === 'REFUND_DUE' ? 'Refund in progress' : p.test ? 'Test payment (no money taken)' : p.status === 'PAID' || p.status === 'COLLECTED' ? 'PAID' : 'Not paid';
+  const d = document.createElement('div'); d.className = 'pfb'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Bill ' + o.id);
+  d.innerHTML = `<div><h2>${esc(B.legalName || 'Pakka Fresh')}</h2><div class="m">Cut fresh. Never frozen. · pakkafresh.com · ${esc(phoneTxt())}</div>${B.fssai ? `<div class="m">FSSAI ${esc(B.fssai)}</div>` : ''}${B.gstin ? `<div class="m">GSTIN ${esc(B.gstin)}</div>` : ''}<hr>
+  <b>Bill for order ${esc(o.id)}</b><div class="m">${new Date(o.created).toLocaleString('en-IN', {day:'numeric', month:'short', year:'numeric', hour:'numeric', minute:'2-digit'})}</div><div style="margin-top:8px">${esc(o.addr.name)} · ${esc(o.addr.phone)}</div><div class="m">${esc(o.addr.line)}${area ? ', ' + esc(area.name) : ''}</div><div class="m">Delivery: ${esc(o.slot.day)}, ${esc(o.slot.label)}</div>
+  <table>${o.items.map(i => `<tr><td>${esc(i.name)}<div class="m">${esc(PF.lineQty(i))}${i.rate ? ' at ' + PF.rateTxt(i.id, i.rate) : ''}</div></td><td>${money(PF.lineAmt(i))}</td></tr>`).join('')}<tr><td>Delivery</td><td>${o.bill.delivery ? money(o.bill.delivery) : 'Free'}</td></tr><tr><td>Handling</td><td>${money(o.bill.handling)}</td></tr>${o.bill.discount ? `<tr><td>Discount</td><td>−${money(o.bill.discount)}</td></tr>` : ''}<tr class="t"><td>Total</td><td>${money(o.bill.total)}</td></tr></table>
+  <div><b>${paid}</b>${p.label ? ' · ' + esc(p.label) : ''}${p.ref || p.txn ? ' · Ref ' + esc(p.ref || p.txn) : ''}</div><hr><div class="m">Please refrigerate within an hour of delivery. Thank you for ordering.</div><div class="bt"><button type="button" data-pfp="billx">Close</button>${wv ? '' : '<button type="button" class="p" data-pfp="print">Print or save PDF</button>'}</div></div>`;
+  document.body.appendChild(d);
+}
+document.addEventListener('input', e => { if (!e.target.dataset || !e.target.dataset.pfpref) return; const id = e.target.closest('.pfp').dataset.pay; if (e.target.inputMode === 'numeric') e.target.value = e.target.value.replace(/\D/g, ''); S(id).ref = e.target.value; });
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-pfp]'); if (!b) { if (e.target.classList && e.target.classList.contains('pfb')) e.target.remove(); return; }
+  const a = b.dataset.pfp; if (a === 'billx') return b.closest('.pfb').remove(); if (a === 'print') return window.print();
+  const box = b.closest('.pfp'), id = box && box.dataset.pay, x = S(id), o = PF.find(id); if (!o) return;
+  if (a === 'bill') return bill(o);
+  if (a === 'tab') { x.tab = b.dataset.v; x.err = ''; x.ref = ''; return repaint(id); }
+  if (a === 'copy') { let ok = false; try { await navigator.clipboard.writeText(b.dataset.v); ok = true; } catch (err) { const t = document.createElement('textarea'); t.value = b.dataset.v; document.body.appendChild(t); t.select(); try { ok = document.execCommand('copy'); } catch (z) {} t.remove(); } b.textContent = ok ? 'Copied' : 'Hold to copy'; setTimeout(() => { b.textContent = 'Copy'; }, 1500); return; }
+  if (a === 'saveqr') { const q = qr(upiUrl(PF.get().settings.payTo, o.bill.total, o.id)), n = q.getModuleCount(), c = document.createElement('canvas'), k = 12, m = 4*k; c.width = c.height = n*k + 2*m; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000'; for (let r = 0; r < n; r++) for (let i = 0; i < n; i++) if (q.isDark(r, i)) g.fillRect(m + i*k, m + r*k, k, k);
+    const l = document.createElement('a'); l.href = c.toDataURL('image/png'); l.download = 'PakkaFresh-' + o.id + '.png'; document.body.appendChild(l); l.click(); l.remove(); return; }
+  if (a === 'sent') { const how = b.dataset.how, ref = x.ref.replace(/\s/g, '').toUpperCase();
+    x.err = how === 'upi' ? (/^\d{12}$/.test(ref) ? '' : 'Enter all 12 digits of the UTR.') : (/^[A-Z0-9_-]{6,30}$/.test(ref) ? '' : 'Enter the reference number from your receipt.');
+    if (x.err || x.busy) return repaint(id); x.busy = true; repaint(id); const r = await act.sentPayment(id, how, ref); x.busy = false; x.err = r === 'ok' ? '' : r === 'late' ? 'This slot has closed. Call us before paying.' : 'Could not send. Check your internet and try again.'; repaint(id); }
+});
+window.PFPay = {html, bill, qrSvg, upiUrl};
+})();
