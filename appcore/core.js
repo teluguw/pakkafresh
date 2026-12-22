@@ -75,10 +75,14 @@ const CATALOG = [
   ['prawns-small','prawns','Small Prawns',420,'Cleaned, for fry, pulusu and pickle.','kg','','చిన్న రొయ్యలు',1],
   ['eggs-farm','eggs','Farm Eggs, White',6.5,'Fresh white farm eggs, checked and packed in a tray.','egg','','ఫారం కోడి గుడ్లు',1],
   ['eggs-natu','eggs','Natu Kodi Eggs',18,'Country chicken eggs, checked and packed.','egg','','నాటు కోడి గుడ్లు',1],
-  ['pickle-chicken','pickles','Chicken Pickle',0,'Coming soon','kg','','చికెన్ పచ్చడి',1],
-  ['pickle-prawns','pickles','Prawns Pickle',0,'Coming soon','kg','','రొయ్యల పచ్చడి',1],
-  ['pickle-mutton','pickles','Mutton Pickle',0,'Coming soon','kg','','మటన్ పచ్చడి',1]
-].map(a => ({id:a[0], cat:a[1], name:a[2], price:a[3], note:a[4], sell:a[5], bone:a[6], te:a[7], img:a[8] ? '/assets/img/g-p-' + a[0] + '.webp?v=2' : '', soon:a[1] === 'pickles', unit:a[5] === 'egg' ? 'per egg' : 'per kg'}));
+  /* pickles: rate per kg, shown per 250 g. They read "Coming soon" until the item is switched on in the dashboard */
+  ['pickle-chicken-boneless','pickles','Chicken Pickle, Boneless',1480,'Boneless chicken in Andhra pickle masala.','kg','','బోన్‌లెస్ చికెన్ పచ్చడి','pickle-chicken'],
+  ['pickle-chicken-gongura','pickles','Gongura Chicken Pickle',1720,'Boneless chicken with tangy gongura.','kg','','గోంగూర చికెన్ పచ్చడి',0],
+  ['pickle-mutton-boneless','pickles','Mutton Pickle, Boneless',2220,'Boneless mutton in Andhra pickle masala.','kg','','బోన్‌లెస్ మటన్ పచ్చడి','pickle-mutton'],
+  ['pickle-mutton-gongura','pickles','Gongura Mutton Pickle',2360,'Boneless mutton with tangy gongura.','kg','','గోంగూర మటన్ పచ్చడి',0],
+  ['pickle-prawns-regular','pickles','Prawns Pickle',1780,'Prawns in Andhra pickle masala.','kg','','రొయ్యల పచ్చడి','pickle-prawns'],
+  ['pickle-prawns-gongura','pickles','Gongura Prawns Pickle',2060,'Prawns with tangy gongura.','kg','','గోంగూర రొయ్యల పచ్చడి',0]
+].map(a => ({id:a[0], cat:a[1], name:a[2], price:a[3], note:a[4], sell:a[5], bone:a[6], te:a[7], img:a[8] ? '/assets/img/g-p-' + (a[8] === 1 ? a[0] : a[8]) + '.webp?v=2' : '', soon:a[1] === 'pickles', unit:a[5] === 'egg' ? 'per egg' : 'per kg'}));
 const ITEM = {}; CATALOG.forEach(i => ITEM[i.id] = i);
 /* how each item is sold: weight in grams (kg items) or a count (eggs) */
 const wt = g => g < 1000 ? g + ' g' : (g/1000) + ' kg';
@@ -86,10 +90,11 @@ const UNITS = {
   kg:{step:250, min:250, max:5000, def:500, opts:[250,500,1000], fmt:wt, per:'/kg', amt:(r,q) => r*q/1000},
   egg:{step:6, min:6, max:60, def:6, opts:[6,12,30], fmt:q => q + ' eggs', per:'/egg', amt:(r,q) => r*q}
 };
-const U = id => UNITS[(ITEM[id] || {}).sell] || UNITS.kg;
+UNITS.pickle = Object.assign({}, UNITS.kg, {def:250});   /* one tap on Add is one 250 g jar */
+const U = id => (ITEM[id] || {}).cat === 'pickles' ? UNITS.pickle : UNITS[(ITEM[id] || {}).sell] || UNITS.kg;
 const lineAmt = x => x.amt != null ? x.amt : (x.qty || 0) * (x.price || 0);
 const lineQty = x => x.wt || ((x.qty || 0) + ' × ' + (x.unit || ''));
-const rateTxt = (id, r) => ITEM[id] && ITEM[id].sell === 'egg' ? '₹' + (+r).toFixed(2).replace(/\.00$/,'') + '/egg' : money(r) + '/kg';
+const rateTxt = (id, r) => ITEM[id] && ITEM[id].sell === 'egg' ? '₹' + (+r).toFixed(2).replace(/\.00$/,'') + '/egg' : ITEM[id] && ITEM[id].cat === 'pickles' ? money(Math.round(r/4)) + '/250 g' : money(r) + '/kg';
 
 const SLOTS = ['6:00 – 9:00 AM','9:00 AM – 12:00 PM','3:00 – 7:30 PM'];
 /* last time to order for each slot on the same day (minutes after midnight): 4 AM, 7 AM, 2 PM */
@@ -105,6 +110,7 @@ const slotOpen = (day, i) => { if (day > 0) return true; if (now() < LAUNCH) ret
 const SUNDAY_CATS = ['fish','prawns'], sunOnly = id => !!ITEM[id] && SUNDAY_CATS.includes(ITEM[id].cat);
 const isSun = d => new Date(dayTime(d)).getDay() === 0;
 const sunOpen = () => [0,1].some(d => isSun(d) && SLOTS.some((x, i) => slotOpen(d, i)));
+const soon = (s, id) => ITEM[id].soon && !(s.items[id] && s.items[id].stock);
 const canSell = (s, id) => !!(s.items[id] && s.items[id].stock) && (!sunOnly(id) || sunOpen());
 /* the seafood caption. The words "until January" go on 1 Jan 2027; the Sunday rule itself stays until it is changed here */
 const seaNote = () => now() < Date.parse('2027-01-01T00:00:00+05:30') ? ['Until January, seafood (fish and prawns) is available on Sundays only.', 'జనవరి వరకు సీ ఫుడ్ (చేపలు, రొయ్యలు) ఆదివారాల్లో మాత్రమే.'] : ['Seafood (fish and prawns) is available on Sundays only.', 'సీ ఫుడ్ (చేపలు, రొయ్యలు) ఆదివారాల్లో మాత్రమే.'];
@@ -521,7 +527,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   act.register(p).then(r => { gateBusy = false; if (r === 'error') gateErr = 'Could not register. Check your internet and try again.'; emit(); }); });
 function beep() { try { const C = window.AudioContext || window.webkitAudioContext, c = beep.c || (beep.c = new C()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); } catch (e) {} }
 
-window.PF = {GEO, OPENS, LAUNCH, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, wt, lineAmt, lineQty, rateTxt, amtOf, fees, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, seaNote, sunOnly, sunOpen, sunNext, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
+window.PF = {GEO, OPENS, LAUNCH, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, wt, lineAmt, lineQty, rateTxt, amtOf, fees, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, get, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();

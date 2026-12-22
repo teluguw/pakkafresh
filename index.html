@@ -427,7 +427,7 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 </div>
 
 <script src="/appcore/config.js?v=20261222live"></script>
-<script src="/appcore/core.js?v=20261222sun"></script>
+<script src="/appcore/core.js?v=20261222pk"></script>
 <script src="/appcore/lib/qrcode.js"></script>
 <script src="/appcore/pay.js?v=20261222upi"></script>
 <script src="/appcore/map.js?v=20261222apk"></script>
@@ -471,7 +471,7 @@ const BL={bone:'With bone',boneless:'Boneless'},BF=[['all','All','అన్న�
 const ICO={cut:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 13.5a7.5 7.5 0 0 1 15 0v1h-15z"/><path d="M3 17.5h18M12 6V4"/></svg>',egg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3.5c3.2 0 6 5 6 9.2a6 6 0 0 1-12 0c0-4.2 2.8-9.2 6-9.2z"/></svg>',jar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5h8v3H8z"/><path d="M8.5 6.5C6.5 7.6 6 9 6 10.5V18a2.5 2.5 0 0 0 2.5 2.5h7A2.5 2.5 0 0 0 18 18v-7.5c0-1.5-.5-2.9-2.5-4"/><path d="M6 11.5h12M6 16.5h12"/></svg>'};
 const pic=i=>i.img?`<img class="ld" src="${i.img}" alt="${esc(i.name)}" width="360" height="360" loading="lazy" decoding="async">`:`<span class="ph" aria-hidden="true">${ICO[i.soon?'jar':i.sell==='egg'?'egg':'cut']}</span>`;
 const U=id=>PF.U(id),price=id=>(S.items[id]||ITEM[id]).price,amt=(id,q)=>PF.amtOf(S,id,q),qf=(id,q)=>U(id).fmt(q);
-const rate=id=>{const r=price(id);return ITEM[id].sell==='egg'?`₹${(+r).toFixed(2).replace(/\.00$/,'')} <small>/egg</small>`:`${inr(r)} <small>/kg</small>`};
+const rate=id=>{const r=price(id);return ITEM[id].sell==='egg'?`₹${(+r).toFixed(2).replace(/\.00$/,'')} <small>/egg</small>`:ITEM[id].cat==='pickles'?`${inr(Math.round(r/4))} <small>/250 g</small>`:`${inr(r)} <small>/kg</small>`};
 const items=()=>[...cart].reduce((n,[id,q])=>n+amt(id,q),0);
 const bill=()=>{const i=items(),f=PF.fees(S,i);return {i,d:f.delivery,h:f.handling,t:i+f.delivery+f.handling,free:(S.settings.fees||PF.FEES0).freeAt}};
 const stp=(id,q)=>`<div class="stp"><button type="button" data-dec="${id}" aria-label="Less">−</button><output>${qf(id,q)}</output><button type="button" data-inc="${id}" aria-label="More">+</button></div>`;
@@ -487,8 +487,8 @@ function rail(){
 function ink(){const b=$('#tabs [aria-selected=true]'),i=$('#tabs .rail i');if(b&&i){i.style.width=b.offsetWidth+'px';i.style.transform=`translateX(${b.offsetLeft}px)`}}
 function card(i){
   const id=i.id,st=S.items[id]||{},q=cart.get(id),u=U(id),tg=i.bone?`<span class="tg">${BL[i.bone]}</span>`:'';
-  const tx=`<h3>${esc(i.name)}</h3>${i.te?`<span class="tn te" lang="te">${esc(i.te)}</span>`:''}`+(i.soon?'':`<p class="r"><span>${rate(id)}</span>${tg}</p><p class="ds">${esc(i.note)}</p>${PF.sunOnly(id)?`<span class="vr sun">Sundays only. ${PF.sunOpen()?'Delivery on':'Next delivery'} ${PF.sunNext()}</span>`:pre?'<span class="vr">May change by delivery date</span>':''}`);
-  if(i.soon||pre||!PF.canSell(S,id))return {tx,ac:i.soon?'<span class="soon">Coming soon</span>':PF.sunOnly(id)&&(pre||st.stock)?'<span class="pre-tag">Opens Saturday</span>':pre?'<span class="pre-tag">Opens 23 Dec</span>':'<span class="soon">Sold out today</span>',ops:null};
+  const tx=`<h3>${esc(i.name)}</h3>${i.te?`<span class="tn te" lang="te">${esc(i.te)}</span>`:''}`+(`<p class="r"><span>${rate(id)}</span>${tg}</p><p class="ds">${esc(i.note)}</p>${PF.sunOnly(id)?`<span class="vr sun">Sundays only. ${PF.sunOpen()?'Delivery on':'Next delivery'} ${PF.sunNext()}</span>`:pre?'<span class="vr">May change by delivery date</span>':''}`);
+  if(pre||!PF.canSell(S,id))return {tx,ac:PF.soon(S,id)?'<span class="soon">Coming soon</span>':PF.sunOnly(id)&&(pre||st.stock)?'<span class="pre-tag">Opens Saturday</span>':pre?'<span class="pre-tag">Opens 23 Dec</span>':'<span class="soon">Sold out today</span>',ops:null};
   return {tx,q,u,ac:q?stp(id,q):`<button class="addb" type="button" data-add="${id}" aria-label="Add ${esc(i.name)}, ${u.fmt(u.def)}">Add</button>`,ops:u.opts.map(w=>`<button type="button" data-set="${id}" data-g="${w}">${u.fmt(w)}</button>`).join('')+'<span></span>'};
 }
 function paint(li,i){
