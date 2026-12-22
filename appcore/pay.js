@@ -1,6 +1,7 @@
 /* Pakka Fresh payment box and bill, shared by the website, the customer app and the dashboard.
    The owner fills in where money goes (UPI ID / bank / payment link) in the dashboard: Settings > Receive payments.
-   There is no payment server: the customer pays, sends the reference, and the outlet checks the account before accepting. */
+   UPI / bank / link: the customer pays, sends the reference, and the outlet checks the account before accepting.
+   Cashfree (when connected in config.js): the customer pays in Cashfree's own window and the dashboard confirms it with Cashfree. */
 (() => {
 'use strict';
 const {esc, money, act} = PF, st = {};
@@ -25,15 +26,17 @@ function qr(text) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return 
 const qrSvg = text => qr(text).createSvgTag({cellSize:4, margin:8, scalable:true});
 const phoneTxt = () => (window.PF_BIZ && window.PF_BIZ.phone) || '+91 90597 99938';
 const row = (label, v) => `<div class="rw"><div><small>${label}</small><b>${esc(v)}</b></div><button type="button" class="cp" data-pfp="copy" data-v="${esc(v)}">Copy</button></div>`;
-const tabs = t => [t.upi && ['upi','UPI'], t.bank && t.bank.acc && t.bank.ifsc && ['bank','Bank transfer'], t.link && ['link','Payment link']].filter(Boolean);
+const tabs = t => [PF.gwOn(PF.get()) && ['cashfree','Pay online'], t.on && t.upi && ['upi','UPI'], t.on && t.bank && t.bank.acc && t.bank.ifsc && ['bank','Bank transfer'], t.on && t.link && ['link','Payment link']].filter(Boolean);
 function html(o) {
   const p = o.pay, x = S(o.id), wrap = (c, h) => `<div class="pfp ${c}" data-pay="${esc(o.id)}">${h}</div>`, amt = money(o.bill.total);
+  if (p.status === 'VERIFY' && p.method === 'cashfree') return wrap('wt', `<h3>Confirming your payment</h3><p>We are confirming ${amt} with Cashfree. You do not need to do anything, and please do not pay again. This page updates by itself.</p>`);
   if (p.status === 'VERIFY') return wrap('wt', `<h3>Checking your payment</h3><p>We are matching ${amt} (reference <b>${esc(p.ref)}</b>) with our account. Your order is confirmed as soon as we find it, and this page updates by itself.</p>`);
   if (p.status === 'REFUND_DUE') return wrap('wt', `<h3>Refund in progress</h3><p>${p.unconfirmed ? 'We are checking your payment of ' + amt + '. If it reached us, we send it back.' : 'We are sending ' + amt + ' back to you.'} Questions? Call ${esc(phoneTxt())}.</p>`);
   if (p.status === 'REFUNDED' && !p.test) return wrap('ok', `<h3>Refund sent</h3><p>${amt} was sent back to you.${p.refundRef ? ' Reference <b>' + esc(p.refundRef) + '</b>.' : ''}</p>`);
   if ((p.status === 'PAID' || p.status === 'COLLECTED') && !p.test) return o.status === 'CANCELLED' ? '' : wrap('ok', `<h3>Payment received · ${amt}</h3><p>${esc(p.label)}${p.ref ? ' · ' + esc(p.ref) : ''}</p><button type="button" class="go o" data-pfp="bill">View your bill</button>`);
   if (o.status !== 'PAYMENT_PENDING') return '';
   const t = PF.get().settings.payTo || {};
+  recheck(o);
   if (!PF.payOpen(o)) return wrap('bad', `<h3>This slot has closed</h3><p>Please do not pay for this order. Cancel it and book a new slot. If you have already paid, call ${esc(phoneTxt())}.</p>`);
   if (!PF.payOn(PF.get())) return wrap('wt', `<h3>Payment is not available right now</h3><p>Your order is saved. Try again in a while, or call ${esc(phoneTxt())}.</p>`);
   const tb = tabs(t), tab = tb.some(k => k[0] === x.tab) ? x.tab : tb[0][0], b = t.bank || {}, u = t.upi ? upiUrl(t, o.bill.total, o.id) : '';
@@ -41,6 +44,9 @@ function html(o) {
       ${phone && !wv ? `<a class="go" href="${esc(u)}">Open a UPI app</a>` : ''}${phone ? `<button type="button" class="go o" data-pfp="saveqr">Save the QR to pay from your gallery</button>` : ''}<div style="margin-top:12px">${row('UPI ID', t.upi)}${t.name ? `<div class="rw"><div><small>Paying to</small><b>${esc(t.name)}</b></div></div>` : ''}</div>`
     : tab === 'bank' ? `<div style="margin-top:12px">${row('Account name', b.name || '')}${row('Account number', b.acc)}${row('IFSC', b.ifsc)}${b.bank ? `<div class="rw"><div><small>Bank</small><b>${esc(b.bank)}</b></div></div>` : ''}${row('Write this in the remarks', o.id)}</div>`
     : `<p class="q" style="margin-top:12px">Pay exactly ${amt} and write ${esc(o.id)} in the note.</p><a class="go" href="${esc(t.link)}" target="_blank" rel="noopener">Open the payment page</a>`;
+  if (tab === 'cashfree') return wrap('', `<h3>Pay to confirm your order</h3><div class="amt">${amt}</div><p class="q">Order ${esc(o.id)}. We start on it only after your payment reaches us.</p>${PF.gwTest ? '<p class="er">Test mode: no real money is taken.</p>' : ''}
+    ${tb.length > 1 ? `<div class="tb">${tb.map(k => `<button type="button" class="${k[0] === tab ? 'on' : ''}" data-pfp="tab" data-v="${k[0]}">${k[1]}</button>`).join('')}</div>` : ''}
+    ${x.err ? `<p class="er" role="alert">${esc(x.err)}</p>` : ''}<button type="button" class="go" data-pfp="cashfree" ${x.busy ? 'disabled' : ''}>${x.busy ? 'Please wait…' : 'Pay ' + amt}</button><p class="q" style="text-align:center">UPI, cards and net banking. Secured by Cashfree Payments.</p>`);
   return wrap('', `<h3>Pay to confirm your order</h3><div class="amt">${amt}</div><p class="q">Order ${esc(o.id)}. We start on it only after your payment reaches us.</p>
     ${p.rejected ? `<p class="er" role="alert">We could not find a payment with reference ${esc(p.rejected)}. Check the number and send it again, or call ${esc(phoneTxt())}. Do not pay twice.</p>` : ''}
     ${tb.length > 1 ? `<div class="tb">${tb.map(k => `<button type="button" class="${k[0] === tab ? 'on' : ''}" data-pfp="tab" data-v="${k[0]}">${k[1]}</button>`).join('')}</div>` : ''}${how}
@@ -48,6 +54,21 @@ function html(o) {
     <p class="q">${tab === 'upi' ? 'You will find it in the payment details of your UPI app.' : 'You will find it in the payment receipt.'}</p>${x.err ? `<p class="er" role="alert">${esc(x.err)}</p>` : ''}
     <button type="button" class="go" data-pfp="sent" data-how="${tab}" ${x.busy ? 'disabled' : ''}>${x.busy ? 'Sending…' : 'I have paid ' + amt}</button>`);
 }
+/* Cashfree: open its window, then ask our payment server whether the money really came */
+const SAY = {state:'This order has changed. Refresh the page.', rate:'Rates changed after you placed this order. Please cancel it and order again.', expired:'The payment window for this order has expired. Please cancel it and order again.', offline:'Could not connect. Check your internet and try again.'};
+const loadCf = () => window.Cashfree ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://sdk.cashfree.com/js/v3/cashfree.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+async function settled(id) { const r = await PF.gwCall('/status', id); if (r.paid) await act.sentPayment(id, 'cashfree', r.ref || id); return r; }
+async function payCf(id) {
+  const x = S(id); if (x.busy) return; x.busy = true; x.err = ''; repaint(id);
+  try { const r = await PF.gwCall('/start', id);
+    if (r.error) x.err = SAY[r.error] || 'Payment could not be started. Please try again, or call ' + phoneTxt() + '.';
+    else { let out = {}; if (!r.paid) { await loadCf(); out = await window.Cashfree({mode:r.mode}).checkout({paymentSessionId:r.session, redirectTarget:'_modal'}) || {}; }
+      const s = await settled(id); if (!s.paid) x.err = s.error ? 'We could not check your payment yet. If money left your account, do not pay again: refresh this page in a minute.' : out.error || s.state === 'ACTIVE' ? 'The payment was not completed. If money left your account, do not pay again: refresh this page in a minute.' : 'The payment did not go through. Please try again.'; }
+  } catch (e) { console.error(e); x.err = SAY.offline; }
+  x.busy = false; repaint(id); }
+/* the customer may come back after paying in another app or on a new page: look once per order per visit */
+function recheck(o) { const x = S(o.id); if (x.seen || !PF.gwOn(PF.get())) return; x.seen = true; if (now0 - o.created > 5000) settled(o.id); }
+const now0 = Date.now();
 const repaint = id => { const n = document.querySelector('.pfp[data-pay="' + id + '"]'), o = PF.find(id); if (n && o) n.outerHTML = html(o); };
 function bill(o) {
   const old = document.querySelector('.pfb'); if (old) old.remove(); const p = o.pay, B = window.PF_BIZ || {}, area = PF.NODES[o.addr.area];
@@ -65,6 +86,7 @@ document.addEventListener('click', async e => {
   const a = b.dataset.pfp; if (a === 'billx') return b.closest('.pfb').remove(); if (a === 'print') return window.print();
   const box = b.closest('.pfp'), id = box && box.dataset.pay, x = S(id), o = PF.find(id); if (!o) return;
   if (a === 'bill') return bill(o);
+  if (a === 'cashfree') return payCf(id);
   if (a === 'tab') { x.tab = b.dataset.v; x.err = ''; x.ref = ''; return repaint(id); }
   if (a === 'copy') { let ok = false; try { await navigator.clipboard.writeText(b.dataset.v); ok = true; } catch (err) { const t = document.createElement('textarea'); t.value = b.dataset.v; document.body.appendChild(t); t.select(); try { ok = document.execCommand('copy'); } catch (z) {} t.remove(); } b.textContent = ok ? 'Copied' : 'Hold to copy'; setTimeout(() => { b.textContent = 'Copy'; }, 1500); return; }
   if (a === 'saveqr') { const q = qr(upiUrl(PF.get().settings.payTo, o.bill.total, o.id)), n = q.getModuleCount(), c = document.createElement('canvas'), k = 12, m = 4*k; c.width = c.height = n*k + 2*m; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000'; for (let r = 0; r < n; r++) for (let i = 0; i < n; i++) if (q.isDark(r, i)) g.fillRect(m + i*k, m + r*k, k, k);

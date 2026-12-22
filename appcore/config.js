@@ -7,3 +7,8 @@ window.PF_FIREBASE = {
   messagingSenderId: "1082903781328",
   appId: "1:1082903781328:web:d7db8458f7bed9457623d5"
 };
+
+/* Cashfree checkout. api = address of the payment server (cashfree-server/worker.js). Empty = checkout is off.
+   mode 'sandbox': only a browser opened once with ?cftest=1 sees it, and no real money moves. mode 'production': every customer sees it.
+   Never put the Cashfree secret key here: this file is public. */
+window.PF_PAY = {api:"", mode:"sandbox"};

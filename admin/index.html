@@ -158,11 +158,11 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <body>
 <div id="app" style="display:contents"></div>
 <div id="toast" class="toast" role="status"></div>
-<script src="../appcore/config.js"></script>
+<script src="../appcore/config.js?v=20261222c"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261222b"></script>
+<script src="../appcore/core.js?v=20261222c"></script>
 <script src="../appcore/lib/qrcode.js"></script>
-<script src="../appcore/pay.js?v=20261222b"></script>
+<script src="../appcore/pay.js?v=20261222c"></script>
 <script>
 (() => {
 const {esc, money, clock, ago, act, NODES, ITEM, CATS, CATALOG, idx, pill} = PF;
@@ -313,6 +313,7 @@ function nextCard(s, o) {
   if (st === 'cx') return `<div class="next stop"><h3>Cancelled by ${esc(o.cancel ? o.cancel.by : 'outlet')}</h3><p>${esc(o.cancel ? o.cancel.reason : '')}. ${o.pay.status === 'REFUNDED' ? (isTest(o) ? 'It was a test payment, so there is no money to return.' : money(o.bill.total) + ' was refunded' + (o.pay.refundRef ? ' (reference ' + esc(o.pay.refundRef) + ')' : '') + '.') : o.pay.status === 'REFUND_DUE' ? (o.pay.unconfirmed ? 'The customer said they paid ' + money(o.bill.total) + ' (reference ' + esc(o.pay.ref) + ') but it was never confirmed. Check your account. If it came, send it back.' : 'Send ' + money(o.bill.total) + ' back to the customer from your UPI app or bank, then mark it here.') : 'Nothing was collected.'}</p>${o.pay.status === 'REFUND_DUE' ? `<div class="stack" style="gap:8px"><input id="rfr" data-lv="rfr" placeholder="Refund reference (optional)" aria-label="Refund reference"><div class="row" style="flex-wrap:wrap;gap:8px">${b('refundSent', 'I have sent the refund')}${o.pay.unconfirmed ? b('noMoney', 'No money came', 'gh') : ''}</div></div>` : ''}</div>`;
   if (ui.rej === o.id && (st === 'new' || st === 'acc' || st === 'pend')) return `<div class="next stop"><h3>Why are you cancelling ${o.id}?</h3><p>The customer sees this reason. If they have paid, the order moves to Refunds to send.</p><div class="stack" style="gap:8px">${REASONS.map(r => `<button class="btn gh" style="justify-content:flex-start" data-a="reject" data-id="${o.id}" data-r="${esc(r)}">${esc(r)}</button>`).join('')}<button class="btn pri" data-a="keep">Keep the order</button></div></div>`;
   if (st === 'pend') return `<div class="next wait"><h3>Waiting for the customer to pay</h3><p>This is not a confirmed order. If you can already see ${money(o.bill.total)} from this customer in your account, confirm it here.</p><div class="row" style="flex-wrap:wrap;gap:8px"><input id="prf" data-lv="prf" placeholder="UTR / reference" aria-label="Payment reference" style="flex:1;min-width:150px">${b('confirmPay', 'Money received, accept')}${b('askReject', 'Cancel order', 'gh')}</div></div>`;
+  if (st === 'new' && o.pay.status === 'VERIFY' && o.pay.method === 'cashfree') { const c = cfSeen[o.id]; return `<div class="next wait"><h3>Checking ${money(o.bill.total)} with Cashfree</h3><p>${c && !c.error && !c.paid ? '<b>Cashfree does not show a payment for this order.</b> Do not send it out.' : c && c.error ? 'Could not reach Cashfree. It tries again by itself. You can also look up ' + o.id + ' in your Cashfree dashboard.' : 'This takes a few seconds. You can accept the order once the payment is confirmed.'}</p><div class="row" style="flex-wrap:wrap;gap:8px">${b('payMissing', 'Not received', 'gh')}${b('askReject', 'Reject order', 'gh')}</div></div>`; }
   if (st === 'new' && o.pay.status === 'VERIFY') { const dup = dupRef(s, o); return `<div class="next new"><h3>Is ${money(o.bill.total)} in your account?</h3><p>${esc(o.pay.label)} reference <b style="color:#fff;font-size:18px" class="num">${esc(o.pay.ref)}</b><br>Open your UPI or bank app and match the amount and this number. A screenshot from the customer is not proof.</p>
     ${dup ? `<p style="background:#fff;color:#8F1820;border-radius:10px;padding:10px 12px;font-weight:700">The same reference was already used for ${dup.id} (${esc(dup.addr.name)}). Do not accept both.</p>` : ''}<div class="row" style="flex-wrap:wrap;gap:8px">${b('confirmPay', 'Yes, received. Accept order')}${b('payMissing', 'Not received', 'gh')}${b('askReject', 'Reject order', 'gh')}</div></div>`; }
   if (st === 'new') return `<div class="next new"><h3>New order · accept it to confirm</h3><p>${isPaid(o) ? 'Payment is done. ' : ''}Once you accept, the customer sees <b>Confirmed</b> and the order moves to packing.</p><div class="row" style="flex-wrap:wrap;gap:8px">${b('accept', 'Accept order')}${b('askReject', 'Reject', 'gh')}</div></div>`;
@@ -556,7 +557,7 @@ function readPayTo(s) { const t = s.settings.payTo, k = t.bank || {}, v = (n, d)
   if (p.upi && !p.name) return 'Enter the name on the UPI account, so customers can check it before paying.';
   if (any && !(b.name && /^\d{9,18}$/.test(b.acc) && /^[A-Z]{4}0[A-Z0-9]{6}$/.test(b.ifsc))) return 'For bank transfer, enter the account holder, the account number and an 11-character IFSC.';
   if (p.link && !/^https:\/\/[^\s"'<>]+\.[^\s"'<>]+$/.test(p.link)) return 'The payment link must start with https://';
-  if (!p.upi && !b.acc && !p.link) return 'Add a UPI ID, a bank account or a payment link.';
+  if (!PF.gwLive && !p.upi && !b.acc && !p.link) return 'Add a UPI ID, a bank account or a payment link.';
   return p; }
 const loadJs = src => new Promise((ok, no) => { const n = document.createElement('script'); n.src = src; n.onload = ok; n.onerror = no; document.head.appendChild(n); });
 /* read the UPI ID out of a photo of a QR scanner; the photo itself stays on this device */
@@ -696,8 +697,8 @@ app.addEventListener('click', e => {
   else if (a === 'payMissing') { if (!confirm('Tell the customer this payment was not found?\n\nThe order goes back to waiting for payment.')) return; act.payMissing(id); ui.sel = null; toast(id + ' is waiting for payment again'); }
   else if (a === 'refundSent') { if (!confirm('Have you sent ' + money(o.bill.total) + ' back to ' + o.addr.name + '?\n\nThis only records it. It does not move money.')) return; act.refundSent(id, (lv.rfr || '').trim()); lv.rfr = ''; toast('Refund recorded'); }
   else if (a === 'noMoney') { if (!confirm('No payment came for this order?')) return; act.noMoneyCame(id); }
-  else if (a === 'payOn') { const t = s.settings.payTo; if (!t.on && !(t.upi || t.link || (t.bank && t.bank.acc))) { ui.yerr = 'Add your payment details first, then press Save.'; } else { if (t.on && !confirm('Stop taking payments? Nobody can place an order until you switch it on.')) return; act.setPayTo({on:!t.on}); } }
-  else if (a === 'savePayTo') { const p = readPayTo(s); if (typeof p === 'string') { ui.yerr = p; } else { ui.yerr = ''; if (!confirm('Customers will pay to:\n\n' + [p.upi && 'UPI: ' + p.upi + ' (' + p.name + ')', p.bank.acc && 'Bank: ' + p.bank.acc + ' (' + p.bank.name + ')', p.link && 'Link: ' + p.link].filter(Boolean).join('\n') + '\n\nIs this correct?')) return;
+  else if (a === 'payOn') { const t = s.settings.payTo; if (!t.on && !(PF.gwLive || t.upi || t.link || (t.bank && t.bank.acc))) { ui.yerr = 'Add your payment details first, then press Save.'; } else { if (t.on && !confirm('Stop taking payments? Nobody can place an order until you switch it on.')) return; act.setPayTo({on:!t.on}); } }
+  else if (a === 'savePayTo') { const p = readPayTo(s); if (typeof p === 'string') { ui.yerr = p; } else { ui.yerr = ''; if (!confirm('Customers will pay to:\n\n' + [p.upi && 'UPI: ' + p.upi + ' (' + p.name + ')', p.bank.acc && 'Bank: ' + p.bank.acc + ' (' + p.bank.name + ')', p.link && 'Link: ' + p.link, PF.gwLive && 'Cashfree checkout'].filter(Boolean).join('\n') + '\n\nIs this correct?')) return;
     act.setPayTo(Object.assign({on:true}, p)).then(x => { if (x !== 'error') { ['yu','yn','ybn','yba','ybi','ybb','yl'].forEach(k => delete lv[k]); toast('Saved. The website and the app now take payments here.'); render(); } }); } }
   else if (a === 'askReject') { ui.sel = id; ui.rej = id; }
   else if (a === 'keep') ui.rej = null;
@@ -744,6 +745,15 @@ app.addEventListener('click', e => {
   render();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.sel) { ui.sel = null; ui.rej = null; ui.chDriver = null; render(); } });
+/* Cashfree: ask the payment server about orders that are not marked paid yet. Covers a customer who paid and closed the page, or cancelled after paying */
+const cfSeen = {}; let cfBusy = false;
+async function cfSweep() { const raw = PF.get(); if (cfBusy || !(PF.gwLive || PF.gwTest) || !raw.ready || !raw.me || !raw.me.approved) return; cfBusy = true;
+  try { const t = Date.now(), said = o => o.pay.status === 'VERIFY' && o.pay.method === 'cashfree';
+    const list = view(raw), l = list.orders.concat(list.pending).filter(o => said(o) || (o.pay.status === 'UNPAID' && t - o.created < 48*36e5)).filter(o => t - ((cfSeen[o.id] || {}).t || 0) > (said(o) ? 9e3 : 12e4)).sort((a,b) => said(b) - said(a)).slice(0, 15);
+    for (const o of l) { const r = await PF.gwCall('/status', o.id); cfSeen[o.id] = Object.assign({t:Date.now()}, r); if (r.paid) await PF.act.gatewayPaid(o.id, r); }
+    if (l.some(said)) render();
+  } finally { cfBusy = false; } }
+setInterval(cfSweep, 10000);
 /* new orders: a toast and a beep when one lands, then a ring every few seconds until it is accepted */
 let seen = null;
 PF.start('admin', raw => { const s = view(raw), fresh = s.orders.filter(o => o.status === 'PLACED').map(o => o.id);

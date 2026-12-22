@@ -149,7 +149,7 @@ const local = (() => {
     mem.riders = Object.keys(L.riders).map(k => Object.assign({id:k}, L.riders[k])); splitAdmins(Object.keys(L.admins).map(k => Object.assign({id:k}, L.admins[k]))); mem.owner = 'local-admin';
     const c = L[collName()]; mem.me = c[u] ? Object.assign({uid:u}, c[u]) : null;
     const all = Object.keys(L.orders).map(k => L.orders[k]); setOrders(clean(role === 'customer' ? all.filter(o => o.uid === u) : all)); mem.ready = true; emit(); }
-  return { uid, apply,
+  return { uid, apply, token:async () => '',
     start() { try { bc = new BroadcastChannel(KEY); bc.onmessage = e => adopt(e.data); } catch (e) {}
       window.addEventListener('message', e => adopt(e.data)); window.addEventListener('storage', e => { if (e.key === KEY) { const s = rd(); if (s) { L = s; apply(); } } }); fresh(); apply(); },
     async shared(fn) { fresh(); fn(L.shared); wr(); },
@@ -200,7 +200,7 @@ const live = (() => {
     /* keeps the same account (and owner rights) and adds an email and password to it, so it can be opened on any device */
     link: async (e, p) => { const r = await A().currentUser.linkWithCredential(firebase.auth.EmailAuthProvider.credential(e, p)); mem.login = {anon:false, email:r.user.email || e}; emit(); return r; },
     signOut: () => A().signOut() };
-  return { uid:() => uid, reset() {}, login,
+  return { uid:() => uid, reset() {}, login, token:() => A().currentUser.getIdToken(),
     dropUser: () => auth && auth.currentUser ? auth.currentUser.delete().catch(() => {}) : Promise.resolve(),
     async start() { try { const v = 'https://www.gstatic.com/firebasejs/10.14.1/';
         await load(v + 'firebase-app-compat.js'); await Promise.all([load(v + 'firebase-auth-compat.js'), load(v + 'firebase-firestore-compat.js')]);
@@ -265,8 +265,16 @@ function doCancel(o, by, reason) {
   else if (p.status === 'PAID' || p.status === 'COLLECTED') p.status = 'REFUND_DUE';
   else if (p.status === 'VERIFY') { p.status = 'REFUND_DUE'; p.unconfirmed = true; }
 }
-/* can customers pay online: the owner has filled in a UPI ID, a bank account or a payment link, and switched it on */
-const payOn = s => { const t = (s.settings || {}).payTo || {}; return !!(t.on && (t.upi || (t.bank && t.bank.acc && t.bank.ifsc) || t.link)); };
+/* Cashfree checkout, through our own payment server. In sandbox mode only a browser opened with ?cftest=1 sees it (?cftest=0 ends that) */
+const GW = Object.assign({api:'', mode:'sandbox'}, window.PF_PAY), gwLive = !!GW.api && GW.mode === 'production';
+{ const m = /[?&]cftest=([01])/.exec((window.location || {}).search || ''); if (m) lset('pf.cftest', m[1] === '1'); }
+const gwTest = !!GW.api && !gwLive && !!CFG && lget('pf.cftest', false) === true;
+const gwOn = s => gwTest || (gwLive && !!((s.settings || {}).payTo || {}).on);
+async function gwCall(path, id) {
+  try { const r = await fetch(GW.api.replace(/\/$/, '') + path, {method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer ' + await drv.token()}, body:JSON.stringify({id})}); return await r.json(); }
+  catch (e) { console.error(e); return {error:'offline'}; } }
+/* can customers pay online: Cashfree is connected, or the owner has filled in a UPI ID, a bank account or a payment link, and payments are switched on */
+const payOn = s => { const t = (s.settings || {}).payTo || {}; return gwOn(s) || !!(t.on && (t.upi || (t.bank && t.bank.acc && t.bank.ifsc) || t.link)); };
 /* an unpaid order can be paid until its slot's order time passes */
 const payOpen = o => !(o.slot && o.slot.date && o.slot.i >= 0) || now() < Date.parse(o.slot.date + 'T00:00:00+05:30') + CUTOFF[o.slot.i]*60e3;
 const appRider = d => d && String(d.pid || '').startsWith('r:') ? String(d.pid).slice(2) : null;
@@ -285,12 +293,16 @@ const act = {
     return guard(drv.addOrder(o)).then(r => r === 'error' ? null : o.id); },
   /* customer: I have paid, this is the reference */
   sentPayment: (id, how, ref) => ord(id, o => { if (o.status !== 'PAYMENT_PENDING') return 'state'; if (!payOpen(o)) return 'late';
-    Object.assign(o.pay, {method:how, label:({upi:'UPI', bank:'Bank transfer', link:'Payment link'})[how] || 'Online payment', ref, status:'VERIFY', saidAt:now(), rejected:''}); setSt(o, 'PLACED'); return 'ok'; }),
+    Object.assign(o.pay, {method:how, label:({upi:'UPI', bank:'Bank transfer', link:'Payment link', cashfree:'Cashfree'})[how] || 'Online payment', ref, status:'VERIFY', saidAt:now(), rejected:''}); setSt(o, 'PLACED'); return 'ok'; }),
   /* outlet: the money is in the account. Confirms the payment and accepts the order in one step */
   confirmPay: (id, ref) => ord(id, o => { if (o.status === 'CANCELLED' || !['VERIFY','UNPAID'].includes(o.pay.status)) return 'state';
     if (ref) o.pay.ref = ref; if (!o.pay.method) { o.pay.method = 'upi'; o.pay.label = 'UPI'; }
     o.pay.status = 'PAID'; o.pay.test = false; o.pay.confirmedAt = now(); o.pay.confirmedBy = (mem.me && mem.me.name) || 'Outlet';
     if (o.status === 'PAYMENT_PENDING') setSt(o, 'PLACED'); if (o.status === 'PLACED') setSt(o, 'ACCEPTED'); return 'ok'; }),
+  /* dashboard: Cashfree itself says this order is paid. The order then waits for the outlet to accept it; a cancelled one goes to refunds */
+  gatewayPaid: (id, r) => ord(id, o => { if (!r || !r.paid || !(r.amount >= o.bill.total) || !['UNPAID','VERIFY'].includes(o.pay.status)) return 'state';
+    Object.assign(o.pay, {method:'cashfree', label:r.test ? 'Cashfree (test)' : 'Cashfree', gateway:'Cashfree', ref:r.ref || o.pay.ref || '', status:'PAID', test:!!r.test, rejected:'', confirmedAt:now(), confirmedBy:'Cashfree'});
+    if (o.status === 'CANCELLED') { o.pay.status = r.test ? 'REFUNDED' : 'REFUND_DUE'; if (r.test) o.pay.refundAt = now(); } else if (o.status === 'PAYMENT_PENDING') setSt(o, 'PLACED'); return 'ok'; }),
   /* outlet: no such payment in the account. The customer is asked to check and send the reference again */
   payMissing: id => ord(id, o => { if (o.pay.status !== 'VERIFY' || o.status !== 'PLACED') return 'state'; o.pay.rejected = o.pay.ref || '-'; o.pay.ref = ''; o.pay.status = 'UNPAID'; setSt(o, 'PAYMENT_PENDING'); return 'ok'; }),
   refundSent: (id, ref) => ord(id, o => { if (o.pay.status !== 'REFUND_DUE') return 'state'; o.pay.status = 'REFUNDED'; o.pay.unconfirmed = false; o.pay.refundRef = ref || ''; o.pay.refundAt = now(); return 'ok'; }),
@@ -478,7 +490,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   act.register(p).then(r => { gateBusy = false; if (r === 'error') gateErr = 'Could not register. Check your internet and try again.'; emit(); }); });
 function beep() { try { const C = window.AudioContext || window.webkitAudioContext, c = beep.c || (beep.c = new C()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); } catch (e) {} }
 
-window.PF = {OPENS, LAUNCH, payOn, payOpen, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, wt, lineAmt, lineQty, rateTxt, amtOf, fees, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
+window.PF = {OPENS, LAUNCH, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, wt, lineAmt, lineQty, rateTxt, amtOf, fees, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, get, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();
