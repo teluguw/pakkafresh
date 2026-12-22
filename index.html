@@ -629,7 +629,9 @@ $('#coBack').addEventListener('click',()=>co(false));$('#okBack').addEventListen
 addEventListener('keydown',e=>{if(e.key==='Escape')layers.forEach(id=>{if(!$(id).hidden)show(id,false)})});
 $('#pay').addEventListener('click',place);$('#replay').addEventListener('click',intro);
 menu();box();
-PF.start('customer',st=>{S=st;menu();box();if(!$('#co').hidden){fill();areas();pays()}trackPaint();minePaint()});
+/* back from a bank or UPI page: open that order */
+let backTo=(/[?&]paid=(PF-\d+)/.exec(location.search)||[])[1];if(backTo)history.replaceState(null,'','/');
+PF.start('customer',st=>{S=st;if(backTo&&st.ready&&PF.find(backTo)){const b=backTo;backTo='';track(b)}menu();box();if(!$('#co').hidden){fill();areas();pays()}trackPaint();minePaint()});
 })();
 </script>
 <script src="/assets/biz.js" defer></script>
