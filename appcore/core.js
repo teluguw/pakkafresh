@@ -99,8 +99,8 @@ const rateTxt = (id, r) => ITEM[id] && ITEM[id].sell === 'egg' ? '₹' + (+r).to
 const SLOTS = ['6:00 – 9:00 AM','9:00 AM – 12:00 PM','3:00 – 7:30 PM'];
 /* last time to order for each slot on the same day (minutes after midnight): 4 AM, 7 AM, 2 PM */
 const CUTOFF = [240, 420, 840], CUTOFF_LABEL = ['4:00 AM','7:00 AM','2:00 PM'];
-/* pre-orders open on 23 Dec 2026, deliveries start on 25 Dec. ?preview=1 opens ordering early, for a test order */
-const PREVIEW = /[?&]preview=1/.test((window.location || {}).search || ''), OPENS = PREVIEW ? 0 : Date.parse('2026-12-23T00:00:00+05:30'), LAUNCH = Date.parse('2026-12-25T00:00:00+05:30');
+/* pre-orders open at 12 noon on 23 Dec 2026, deliveries start on 25 Dec. ?preview=1 opens ordering early, for a test order */
+const PREVIEW = /[?&]preview=1/.test((window.location || {}).search || ''), OPENS = PREVIEW ? 0 : Date.parse('2026-12-23T12:00:00+05:30'), LAUNCH = Date.parse('2026-12-25T00:00:00+05:30');
 /* the two days a customer can pick: 0 = today, 1 = tomorrow. Before deliveries start, 1 is the first delivery day */
 const dayTime = d => d && now() < LAUNCH ? LAUNCH + 12*36e5 : now() + d*864e5;
 const dayName = d => { const t = new Date(dayTime(d)), n = new Date(), k = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate()))/864e5); return k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : t.toLocaleDateString('en-IN', {weekday:'long'}); };
@@ -320,6 +320,7 @@ const act = {
   /* Play Store rule: a customer can delete their own account and profile from inside the app */
   async deleteMe() { if (!mem.me) return 'ok'; const r = await guard(drv.member(collName(), mem.me.uid, null)); if (r === 'error') return 'error'; if (drv.dropUser) await drv.dropUser(); return 'ok'; },
   place(cart, coupon, addr, slot, method, app, src) {
+    if (now() < OPENS) return Promise.resolve(null);
     if (Object.keys(cart).some(k => cart[k] > 0 && sunOnly(k)) && new Date(slot.date + 'T12:00:00+05:30').getUTCDay() !== 0) return Promise.resolve(null);
     const o = build(mem, cart, coupon, addr, slot, method, newId(), now(), app, src); o.uid = mem.me ? mem.me.uid : drv.uid();
     /* the order waits for payment; it reaches the outlet once the customer has paid and sent the reference */

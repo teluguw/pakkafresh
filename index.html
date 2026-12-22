@@ -54,9 +54,9 @@ h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.12;text-wrap:b
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"Pakka Fresh","url":"https://pakkafresh.com/","logo":"https://pakkafresh.com/assets/brand/logo-1040.webp","image":"https://pakkafresh.com/assets/img/og.jpg","email":"info@pakkafresh.com","telephone":"+919059799938","description":"Never-frozen chicken, natu kodi, mutton, fish, prawns and eggs, pre-ordered and delivered in Hyderabad.","areaServed":"Hyderabad","address":{"@type":"PostalAddress","addressLocality":"Hyderabad","addressRegion":"Telangana","addressCountry":"IN"}}</script>
-<script>/* Launch: pre-orders open at midnight IST on 23 Dec 2026; deliveries start 25 Dec 2026.
-   html.pre  = before 23 Dec: rates only, no cart.  html.cdn = before 25 Dec: countdown band shows. */
-window.PF_ORDERS=/[?&]preview=1/.test(location.search)?0:Date.parse('2026-12-23T00:00:00+05:30'); /* ?preview=1 opens ordering early for a test order */
+<script>/* Launch: pre-orders open at 12 noon IST on 23 Dec 2026; deliveries start 25 Dec 2026.
+   html.pre  = before 12 noon, 23 Dec: rates only, no cart.  html.cdn = before 25 Dec: countdown band shows. */
+window.PF_ORDERS=/[?&]preview=1/.test(location.search)?0:Date.parse('2026-12-23T12:00:00+05:30'); /* ?preview=1 opens ordering early for a test order */
 window.PF_LAUNCH=Date.parse('2026-12-25T00:00:00+05:30');
 (function(n,c){if(n<window.PF_ORDERS)c.add('pre');if(n<window.PF_LAUNCH)c.add('cdn')})(Date.now(),document.documentElement.classList);</script>
 <!-- Google Analytics (visit counting) -->
@@ -124,7 +124,7 @@ html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{dis
     <span class="te" lang="te">డిసెంబర్ 25 నుంచి డెలివరీలు ప్రారంభం</span>
   </div>
   <div class="cdt" role="timer" aria-label="Time left until launch"><div><b id="cdD">00</b><span>Days</span></div><div><b id="cdH">00</b><span>Hours</span></div><div><b id="cdM">00</b><span>Mins</span></div><div><b id="cdS">00</b><span>Secs</span></div></div>
-  <p class="po"><span class="po-pre">Pre-orders open <b>Wednesday, 23 December</b> for 25 December delivery</span><span class="po-open">Pre-orders are open. Book your slot for <b>25 December</b></span></p>
+  <p class="po"><span class="po-pre">Pre-orders open <b>Wednesday, 23 December, 12 noon</b> for 25 December delivery</span><span class="po-open">Pre-orders are open. Book your slot for <b>25 December</b></span></p>
   <p class="n"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.2v.3"/></svg><span><b>Rates below are today's prices.</b> Meat and fish prices change daily, so the price on your delivery date may differ.</span></p>
 </div></section>
 <p class="strip">Pre-orders only. Order by 4 AM for 6–9 AM, by 7 AM for 9 AM–12 PM, by 2 PM for 3–7:30 PM.</p>
@@ -427,7 +427,7 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 </div>
 
 <script src="/appcore/config.js?v=20261222live"></script>
-<script src="/appcore/core.js?v=20261222gg"></script>
+<script src="/appcore/core.js?v=20261222noon"></script>
 <script src="/appcore/lib/qrcode.js"></script>
 <script src="/appcore/pay.js?v=20261222upi"></script>
 <script src="/appcore/map.js?v=20261222apk"></script>
@@ -488,7 +488,7 @@ function ink(){const b=$('#tabs [aria-selected=true]'),i=$('#tabs .rail i');if(b
 function card(i){
   const id=i.id,st=S.items[id]||{},q=cart.get(id),u=U(id),tg=i.bone?`<span class="tg">${BL[i.bone]}</span>`:'';
   const tx=`<h3>${esc(i.name)}</h3>${i.te?`<span class="tn te" lang="te">${esc(i.te)}</span>`:''}`+(`<p class="r"><span>${rate(id)}</span>${tg}</p><p class="ds">${esc(i.note)}</p>${PF.sunOnly(id)?`<span class="vr sun">Sundays only. ${PF.sunOpen()?'Delivery on':'Next delivery'} ${PF.sunNext()}</span>`:pre?'<span class="vr">May change by delivery date</span>':''}`);
-  if(pre||!PF.canSell(S,id))return {tx,ac:PF.soon(S,id)?'<span class="soon">Coming soon</span>':PF.sunOnly(id)&&(pre||st.stock)?'<span class="pre-tag">Opens Saturday</span>':pre?'<span class="pre-tag">Opens 23 Dec</span>':'<span class="soon">Sold out today</span>',ops:null};
+  if(pre||!PF.canSell(S,id))return {tx,ac:PF.soon(S,id)?'<span class="soon">Coming soon</span>':PF.sunOnly(id)&&(pre||st.stock)?'<span class="pre-tag">Opens Saturday</span>':pre?'<span class="pre-tag">23 Dec, 12 noon</span>':'<span class="soon">Sold out today</span>',ops:null};
   return {tx,q,u,ac:q?stp(id,q):`<button class="addb" type="button" data-add="${id}" aria-label="Add ${esc(i.name)}, ${u.fmt(u.def)}">Add</button>`,ops:u.opts.map(w=>`<button type="button" data-set="${id}" data-g="${w}">${u.fmt(w)}</button>`).join('')+'<span></span>'};
 }
 function paint(li,i){
@@ -566,7 +566,7 @@ function change(id,d){if(pre)return;
   if(d>0){const b=$('#bar');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}
 }
 function show(id,open){$(id).hidden=!open;lock(anyOpen());if(open)$(id).scrollTop=0;box()}
-function co(open){if(open&&pre){toast('Pre-orders open on 23 December');return}if(open&&!ready()){toast("Today's rates are still loading");return}show('#co',open);if(open){fill();slots();areas();pays();lines();$('#coBack').focus({preventScroll:true})}}
+function co(open){if(open&&pre){toast('Pre-orders open on 23 December at 12 noon');return}if(open&&!ready()){toast("Today's rates are still loading");return}show('#co',open);if(open){fill();slots();areas();pays();lines();$('#coBack').focus({preventScroll:true})}}
 
 /* ---------- slots: today or tomorrow, each slot closes at its order time ---------- */
 const CUT=PF.CUTOFF;
