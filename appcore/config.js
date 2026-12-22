@@ -11,5 +11,4 @@ window.PF_FIREBASE = {
 /* Cashfree checkout. api = address of the payment server (cashfree-server/worker.js). Empty = checkout is off.
    mode 'sandbox': only a browser opened once with ?cftest=1 sees it, and no real money moves. mode 'production': every customer sees it.
    Never put the Cashfree secret key here: this file is public. */
-/* PAUSED 22 Dec 2026 at the owner's request. To go live again: api:"https://pakkafresh-pay.teluguvartha24.workers.dev" */
-window.PF_PAY = {api:"", mode:"production"};
+window.PF_PAY = {api:"https://pakkafresh-pay.teluguvartha24.workers.dev", mode:"production"};
