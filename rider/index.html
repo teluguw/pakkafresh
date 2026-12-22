@@ -31,8 +31,8 @@ a.btn{text-decoration:none;color:var(--ink)}.sc{font-size:15px;margin:6px 0 0}.j
 <div id="app" style="display:contents"></div>
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222d"></script>
-<script src="../appcore/core.js?v=20261222f"></script>
-<script src="../appcore/map.js?v=20261222d"></script>
+<script src="../appcore/core.js?v=20261222g"></script>
+<script src="../appcore/map.js?v=20261222g"></script>
 <script>
 (() => {
 const {esc, money, act, NODES, idx} = PF;
@@ -46,7 +46,7 @@ const key = o => (o.slot.date || '') + '-' + (o.slot.i == null ? 9 : o.slot.i);
 /* one order card: where to go, who to call, what is in the box, and the one next step */
 function card(o) {
   const road = idx(o.status) >= 6, due = o.pay.status === 'DUE', bz = ui.busy === o.id ? 'disabled' : '';
-  return `<div class="card stack job ${road ? 'road' : ''}"><div class="row between"><b>${o.id}</b>${PF.pill(road ? 'On the way' : 'Pick up at outlet', road ? 'info' : 'warn')}</div>
+  return `<div class="card stack job ${road ? 'road' : ''}"><div class="row between"><div><div class="small mut">Match with the bill on the box</div><b style="font-size:22px">${o.id}</b></div>${PF.pill(road ? 'On the way' : 'Pick up at outlet', road ? 'info' : 'warn')}</div>
     <div><h2>${esc(o.addr.name)}</h2><div style="margin-top:4px">${esc(o.addr.line)}, <b>${esc(area(o))}</b></div>${o.addr.landmark ? `<div class="small mut">Landmark: ${esc(o.addr.landmark)}</div>` : ''}<div class="slot">${esc(o.slot.day)} · ${esc(o.slot.label)}</div></div>
     <div class="row"><a class="btn grow" href="tel:${esc(String(o.addr.phone).replace(/\s/g,''))}">Call</a><a class="btn grow" href="${maps(o)}" target="_blank" rel="noopener">Directions</a></div>
     <ul class="its">${o.items.map(x => `<li><b>${esc(PF.lineQty(x))}</b> ${esc(x.name)}</li>`).join('')}</ul>${o.note ? `<div class="note">${esc(o.note)}</div>` : ''}

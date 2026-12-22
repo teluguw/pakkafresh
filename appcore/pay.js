@@ -69,6 +69,8 @@ async function payCf(id) {
 /* the customer may come back after paying in another app or on a new page: look once per order per visit */
 function recheck(o) { const x = S(o.id); if (x.seen || !PF.gwOn(PF.get())) return; x.seen = true; if (now0 - o.created > 5000) settled(o.id); }
 const now0 = Date.now();
+/* the order ID the customer keeps: the same number is printed on the bill on the box */
+const idCard = o => `<div class="pfp" style="padding:14px 18px"><div class="rw" style="border:0;padding:0"><div><small>Your order ID</small><b style="font-size:24px;letter-spacing:.02em">${esc(o.id)}</b></div><button type="button" class="cp" data-pfp="copy" data-v="${esc(o.id)}">Copy</button></div>${o.status === 'CANCELLED' ? '' : '<p class="q">The bill on your box has the same number.</p>'}</div>`;
 const repaint = id => { const n = document.querySelector('.pfp[data-pay="' + id + '"]'), o = PF.find(id); if (n && o) n.outerHTML = html(o); };
 function bill(o) {
   const old = document.querySelector('.pfb'); if (old) old.remove(); const p = o.pay, B = window.PF_BIZ || {}, area = PF.NODES[o.addr.area];
@@ -80,20 +82,20 @@ function bill(o) {
   <div><b>${paid}</b>${p.label ? ' · ' + esc(p.label) : ''}${p.ref || p.txn ? ' · Ref ' + esc(p.ref || p.txn) : ''}</div><hr><div class="m">Please refrigerate within an hour of delivery. Thank you for ordering.</div><div class="bt"><button type="button" data-pfp="billx">Close</button>${wv ? '' : '<button type="button" class="p" data-pfp="print">Print or save PDF</button>'}</div></div>`;
   document.body.appendChild(d);
 }
+async function copyTxt(b) { let ok = false; try { await navigator.clipboard.writeText(b.dataset.v); ok = true; } catch (err) { const t = document.createElement('textarea'); t.value = b.dataset.v; document.body.appendChild(t); t.select(); try { ok = document.execCommand('copy'); } catch (z) {} t.remove(); } b.textContent = ok ? 'Copied' : 'Hold to copy'; setTimeout(() => { b.textContent = 'Copy'; }, 1500); }
 document.addEventListener('input', e => { if (!e.target.dataset || !e.target.dataset.pfpref) return; const id = e.target.closest('.pfp').dataset.pay; if (e.target.inputMode === 'numeric') e.target.value = e.target.value.replace(/\D/g, ''); S(id).ref = e.target.value; });
 document.addEventListener('click', async e => {
   const b = e.target.closest && e.target.closest('[data-pfp]'); if (!b) { if (e.target.classList && e.target.classList.contains('pfb')) e.target.remove(); return; }
   const a = b.dataset.pfp; if (a === 'billx') return b.closest('.pfb').remove(); if (a === 'print') return window.print();
-  const box = b.closest('.pfp'), id = box && box.dataset.pay, x = S(id), o = PF.find(id); if (!o) return;
+  if (a === 'copy') return copyTxt(b); const box = b.closest('.pfp'), id = box && box.dataset.pay, x = S(id), o = PF.find(id); if (!o) return;
   if (a === 'bill') return bill(o);
   if (a === 'cashfree') return payCf(id);
   if (a === 'tab') { x.tab = b.dataset.v; x.err = ''; x.ref = ''; return repaint(id); }
-  if (a === 'copy') { let ok = false; try { await navigator.clipboard.writeText(b.dataset.v); ok = true; } catch (err) { const t = document.createElement('textarea'); t.value = b.dataset.v; document.body.appendChild(t); t.select(); try { ok = document.execCommand('copy'); } catch (z) {} t.remove(); } b.textContent = ok ? 'Copied' : 'Hold to copy'; setTimeout(() => { b.textContent = 'Copy'; }, 1500); return; }
   if (a === 'saveqr') { const q = qr(upiUrl(PF.get().settings.payTo, o.bill.total, o.id)), n = q.getModuleCount(), c = document.createElement('canvas'), k = 12, m = 4*k; c.width = c.height = n*k + 2*m; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000'; for (let r = 0; r < n; r++) for (let i = 0; i < n; i++) if (q.isDark(r, i)) g.fillRect(m + i*k, m + r*k, k, k);
     const l = document.createElement('a'); l.href = c.toDataURL('image/png'); l.download = 'PakkaFresh-' + o.id + '.png'; document.body.appendChild(l); l.click(); l.remove(); return; }
   if (a === 'sent') { const how = b.dataset.how, ref = x.ref.replace(/\s/g, '').toUpperCase();
     x.err = how === 'upi' ? (/^\d{12}$/.test(ref) ? '' : 'Enter all 12 digits of the UTR.') : (/^[A-Z0-9_-]{6,30}$/.test(ref) ? '' : 'Enter the reference number from your receipt.');
     if (x.err || x.busy) return repaint(id); x.busy = true; repaint(id); const r = await act.sentPayment(id, how, ref); x.busy = false; x.err = r === 'ok' ? '' : r === 'late' ? 'This slot has closed. Call us before paying.' : 'Could not send. Check your internet and try again.'; repaint(id); }
 });
-window.PFPay = {html, bill, qrSvg, upiUrl};
+window.PFPay = {idCard, html, bill, qrSvg, upiUrl};
 })();

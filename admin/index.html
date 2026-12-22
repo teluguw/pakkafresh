@@ -160,10 +160,11 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222d"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261222f"></script>
+<script src="../appcore/core.js?v=20261222g"></script>
 <script src="../appcore/lib/qrcode.js"></script>
-<script src="../appcore/pay.js?v=20261222d"></script>
-<script src="../appcore/map.js?v=20261222d"></script>
+<script src="../appcore/pay.js?v=20261222g"></script>
+<script src="../appcore/map.js?v=20261222g"></script>
+<script src="../appcore/print.js?v=20261222g"></script>
 <script>
 (() => {
 const {esc, money, clock, ago, act, NODES, ITEM, CATS, CATALOG, idx, pill} = PF;
@@ -217,7 +218,9 @@ const dupRef = (s, o) => o.pay.ref ? s.orders.find(x => x.id !== o.id && x.pay.r
 /* the bill is worked out on the customer's phone, so check it against the rates here before trusting the amount */
 const wrongBill = (s, o) => { if (o.by || !o.items.length) return 0; const it = sum(o.items, x => PF.ITEM[x.id] ? PF.amtOf(s, x.id, x.qty) : PF.lineAmt(x)), f = PF.fees(s, it), want = it + f.delivery + f.handling; return o.bill.total < want - 1 ? want : 0; };
 const billWarn = (s, o) => { const w = wrongBill(s, o); return w ? `<div class="flag">The customer's bill is ${money(o.bill.total)}, but these items cost ${money(w)} at the rates you have now. If you did not change the rates after this order, do not accept it.</div>` : ''; };
-const payOff = s => PF.payOn(s) ? '' : `<div class="alert" role="alert" style="animation:none"><div class="grow"><b>Customers cannot order yet</b><br><span>Add your UPI scanner or bank account, and switch payments on.</span></div><button class="btn pri" data-a="tab" data-t="settings">Set up payments</button></div>`;
+/* open for real customers: Cashfree test mode in this browser does not count */
+const openPay = s => { const t = s.settings.payTo; return !!t.on && !!(PF.gwLive || t.upi || t.link || (t.bank && t.bank.acc && t.bank.ifsc)); };
+const payOff = s => openPay(s) ? '' : `<div class="alert" role="alert" style="animation:none"><div class="grow"><b>Customers cannot order yet</b><br><span>Add your UPI scanner or bank account, and switch payments on.</span></div><button class="btn pri" data-a="tab" data-t="settings">Set up payments</button></div>`;
 const kp = (v, l, sub, cls) => `<div class="kpi ${cls || ''}"><span>${l}</span><b class="num">${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
 const ranges = [['0','Today'],['1','Yesterday'],['7','Last 7 days'],['30','Last 30 days'],['all','All time']];
 const inRange = (t, r) => r === 'all' ? true : r === '0' ? t >= dayStart(0) : r === '1' ? t >= dayStart(1) && t < dayStart(0) : t >= dayStart(+r - 1);
@@ -334,7 +337,7 @@ function nextCard(s, o) {
 function msgFor(o) { const n = o.addr.name.split(' ')[0], d = drv(o), st = stage(o);
   if (st === 'pend') return `Hello ${n}, your Pakka Fresh order ${o.id} for ${o.slot.day}, ${o.slot.label} is waiting for payment of ${money(o.bill.total)}. Please open pakkafresh.com, tap My orders and pay to confirm it.${o.pay.rejected ? ' We could not find the payment with reference ' + o.pay.rejected + '. Please check the number.' : ''}`;
   if (st === 'new') return `Hello ${n}, we have received your Pakka Fresh order ${o.id} for ${o.slot.day}, ${o.slot.label}. Items: ${itemsTxt(o)}. Total ${money(o.bill.total)}. Thank you!`;
-  if (st === 'acc') return `Hello ${n}, your Pakka Fresh order ${o.id} is confirmed for ${o.slot.day}, ${o.slot.label}. Items: ${itemsTxt(o)}. Total ${money(o.bill.total)}${isPaid(o) && !isTest(o) ? ', payment received' + (o.pay.ref ? ' (ref ' + o.pay.ref + ')' : '') : ''}. Your bill is in My orders on pakkafresh.com. Thank you!`;
+  if (st === 'acc') return `Hello ${n}, your Pakka Fresh order ${o.id} is confirmed for ${o.slot.day}, ${o.slot.label}. Items: ${itemsTxt(o)}. Total ${money(o.bill.total)}${isPaid(o) && !isTest(o) ? ', payment received' + (o.pay.ref ? ' (ref ' + o.pay.ref + ')' : '') : ''}. The bill on your box has the same order ID. Thank you!`;
   if (st === 'road') return `Hello ${n}, your Pakka Fresh order ${o.id} is on the way${d ? ' with ' + d.name + (d.phone ? ' (' + d.phone + ')' : '') : ''}. ${o.pay.status === 'DUE' ? 'Please keep ' + money(o.bill.total) + ' ready (cash or UPI).' : 'It is already paid.'}`;
   if (st === 'done') return `Hello ${n}, your Pakka Fresh order ${o.id} is delivered. Please put it in the fridge within an hour. Thank you for ordering!`;
   return `Hello ${n}, your Pakka Fresh order ${o.id} was cancelled. Sorry for the trouble.`; }
@@ -354,14 +357,19 @@ function detail(s) {
     <div class="card stack"><div class="row between"><b>Customer</b><div class="row" style="gap:8px"><a class="btn sm" href="tel:${digits(o.addr.phone)}">Call</a><a class="btn sm pri" target="_blank" rel="noopener" href="${waLink(o.addr.phone, msgFor(o))}">WhatsApp update</a></div></div>
       <dl class="kv"><dt>Name</dt><dd>${esc(o.addr.name)}</dd><dt>Mobile</dt><dd class="num">${esc(o.addr.phone)}</dd><dt>Address</dt><dd>${esc(o.addr.line)}${NODES[o.addr.area] ? ', ' + esc(NODES[o.addr.area].name) : ''}</dd>${o.addr.landmark ? `<dt>Landmark</dt><dd>${esc(o.addr.landmark)}</dd>` : ''}${o.addr.gps ? `<dt>Location</dt><dd><a class="link" style="padding:0" href="https://www.google.com/maps?q=${o.addr.gps.lat},${o.addr.gps.lng}" target="_blank" rel="noopener">Open in Google Maps</a></dd>` : ''}<dt>Delivery slot</dt><dd>${esc(o.slot.day)}, ${esc(o.slot.label)}</dd></dl>
       ${d && d.phone && st !== 'done' && st !== 'cx' ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(d.phone, 'Delivery ' + o.id + ': ' + o.addr.name + ', ' + o.addr.phone + '. ' + o.addr.line + (NODES[o.addr.area] ? ', ' + NODES[o.addr.area].name : '') + (o.addr.landmark ? ' (near ' + o.addr.landmark + ')' : '') + '. ' + (o.addr.gps ? 'Map: https://www.google.com/maps?q=' + o.addr.gps.lat + ',' + o.addr.gps.lng + '. ' : '') + 'Items: ' + itemsTxt(o) + '. ' + (o.pay.status === 'DUE' ? 'Collect ' + money(o.bill.total) + '.' : 'Paid already.'))}">Send address to ${esc(d.name)} on WhatsApp</a>` : ''}</div>
+    <div class="card stack"><div class="row between"><b>Bill ${o.id}</b>${o.printed ? pill('Printed ' + clock(o.printed), 'ok') : pill('Not printed', 'mut')}</div>
+      <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn sm pri" data-a="print" data-id="${o.id}">${o.printed ? 'Print again' : 'Print bill'} · ${PFPrint.get().copies === 2 ? '2 copies' : '1 copy'}</button>${digits(o.addr.phone) ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(o.addr.phone, PFPrint.text(o))}">Send bill on WhatsApp</a>` : ''}<button class="btn sm gh" data-a="bill" data-id="${o.id}">View bill</button></div></div>
     <div class="card stack"><b>Items</b>${o.items.map(x => `<div class="row between"><span><b>${esc(PF.lineQty(x))}</b> ${esc(x.name)}${x.rate ? ` <span class="small mut">${PF.rateTxt(x.id, x.rate)}</span>` : ''}</span><span class="num">${money(PF.lineAmt(x))}</span></div>`).join('')}
       <dl class="kv num" style="border-top:1px dashed var(--line);padding-top:10px"><dt>Items</dt><dd>${money(o.bill.items)}</dd><dt>Delivery</dt><dd>${o.bill.delivery ? money(o.bill.delivery) : 'Free'}</dd><dt>Handling</dt><dd>${money(o.bill.handling)}</dd>${o.bill.discount ? `<dt>Discount</dt><dd>−${money(o.bill.discount)}</dd>` : ''}<dt><b style="color:var(--ink)">Total</b></dt><dd><b>${money(o.bill.total)}</b></dd></dl></div>
     <div class="card stack"><div class="row between"><b>Payment</b>${payTxt(o)}</div><dl class="kv"><dt>Method</dt><dd>${esc(o.pay.label || '–')}</dd>${o.pay.gateway ? `<dt>Gateway</dt><dd>${esc(o.pay.gateway)}${isTest(o) ? ' (test mode)' : ''}</dd>` : ''}${o.pay.ref || o.pay.txn ? `<dt>Reference</dt><dd class="num">${esc(o.pay.ref || o.pay.txn)}</dd>` : ''}${o.pay.confirmedAt ? `<dt>Confirmed</dt><dd>${dstamp(o.pay.confirmedAt)} by ${esc(o.pay.confirmedBy || '')}</dd>` : ''}<dt>Amount</dt><dd class="num">${money(o.bill.total)}</dd></dl>
-      ${isTest(o) && isPaid(o) ? `<p class="note" style="margin:0">Test payment: no money was taken for this order.</p>` : ''}<button class="btn sm gh" data-a="bill" data-id="${o.id}">Print bill</button></div>
+      ${isTest(o) && isPaid(o) ? `<p class="note" style="margin:0">Test payment: no money was taken for this order.</p>` : ''}</div>
     <div class="card"><b>History</b><ul class="tl" style="margin-top:8px">${o.timeline.map(t => `<li><span>${esc(({PAYMENT_PENDING:'Waiting for payment', PLACED:'Order placed', ACCEPTED:'Accepted by outlet', OUT_FOR_DELIVERY:'Out for delivery', DELIVERED:'Delivered', COMPLETED:'Closed', CANCELLED:'Cancelled'})[t.s] || (PF.ST[t.s] ? PF.ST[t.s][0] : t.s))}</span><span class="num mut">${dstamp(t.t)}</span></li>`).join('')}</ul></div>
   </div></aside>`;
 }
 const printBill = o => PFPay.bill(o);
+const toPrinter = o => PFPrint.print(o).then(ok => { if (ok) act.printed(o.id); else toast('Could not open the printer. Check that it is on.'); });
+/* prints by itself when an order is accepted, if that is switched on for this computer */
+const autoPrint = id => { if (!PFPrint.get().auto) return; setTimeout(() => { const o = PF.find(id); if (o && !o.printed) toPrinter(o); }, 700); };
 
 /* ---------- New order: WhatsApp, phone, walk-in and bulk orders typed in by the outlet ---------- */
 const NW = {rows:[{k:0}], next:1, bulk:false, enquiry:null, found:null};
@@ -419,7 +427,7 @@ async function nwSave(s) {
   ui.nbusy = false;
   if (!id) { ui.nerr = 'Could not save. Check your internet and try again.'; return render(); }
   if (NW.enquiry) act.closeEnquiry(NW.enquiry, 'Order ' + id);
-  nwReset(); ui.nerr = ''; ui.sel = id; toast(walk ? 'Counter sale saved' : 'Order ' + id + ' created'); render();
+  nwReset(); ui.nerr = ''; ui.sel = id; toast(walk ? 'Counter sale saved' : 'Order ' + id + ' created'); autoPrint(id); render();
 }
 
 
@@ -542,7 +550,7 @@ function areasTab(s) {
 
 /* ---------- Settings: charges, payment methods, login, start fresh ---------- */
 function payBox(s) {
-  const t = s.settings.payTo, k = t.bank || {}, on = PF.payOn(s), v = (n, d) => esc(lv[n] !== undefined ? lv[n] : d || '');
+  const t = s.settings.payTo, k = t.bank || {}, on = openPay(s), v = (n, d) => esc(lv[n] !== undefined ? lv[n] : d || '');
   const inp = (id, label, d, ph, x) => `<label class="field">${label}<input id="${id}" data-lv="${id}" value="${v(id, d)}" placeholder="${ph}" autocomplete="off" ${x || ''}></label>`;
   return `<h2 class="sec" style="margin-top:0">Receive payments</h2>
   <div class="card stack"><div class="row between"><div><b>${on ? 'Customers can pay and order' : 'Payments are off'}</b><div class="small mut">${on ? 'They pay to the details below, then send you the reference number.' : 'Until this is on, nobody can place an order on the website or the app.'}</div></div><button class="sw ${t.on ? 'on' : ''}" data-a="payOn" role="switch" aria-checked="${!!t.on}" aria-label="Take payments"></button></div>
@@ -584,6 +592,10 @@ function settingsTab(s) {
   ${payBox(s)}
   <div class="card row" style="gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:6px"><label class="field" style="width:150px">Delivery ₹<input id="fd" data-lv="fd" inputmode="numeric" placeholder="${f.delivery}"></label><label class="field" style="width:190px">Free delivery from ₹<input id="ff" data-lv="ff" inputmode="numeric" placeholder="${f.freeAt}"></label><label class="field" style="width:150px">Handling ₹<input id="fh" data-lv="fh" inputmode="numeric" placeholder="${f.handling}"></label><button class="btn pri" data-a="saveFees">Save charges</button></div>
   <p class="small mut" style="margin:0">Now: ${money(f.delivery)} delivery below ${money(f.freeAt)}, free from ${money(f.freeAt)}; ${money(f.handling)} handling per order. The website and the app use these at once.</p>
+  <h2 class="sec">Bill printer</h2>
+  <div class="card stack">${(p => `<div class="small mut">Install the TVS printer on this computer first, then print a test bill. In the print window, choose the TVS printer as the destination.</div>
+    <div class="row" style="gap:22px;flex-wrap:wrap"><div><div class="small mut" style="margin-bottom:6px">Paper roll</div><div class="chips">${[[80,'80 mm (3 inch)'],[58,'58 mm (2 inch)']].map(x => `<button class="${p.w === x[0] ? 'on' : ''}" data-a="prW" data-v="${x[0]}">${x[1]}</button>`).join('')}</div></div><div><div class="small mut" style="margin-bottom:6px">Copies</div><div class="chips">${[[2,'Customer and shop'],[1,'Customer only']].map(x => `<button class="${p.copies === x[0] ? 'on' : ''}" data-a="prC" data-v="${x[0]}">${x[1]}</button>`).join('')}</div></div></div>
+    <div class="row between"><div><b>Print when I accept an order</b><div class="small mut">For this computer only. Leave it off on phones.</div></div><button class="sw ${p.auto ? 'on' : ''}" data-a="prAuto" role="switch" aria-checked="${p.auto}" aria-label="Print when I accept an order"></button></div><div><button class="btn pri sm" data-a="prTest">Print a test bill</button></div>`)(PFPrint.get())}</div>
   <h2 class="sec">New order alert</h2>
   <div class="card row between"><div><b>Ring until I accept</b><div class="small mut">The dashboard beeps every few seconds while a new order is waiting. Keep this page open on the counter phone or laptop.</div></div><button class="sw ${ui.sound ? 'on' : ''}" data-a="sound" role="switch" aria-checked="${ui.sound}" aria-label="New order sound"></button></div>
   <h2 class="sec">Start fresh</h2>
@@ -699,8 +711,8 @@ app.addEventListener('click', e => {
   else if (a === 'enqOrder') { const q = s.enquiries.find(x => x.id === t.dataset.id); nwReset(); NW.enquiry = q.id; NW.bulk = true; lv.nsrc = 'bulk'; lv.nph = digits(q.phone); lv.nnm = q.name; lv.nnote = q.need + (q.when ? ' (needed ' + q.when + ')' : ''); const ar = PF.AREA_IDS.find(k => NODES[k].name.toLowerCase() === String(q.area || '').toLowerCase()); if (ar) lv.nar = ar; nwLookup(s); ui.sel = '__new'; }
   else if (a === 'enqClose') { if (confirm('Close this bulk request without an order?')) act.closeEnquiry(t.dataset.id, 'Closed without order'); }
   /* the order steps */
-  else if (a === 'accept') { act.accept(id); toast(id + ' accepted. Assign a delivery partner next.'); }
-  else if (a === 'confirmPay') { const ref = (lv.prf || '').trim().toUpperCase(), dup = o && dupRef(s, o); if (dup && !confirm('This reference was already used for ' + dup.id + '. Accept anyway?')) return; act.confirmPay(id, ref).then(x => { if (x === 'ok') toast(id + ' paid and accepted. Assign a delivery partner next.'); else if (x === 'state') toast('This order has changed. Check it again.'); }); lv.prf = ''; }
+  else if (a === 'accept') { act.accept(id).then(r => { if (r !== 'error') autoPrint(id); }); toast(id + ' accepted. Assign a delivery partner next.'); }
+  else if (a === 'confirmPay') { const ref = (lv.prf || '').trim().toUpperCase(), dup = o && dupRef(s, o); if (dup && !confirm('This reference was already used for ' + dup.id + '. Accept anyway?')) return; act.confirmPay(id, ref).then(x => { if (x === 'ok') { toast(id + ' paid and accepted. Assign a delivery partner next.'); autoPrint(id); } else if (x === 'state') toast('This order has changed. Check it again.'); }); lv.prf = ''; }
   else if (a === 'payMissing') { if (!confirm('Tell the customer this payment was not found?\n\nThe order goes back to waiting for payment.')) return; act.payMissing(id); ui.sel = null; toast(id + ' is waiting for payment again'); }
   else if (a === 'refundSent') { if (!confirm('Have you sent ' + money(o.bill.total) + ' back to ' + o.addr.name + '?\n\nThis only records it. It does not move money.')) return; act.refundSent(id, (lv.rfr || '').trim()); lv.rfr = ''; toast('Refund recorded'); }
   else if (a === 'noMoney') { if (!confirm('No payment came for this order?')) return; act.noMoneyCame(id); }
@@ -721,6 +733,11 @@ app.addEventListener('click', e => {
   else if (a === 'refund') { if (!confirm('Have you sent ' + money(o.bill.total) + ' back to the customer? This only records it.')) return; act.refund(id); toast('Refund recorded'); }
   else if (a === 'closeIssue') act.closeIssue(id);
   else if (a === 'bill') { if (o) printBill(o); return; }
+  else if (a === 'print') { if (o) toPrinter(o); return; }
+  else if (a === 'prW') PFPrint.set({w:+t.dataset.v});
+  else if (a === 'prC') PFPrint.set({copies:+t.dataset.v});
+  else if (a === 'prAuto') PFPrint.set({auto:!PFPrint.get().auto});
+  else if (a === 'prTest') { PFPrint.print(PFPrint.sample()); return; }
   /* exports */
   else if (a === 'csvOrders') { csv('pakkafresh-orders', ['Order','Placed','Channel','Customer','Mobile','Area','Address','Slot day','Slot','Items','Items total','Delivery','Handling','Discount','Total','Payment status','Payment method','Reference','Test payment','Delivery partner','Status'], orderRows(s).map(x => [x.id, dstamp(x.created), srcName(x), x.addr.name, x.addr.phone, areaName(x), x.addr.line, x.slot.day, x.slot.label, itemsTxt(x), x.bill.items, x.bill.delivery, x.bill.handling, x.bill.discount, x.bill.total, x.pay.status, x.pay.label, x.pay.ref || x.pay.txn || '', isTest(x) ? 'Yes' : 'No', drv(x) ? drv(x).name : '', STG[stage(x)][0]])); return; }
   else if (a === 'csvPay') { csv('pakkafresh-payments', ['Date and time','Order','Customer','Mobile','Method','Gateway','Reference','Amount','Type','Test payment'], txnRows(s).map(x => [dstamp(x.t), x.o.id, x.o.addr.name, x.o.addr.phone, x.o.pay.label, x.o.pay.gateway || '', x.kind === 'refund' ? x.o.pay.refundRef || x.o.pay.ref || '' : x.o.pay.ref || x.o.pay.txn || '', x.amt, x.kind === 'pay' ? 'Payment' : x.kind === 'check' ? 'To check' : x.kind === 'refund' ? 'Refund' : 'To collect', x.test ? 'Yes' : 'No'])); return; }

@@ -89,10 +89,10 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222d"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261222f"></script>
+<script src="../appcore/core.js?v=20261222g"></script>
 <script src="../appcore/lib/qrcode.js"></script>
-<script src="../appcore/pay.js?v=20261222d"></script>
-<script src="../appcore/map.js?v=20261222d"></script>
+<script src="../appcore/pay.js?v=20261222g"></script>
+<script src="../appcore/map.js?v=20261222g"></script>
 <script>
 (() => {
 const {esc, money, clock, act, NODES, ITEM, CATS, CATALOG, SLOTS, METHODS, idx} = PF;
@@ -162,7 +162,7 @@ function track(s) {
   const rate = i >= 9 ? `<div class="card stack"><b>${o.rating ? 'Thanks for rating' : 'How was your order?'}</b><div class="stars">${[1,2,3,4,5].map(n => `<button class="${o.rating>=n?'on':''}" data-a="rate" data-n="${n}" aria-label="${n} out of 5">${n}</button>`).join('')}</div>${o.issue ? `<p class="small mut" style="margin:0">Issue reported: ${esc(o.issue.text)}. ${o.pay.status==='REFUNDED'?'Refund issued.':o.issue.open?'Our team is checking.':'Closed by support.'}</p>` : `<button class="link" data-a="issue" style="align-self:flex-start">Report a wrong or missing item</button>`}</div>` : '';
   return `<div class="stack">
     <div class="hero" style="${cx?'background:#3A4640':''}"><div class="small" style="color:#CFE5D7">${o.id} · ${esc(o.slot.day)}, ${esc(o.slot.label)}</div><h1>${h[0]}</h1><p>${sub}</p></div>
-    ${PFPay.html(o)}${PFMap.track(o)}
+    ${PFPay.idCard(o)}${PFPay.html(o)}${PFMap.track(o)}
     ${r && !cx && i < 9 ? `<div class="card row between"><div><b>${esc(r.name)}</b><div class="small mut">Your delivery partner${r.bike ? ' · ' + esc(r.bike) : ''}</div></div>${r.phone ? `<a class="tel num" href="tel:${esc(String(r.phone).replace(/\s/g,''))}">Call ${esc(r.phone)}</a>` : ''}</div>` : ''}
     ${steps}${rate}
     <div class="card stack"><b>Items</b>${o.items.map(x => `<div class="row between"><span>${esc(PF.lineQty(x))} ${esc(x.name)}</span><span class="num">${money(PF.lineAmt(x))}</span></div>`).join('')}

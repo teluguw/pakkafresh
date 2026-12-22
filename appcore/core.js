@@ -159,7 +159,7 @@ const local = (() => {
     async shared(fn) { fresh(); fn(L.shared); wr(); },
     async order(id, fn) { fresh(); const o = L.orders[id]; if (!o) return null; const r = fn(o, mem); wr(); return r; },
     async patch(id, p) { fresh(); if (L.orders[id]) { Object.assign(L.orders[id], p); wr(); } },
-    async addOrder(o) { fresh(); L.orders[o.id] = clean(o); wr(); },
+    async addOrder(o) { fresh(); if (L.orders[o.id]) throw Object.assign(new Error('taken'), {code:'already-exists'}); L.orders[o.id] = clean(o); wr(); },
     async member(kind, id, patch) { fresh(); if (patch === null) delete L[kind][id]; else L[kind][id] = Object.assign(L[kind][id] || {}, patch); wr(); },
     async register(p) { fresh(); L[collName()][uid()] = Object.assign({approved:true, online:true}, p); wr(); },
     reset() { L = seed(); lset(KEY, L); cast(); apply(); } };
@@ -219,7 +219,9 @@ const live = (() => {
     shared(fn) { const sh = clean({items:mem.items, areas:mem.areas, settings:mem.settings, partners:mem.partners}); fn(sh); return db.doc('shared/main').set(sh); },
     order(id, fn) { const ref = db.doc('orders/' + id); return db.runTransaction(async tx => { const d = await tx.get(ref); if (!d.exists) return null; const o = d.data(); const r = fn(o, mem); tx.set(ref, clean(o)); return r; }); },
     patch(id, p) { return db.doc('orders/' + id).update(p); },
-    addOrder(o) { return db.doc('orders/' + o.id).set(clean(o)); },
+    addOrder(o) { const ref = db.doc('orders/' + o.id); if (role !== 'admin') return ref.set(clean(o));
+      /* the database lets an admin write over any order, so look first */
+      return db.runTransaction(async tx => { if ((await tx.get(ref)).exists) throw Object.assign(new Error('taken'), {code:'already-exists'}); tx.set(ref, clean(o)); }); },
     member(kind, id, patch) { const ref = db.doc(kind + '/' + id); return patch === null ? ref.delete() : ref.set(clean(patch), {merge:true}); },
     async register(p) { const ref = db.doc(collName() + '/' + uid); p = Object.assign({created:now()}, p);
       if (role === 'customer') return ref.set(clean(p));
@@ -287,7 +289,10 @@ const appRider = d => d && String(d.pid || '').startsWith('r:') ? String(d.pid).
 const setMan = (o, d) => { o.riderId = appRider(d); o.offerTo = null; o.noRider = false; delete o.track; if (!o.riderId) o.rider = null; else o.rider = {name:d.name, phone:d.phone || '', bike:d.bike || ''}; };
 const guard = p => Promise.resolve(p).catch(e => { console.error(e); try { window.dispatchEvent(new CustomEvent('pf-error', {detail:e && e.code === 'permission-denied' ? 'You do not have permission for that.' : 'Could not save. Check your internet and try again.'})); } catch (x) {} return 'error'; });
 const ord = (id, fn) => guard(drv.order(id, fn));
-const newId = () => 'PF-' + String(Math.floor(now()/1000) % 1000000).padStart(6,'0') + String(Math.floor(Math.random()*10));
+/* order ID: PF- then day, month and 4 digits (PF-24124821). The customer sees it, and the same number is on the printed bill.
+   An ID that is already taken is refused by the database, and the order gets another one */
+const newId = () => { const d = new Date(), p = n => String(n).padStart(2,'0'); return 'PF-' + p(d.getDate()) + p(d.getMonth() + 1) + code(4); };
+async function addNew(o) { for (let i = 0; ; i++) { try { await drv.addOrder(o); return o.id; } catch (e) { if (i > 3 || !['permission-denied','already-exists'].includes(e && e.code)) { await guard(Promise.reject(e)); return null; } o.id = newId(); } } }
 const act = {
   register: p => guard(drv.register(p)),
   saveProfile: patch => mem.me ? guard(drv.member(collName(), mem.me.uid, patch)) : Promise.resolve(),
@@ -296,7 +301,7 @@ const act = {
   place(cart, coupon, addr, slot, method, app, src) { const o = build(mem, cart, coupon, addr, slot, method, newId(), now(), app, src); o.uid = mem.me ? mem.me.uid : drv.uid();
     /* the order waits for payment; it reaches the outlet once the customer has paid and sent the reference */
     o.status = 'PAYMENT_PENDING'; o.timeline = [{s:'PAYMENT_PENDING', t:o.created}]; o.pay = {method:'', label:'Online payment', gateway:'', status:'UNPAID', test:false, txn:''};
-    return guard(drv.addOrder(o)).then(r => r === 'error' ? null : o.id); },
+    return addNew(o); },
   /* customer: I have paid, this is the reference */
   sentPayment: (id, how, ref) => ord(id, o => { if (o.status !== 'PAYMENT_PENDING') return 'state'; if (!payOpen(o)) return 'late';
     Object.assign(o.pay, {method:how, label:({upi:'UPI', bank:'Bank transfer', link:'Payment link', cashfree:'Cashfree'})[how] || 'Online payment', ref, status:'VERIFY', saidAt:now(), rejected:''}); setSt(o, 'PLACED'); return 'ok'; }),
@@ -326,7 +331,8 @@ const act = {
     if (p.enquiry) o.fromEnquiry = p.enquiry;
     setSt(o, 'ACCEPTED');
     if (p.src === 'walkin') { b.delivery = 0; b.total = b.items + b.handling - b.discount; o.pay.status = 'COLLECTED'; setSt(o, 'DELIVERED'); setSt(o, 'COMPLETED'); }
-    return guard(drv.addOrder(o)).then(r => r === 'error' ? null : o.id); },
+    return addNew(o); },
+  printed: id => ord(id, o => { o.printed = now(); }),
   /* a bulk-order request from the website: the outlet calls back with a quote */
   enquire(p) { const t = now(), e = {id:'BQ-' + String(Math.floor(t/1000) % 1000000).padStart(6,'0'), kind:'enquiry', uid:mem.me ? mem.me.uid : drv.uid(), created:t, status:'OPEN', timeline:[{s:'OPEN', t}], src:'website', bulk:true, name:p.name, phone:p.phone, area:p.area, need:p.need, when:p.when || '', items:[], bill:{items:0,delivery:0,handling:0,discount:0,total:0}, pay:{method:'', label:'', status:'NONE'}, addr:{name:p.name, phone:p.phone, area:p.area, line:''}, slot:{day:'', label:''}};
     return guard(drv.addOrder(e)).then(r => r === 'error' ? null : e.id); },
