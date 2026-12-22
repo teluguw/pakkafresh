@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function ok(c) {
+      return request.auth != null
+        && exists(/databases/$(db)/documents/$(c)/$(request.auth.uid))
+        && get(/databases/$(db)/documents/$(c)/$(request.auth.uid)).data.approved == true;
+    }
+    function owner() {
+      return get(/databases/$(db)/documents/meta/owner).data.uid == request.auth.uid;
+    }
+    // first person to register on the admin dashboard becomes the owner
+    match /meta/owner {
+      allow read: if true;
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+    }
+    // rates, stock, areas, payment settings: everyone reads, only admins change
+    match /shared/main {
+      allow read: if true;
+      allow write: if ok('admins');
+    }
+    match /customers/{u} {
+      allow read: if request.auth != null && (u == request.auth.uid || ok('admins'));
+      allow write: if request.auth != null && u == request.auth.uid;
+    }
+    match /riders/{u} {
+      allow read: if request.auth != null && (u == request.auth.uid || ok('admins'));
+      allow create: if request.auth != null && u == request.auth.uid && request.resource.data.approved == false;
+      allow update: if ok('admins') || (request.auth != null && u == request.auth.uid && request.resource.data.approved == resource.data.approved);
+      allow delete: if ok('admins');
+    }
+    match /admins/{u} {
+      allow read: if request.auth != null && (u == request.auth.uid || ok('admins'));
+      allow create: if request.auth != null && ((u == request.auth.uid && (request.resource.data.approved == false || owner())) || ok('admins'));
+      allow update, delete: if ok('admins');
+    }
+    // orders: only an admin can say an order is paid. A customer sees only their own orders, a rider only the ones given to him
+    match /orders/{id} {
+      function mine() { return request.auth != null && resource.data.uid == request.auth.uid; }
+      function was() { return resource.data; }
+      function now() { return request.resource.data; }
+      function only(k) { return now().diff(was()).affectedKeys().hasOnly(k); }
+      // a new customer order is always unpaid; a bulk request carries no order at all
+      function newOrder() {
+        return now().uid == request.auth.uid && now().get('driver', null) == null && now().get('riderId', null) == null && now().get('by', null) == null
+          && ((now().get('kind', '') == 'enquiry' && now().status == 'OPEN')
+            || (now().get('kind', '') == '' && now().status == 'PAYMENT_PENDING' && now().pay.status == 'UNPAID'));
+      }
+      // "I have paid, this is the reference": the outlet still has to confirm it
+      function paidClaim() {
+        return only(['status', 'timeline', 'pay']) && was().status == 'PAYMENT_PENDING' && was().pay.status == 'UNPAID'
+          && now().status == 'PLACED' && now().pay.status == 'VERIFY';
+      }
+      function cancels() {
+        return only(['status', 'timeline', 'cancel', 'pay', 'offerTo', 'riderId', 'noRider'])
+          && was().status in ['PAYMENT_PENDING', 'PLACED', 'ACCEPTED', 'PREPARING', 'RIDER_ASSIGNED', 'RIDER_ARRIVED'] && now().status == 'CANCELLED'
+          && (now().pay.status == was().pay.status
+            || (now().pay.status == 'REFUND_DUE' && (was().pay.status in ['PAID', 'COLLECTED'] || (was().pay.status == 'VERIFY' && now().pay.unconfirmed == true)))
+            || (now().pay.status == 'REFUNDED' && was().pay.test == true));
+      }
+      function feedback() {
+        return only(['rating', 'issue', 'status', 'timeline'])
+          && (now().status == was().status || (was().status == 'DELIVERED' && now().status == 'COMPLETED'));
+      }
+      function riderStep() {
+        return ok('riders') && was().get('riderId', '') == request.auth.uid && only(['status', 'timeline', 'packed', 'trip', 'track', 'unreachable'])
+          && now().status in [was().status, 'OUT_FOR_DELIVERY', 'DELIVERED', 'COMPLETED'] && was().status != 'CANCELLED';
+      }
+      allow read: if mine() || (request.auth != null && resource.data.get('riderId', '') == request.auth.uid && ok('riders')) || ok('admins');
+      allow create: if request.auth != null && (ok('admins') || newOrder());
+      allow update: if ok('admins') || (mine() && (paidClaim() || cancels() || feedback())) || riderStep();
+    }
+  }
+}

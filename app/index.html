@@ -64,6 +64,7 @@ h2.sec{font-size:18px;margin:22px 0 10px}
 .steps li.now{color:var(--ink);font-weight:700}.steps li.now::before{border-color:var(--leaf);box-shadow:0 0 0 4px var(--leaf-soft)}
 .hero{background:var(--leaf2);color:#fff;border-radius:var(--r);padding:18px}
 .hero h1{font-size:24px}.hero p{margin:6px 0 0;color:#CFE5D7}
+.dlv{flex:1;min-width:0;border:0;background:none;text-align:right;min-height:44px;color:inherit}.dlv small{display:block;font-size:12px;opacity:.75}.dlv b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
 .ocard{display:block;width:100%;text-align:left}
 .stars{display:flex;gap:6px}.stars button{width:48px;height:48px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-weight:800;font-size:17px}
 .stars button.on{background:var(--leaf);border-color:var(--leaf);color:#fff}
@@ -88,9 +89,10 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222d"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261222c"></script>
+<script src="../appcore/core.js?v=20261222d"></script>
 <script src="../appcore/lib/qrcode.js"></script>
-<script src="../appcore/pay.js?v=20261222c"></script>
+<script src="../appcore/pay.js?v=20261222d"></script>
+<script src="../appcore/map.js?v=20261222d"></script>
 <script>
 (() => {
 const {esc, money, clock, act, NODES, ITEM, CATS, CATALOG, SLOTS, METHODS, idx} = PF;
@@ -101,7 +103,8 @@ let d = Object.assign({name:'', phone:'', area:'gachibowli', line:'', landmark:'
 if (!(d.slot >= 0 && d.slot < PF.SLOTS.length)) d.slot = 0;
 const keep = () => { PF.local.set('pf.cart', cart); PF.local.set('pf.draft', d); };
 const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); };
-const pinFor = () => d.pin || {x:NODES[d.area].x+.035, y:NODES[d.area].y+.03};
+let plc = PFPlace.saved(); if (plc) d.area = plc.area;
+const choose = () => PFPlace.choose(p => { plc = p; d.area = p.area; ui.err = ''; keep(); render(); });
 const isoDay = i => { const t = new Date(Date.now() + i*864e5); return t.getFullYear() + '-' + String(t.getMonth()+1).padStart(2,'0') + '-' + String(t.getDate()).padStart(2,'0'); };
 const dayLabel = i => { const t = new Date(Date.now() + i*864e5); return (i ? 'Tomorrow' : 'Today') + ', ' + t.toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'}); };
 /* keep the chosen slot bookable: past a slot's cut-off it moves to the next open one */
@@ -113,8 +116,7 @@ window.addEventListener('pf-error', e => toast(e.detail));
 
 function header(s, title, back) {
   if (back) return `<header class="top"><button class="back" data-a="go" data-v="${back}" aria-label="Back">‹</button><h2 style="font-size:19px">${esc(title)}</h2></header>`;
-  const opts = PF.AREA_IDS.slice().sort((a,b) => (s.areas[b]-s.areas[a]) || NODES[a].name.localeCompare(NODES[b].name)).map(a => `<option value="${a}" ${a===d.area?'selected':''} ${s.areas[a]?'':'disabled'}>${esc(NODES[a].name)}${s.areas[a]?'':' (coming soon)'}</option>`).join('');
-  return `<header class="top"><div class="grow"><img class="lg" src="../assets/brand/logo-row.webp" width="521" height="176" alt="Pakka Fresh"></div><label class="small mut" for="areaSel">Deliver to</label><select id="areaSel">${opts}</select></header>`;
+  return `<header class="top"><img class="lg" src="../assets/brand/logo-row.webp" width="521" height="176" alt="Pakka Fresh"><button class="dlv" data-a="place"><small>Deliver to</small><b>${plc ? esc(plc.flat + ', ' + plc.apt) : 'Add your address'}</b></button></header>`;
 }
 function stepper(id, s) {
   const it = s.items[id], q = cart[id] || 0, u = PF.U(id);
@@ -124,7 +126,7 @@ function stepper(id, s) {
 }
 function shop(s) {
   const rows = CATALOG.filter(i => i.cat === ui.cat).map(i => `<div class="rate"><div class="grow"><h3>${esc(i.name)}${i.te ? ` <span class="small mut" lang="te">${esc(i.te)}</span>` : ''}</h3><div class="small mut">${esc(i.soon ? 'Coming soon' : i.note)}${i.bone ? ' · ' + (i.bone === 'bone' ? 'With bone' : 'Boneless') : ''}</div>${i.soon ? '' : `<div class="price num" style="margin-top:4px">${PF.rateTxt(i.id, s.items[i.id].price)}</div>`}</div>${stepper(i.id, s)}</div>`).join('');
-  return `<div class="locbar"><span class="small mut">Delivering to <b style="color:var(--ink)">${esc(NODES[d.area].name)}</b>${d.gps?' · from your location':''}</span><button class="btn sm loc" data-a="locate" ${ui.locating?'disabled':''}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg>${ui.locating?'Finding you…':'Use my current location'}</button></div>
+  return `${plc ? '' : `<button class="btn pri block" data-a="place">Use my current location</button>`}
   <p class="small mut" style="margin:0">Pre-order now. We cut it fresh and deliver in your slot. Today's rates.</p>
   <div class="cats">${CATS.map(c => `<button class="${c[0]===ui.cat?'on':''}" data-a="cat" data-c="${c[0]}">${c[1]}</button>`).join('')}</div>
   <div class="rates">${rows}</div>`;
@@ -142,11 +144,7 @@ function cartView(s) {
   <div class="card stack">
     <label class="field">Your name<input id="f-name" data-f="name" value="${esc(d.name)}" autocomplete="name" placeholder="Full name"></label>
     <label class="field">Mobile number<input id="f-phone" data-f="phone" value="${esc(d.phone)}" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10 digit number"></label>
-    <label class="field">Flat, building, street<input id="f-line" data-f="line" value="${esc(d.line)}" autocomplete="street-address" placeholder="Flat 302, Sri Sai Residency"></label>
-    <label class="field">Landmark (optional)<input id="f-landmark" data-f="landmark" value="${esc(d.landmark)}" placeholder="Near the temple"></label>
-    <button class="btn loc block" data-a="locate" ${ui.locating?'disabled':''}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg>${ui.locating?'Finding you…':'Use my current location'}</button>
-    <div><div class="row between" style="margin-bottom:6px"><b>${esc(NODES[d.area].name)}</b><span class="small mut">Tap the map to set your exact spot</span></div><canvas class="map" id="pick" data-pick="1"></canvas></div>
-    ${PF.live ? '' : '<button class="link" data-a="sample" style="align-self:flex-start">Fill sample details for the demo</button>'}
+    ${plc ? `<div style="border-top:1px solid var(--line);padding-top:12px"><b>${esc(plc.flat)}, ${esc(plc.apt)}</b><div>${esc(plc.line)}</div>${plc.landmark ? `<div class="small mut">Landmark: ${esc(plc.landmark)}</div>` : ''}</div><button class="btn block" data-a="place">Change address or map pin</button>` : `<button class="btn pri block" data-a="place">Use my current location</button>`}
   </div>
   <h2 class="sec">Bill</h2>
   <div class="card bill num"><span>Item total</span><span>${money(b.items)}</span><span>Delivery fee${b.delivery?' (free from ' + money(s.settings.fees.freeAt) + ')':''}</span><span>${b.delivery?money(b.delivery):'Free'}</span><span>Handling</span><span>${money(b.handling)}</span>${b.discount?`<span style="color:var(--leaf)">Coupon PAKKA50</span><span style="color:var(--leaf)">−${money(b.discount)}</span>`:''}<span class="tot">To pay</span><span class="tot">${money(b.total)}</span></div>
@@ -164,7 +162,7 @@ function track(s) {
   const rate = i >= 9 ? `<div class="card stack"><b>${o.rating ? 'Thanks for rating' : 'How was your order?'}</b><div class="stars">${[1,2,3,4,5].map(n => `<button class="${o.rating>=n?'on':''}" data-a="rate" data-n="${n}" aria-label="${n} out of 5">${n}</button>`).join('')}</div>${o.issue ? `<p class="small mut" style="margin:0">Issue reported: ${esc(o.issue.text)}. ${o.pay.status==='REFUNDED'?'Refund issued.':o.issue.open?'Our team is checking.':'Closed by support.'}</p>` : `<button class="link" data-a="issue" style="align-self:flex-start">Report a wrong or missing item</button>`}</div>` : '';
   return `<div class="stack">
     <div class="hero" style="${cx?'background:#3A4640':''}"><div class="small" style="color:#CFE5D7">${o.id} · ${esc(o.slot.day)}, ${esc(o.slot.label)}</div><h1>${h[0]}</h1><p>${sub}</p></div>
-    ${PFPay.html(o)}
+    ${PFPay.html(o)}${PFMap.track(o)}
     ${r && !cx && i < 9 ? `<div class="card row between"><div><b>${esc(r.name)}</b><div class="small mut">Your delivery partner${r.bike ? ' · ' + esc(r.bike) : ''}</div></div>${r.phone ? `<a class="tel num" href="tel:${esc(String(r.phone).replace(/\s/g,''))}">Call ${esc(r.phone)}</a>` : ''}</div>` : ''}
     ${steps}${rate}
     <div class="card stack"><b>Items</b>${o.items.map(x => `<div class="row between"><span>${esc(PF.lineQty(x))} ${esc(x.name)}</span><span class="num">${money(PF.lineAmt(x))}</span></div>`).join('')}
@@ -179,27 +177,14 @@ function orders(s) {
   if (!list.length) return `<div class="card stack" style="text-align:center;padding:32px 16px"><h2>No orders yet</h2><p class="mut" style="margin:0">Your orders and live tracking show up here.</p><button class="btn pri" data-a="go" data-v="shop">See today's rates</button></div>`;
   return `<h1 style="font-size:26px;margin-bottom:12px">My orders</h1><div class="stack">${list.map(o => `<button class="card ocard" data-a="open" data-id="${o.id}"><div class="row between"><b>${o.id}</b>${PF.stPill(o)}</div><div class="small mut" style="margin-top:6px">${o.items.map(x => esc(PF.lineQty(x)) + ' ' + esc(x.name)).join(', ')}</div><div class="row between" style="margin-top:8px"><span class="small mut">${esc(o.slot.day)}, ${esc(o.slot.label)}</span><b class="num">${money(o.bill.total)}</b></div></button>`).join('')}</div>`;
 }
-function locate() {
-  const fail = m => { ui.locating = false; render(); toast(m); };
-  if (!navigator.geolocation) return fail('This browser cannot share location. Pick your area instead.');
-  ui.locating = true; render();
-  try { navigator.geolocation.getCurrentPosition(p => {
-    const r = PF.fromGps(p.coords.latitude, p.coords.longitude);
-    if (!r) return fail('We do not deliver to your current location yet.');
-    if (!PF.get().areas[r.area]) return fail(NODES[r.area].name + ' is coming soon. Pick another area for now.');
-    d.area = r.area; d.pin = r.pin; d.gps = {lat:+p.coords.latitude.toFixed(5), lng:+p.coords.longitude.toFixed(5)}; keep();
-    fail('Location set to ' + NODES[r.area].name);
-  }, e => fail(e.code === 1 ? 'Location permission is blocked. Allow it for this site, or pick your area.' : 'Could not get your location. Pick your area instead.'), {enableHighAccuracy:true, timeout:10000, maximumAge:60000}); }
-  catch (e) { fail('Location is not available here. Pick your area instead.'); }
-}
 const POL = '<p class="small mut" style="text-align:center;margin:22px 0 0;line-height:2">' + [['disclaimer','Disclaimer'],['terms','Terms'],['privacy','Privacy'],['refunds','Refunds'],['delivery','Delivery'],['contact','Help and complaints']].map(x => '<a href="https://pakkafresh.com/' + x[0] + '/" target="_blank" rel="noopener" style="color:inherit">' + x[1] + '</a>').join(' · ') + '</p>';
 const DEL = '<p class="small" style="text-align:center;margin:14px 0 26px"><button data-a="delacct" style="background:none;border:0;color:#B3261E;font-weight:700;text-decoration:underline;min-height:44px">Delete my account</button></p>';
 let filled = false;
 function render() {
   const s = PF.get();
   if (PF.gate(app, {title:'Create your account', sub:'Fresh chicken, mutton and fish, cut for your order and delivered in your slot.', cta:'Continue', legal:'By continuing you agree to our <a href="https://pakkafresh.com/terms/" target="_blank" rel="noopener">Terms</a> and <a href="https://pakkafresh.com/privacy/" target="_blank" rel="noopener">Privacy policy</a>.', fields:[{k:'name',label:'Your name',ph:'Full name'},{k:'phone',label:'Mobile number',ph:'10 digit number'}]})) return;
-  if (!filled) { filled = true; const m = s.me; if (!d.name) d.name = m.name || ''; if (!d.phone) d.phone = (m.phone || '').replace(/\s/g,''); if (!d.line && m.line) { d.line = m.line; d.landmark = m.landmark || ''; if (m.area && s.areas[m.area]) { d.area = m.area; d.pin = m.pin || null; } } }
-  if (!s.areas[d.area]) { d.area = PF.AREA_IDS.find(a => s.areas[a]) || d.area; d.pin = null; }
+  if (!filled) { filled = true; const m = s.me; if (!d.name) d.name = m.name || ''; if (!d.phone) d.phone = (m.phone || '').replace(/\s/g,''); }
+  if (plc && !s.areas[plc.area]) plc = null;
   fixSlot();
   const n = count(), b = PF.bill(s, cart, ''), v = ui.view;
   const body = v === 'shop' ? shop(s) : v === 'cart' ? cartView(s) : v === 'track' ? track(s) : orders(s);
@@ -209,34 +194,27 @@ function render() {
     (v === 'shop' || v === 'orders' ? `<nav><button class="${v==='shop'?'on':''}" data-a="go" data-v="shop">Shop</button><button class="${v==='orders'?'on':''}" data-a="go" data-v="orders">My orders${mine(s).some(o => idx(o.status) < 9 && o.status !== 'CANCELLED') ? ' •' : ''}</button></nav>` : ''));
 }
 app.addEventListener('input', e => { const f = e.target.dataset.f; if (f) { d[f] = f === 'phone' ? e.target.value.replace(/\D/g,'') : e.target.value; keep(); } });
-app.addEventListener('change', e => { if (e.target.id === 'areaSel') { d.area = e.target.value; d.pin = null; d.gps = null; keep(); render(); toast('Delivering to ' + NODES[d.area].name); } });
 app.addEventListener('click', e => {
-  const cv = e.target.closest('canvas[data-pick]');
-  if (cv && cv._xy) { const p = cv._xy(e), n = PF.nearestArea(p), s = PF.get();
-    if (n.d > .13) return toast('Tap closer to an area we deliver to');
-    if (!s.areas[n.id]) return toast(NODES[n.id].name + ' is coming soon');
-    d.area = n.id; d.pin = p; d.gps = null; keep(); render(); return; }
   const t = e.target.closest('[data-a]'); if (!t) return;
   const a = t.dataset.a, s = PF.get();
   if (a === 'go') { ui.view = t.dataset.v; ui.err = ''; }
-  else if (a === 'locate') return locate();
+  else if (a === 'place') return choose();
   else if (a === 'cat') ui.cat = t.dataset.c;
   else if (a === 'inc') { const u = PF.U(t.dataset.id), q = cart[t.dataset.id] || 0; cart[t.dataset.id] = q ? Math.min(u.max, q + u.step) : u.def; }
   else if (a === 'dec') { const u = PF.U(t.dataset.id), q = (cart[t.dataset.id] || 0) - u.step; if (q < u.min) delete cart[t.dataset.id]; else cart[t.dataset.id] = q; }
   else if (a === 'day') d.day = +t.dataset.i;
   else if (a === 'slot') d.slot = +t.dataset.i;
-  else if (a === 'sample') Object.assign(d, {name:'Manu Y', phone:'9000000030', line:'Flat 1104, Lake View Towers', landmark:'Opposite the park'});
   else if (a === 'checkout') {
-    ui.err = !d.name.trim() ? 'Enter your name.' : !/^\d{10}$/.test(d.phone) ? 'Enter a 10 digit mobile number.' : !d.line.trim() ? 'Enter your flat, building and street.' : '';
+    ui.err = !d.name.trim() ? 'Enter your name.' : !/^\d{10}$/.test(d.phone) ? 'Enter a 10 digit mobile number.' : !plc ? 'Add your delivery address.' : '';
     if (!ui.err && !PF.slotOpen(d.day, d.slot)) { fixSlot(); ui.err = 'That slot just closed. We moved you to the next open slot; please check it.'; }
     if (!ui.err && Date.now() < PF.OPENS) ui.err = 'Pre-orders open on 24 December, for delivery from 25 December.';
     if (!ui.err && (ui.busy || !PF.payOn(s))) return;
     if (!ui.err) {
-      const live = {}, pin = pinFor(); Object.keys(cart).forEach(k => { if (cart[k] > 0 && s.items[k] && s.items[k].stock) live[k] = cart[k]; });
+      const live = {}, to = plc; Object.keys(cart).forEach(k => { if (cart[k] > 0 && s.items[k] && s.items[k].stock) live[k] = cart[k]; });
       ui.busy = true;
-      act.place(live, '', {name:d.name.trim(), phone:d.phone.replace(/(\d{5})/, '$1 '), area:d.area, line:d.line.trim(), landmark:d.landmark.trim(), pin, gps:d.gps || null}, {day:dayLabel(d.day), label:SLOTS[d.slot], date:isoDay(d.day), i:d.slot}, 'upi', '', 'app').then(id => {
+      act.place(live, '', Object.assign({name:d.name.trim(), phone:d.phone.replace(/(\d{5})/, '$1 ')}, to), {day:dayLabel(d.day), label:SLOTS[d.slot], date:isoDay(d.day), i:d.slot}, 'upi', '', 'app').then(id => {
         ui.busy = false; if (!id) return render();
-        act.saveProfile({line:d.line.trim(), landmark:d.landmark.trim(), area:d.area, pin});
+        act.saveProfile({line:to.line, landmark:to.landmark, area:to.area});
         cart = {}; keep(); ui.view = 'track'; ui.track = id; render(); });
     }
     else setTimeout(() => { const n = app.querySelector('[role=alert]'); n && n.scrollIntoView({block:'center', behavior:'smooth'}); }, 30);
@@ -250,9 +228,9 @@ app.addEventListener('click', e => {
   keep(); render();
 });
 const sp = document.querySelector('.splash'); if (sp) { sp.addEventListener('animationend', e => { if (e.animationName === 'out') sp.remove(); }); setTimeout(() => sp.remove(), 2200); }
-window.pfBack = () => { const pb = document.querySelector('.pfb'); if (pb) { pb.remove(); return true; } const to = {cart:'shop', track:'orders', orders:'shop'}[ui.view]; if (to) { ui.view = to; render(); return true; } return false; };
+window.pfBack = () => { const pl = document.querySelector('.pfl [data-x=close]'); if (pl) { pl.click(); return true; } const pb = document.querySelector('.pfb'); if (pb) { pb.remove(); return true; } const to = {cart:'shop', track:'orders', orders:'shop'}[ui.view]; if (to) { ui.view = to; render(); return true; } return false; };
 PF.start('customer', render);
-PF.run(cv => { if (cv.dataset.pick) return {pin:pinFor(), area:d.area, anim:false, _k:d.area}; const o = PF.find(cv.dataset.order); return o ? PF.orderMap(o) : null; });
+PF.run(() => null);
 })();
 </script>
 </body>

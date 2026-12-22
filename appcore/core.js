@@ -154,6 +154,7 @@ const local = (() => {
       window.addEventListener('message', e => adopt(e.data)); window.addEventListener('storage', e => { if (e.key === KEY) { const s = rd(); if (s) { L = s; apply(); } } }); fresh(); apply(); },
     async shared(fn) { fresh(); fn(L.shared); wr(); },
     async order(id, fn) { fresh(); const o = L.orders[id]; if (!o) return null; const r = fn(o, mem); wr(); return r; },
+    async patch(id, p) { fresh(); if (L.orders[id]) { Object.assign(L.orders[id], p); wr(); } },
     async addOrder(o) { fresh(); L.orders[o.id] = clean(o); wr(); },
     async member(kind, id, patch) { fresh(); if (patch === null) delete L[kind][id]; else L[kind][id] = Object.assign(L[kind][id] || {}, patch); wr(); },
     async register(p) { fresh(); L[collName()][uid()] = Object.assign({approved:true, online:true}, p); wr(); },
@@ -188,9 +189,9 @@ const live = (() => {
   const ready = () => { mem.ready = got.shared && got.me; if (mem.ready) mem.error = ''; emit(); };
   const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); });
   function attach() { if (attached || !mem.me || (role !== 'customer' && !mem.me.approved)) return; attached = true;
-    const q = role === 'customer' ? db.collection('orders').where('uid','==',uid) : db.collection('orders').orderBy('created','desc').limit(role === 'admin' ? 1000 : 200);
+    const q = role === 'customer' ? db.collection('orders').where('uid','==',uid) : role === 'rider' ? db.collection('orders').where('riderId','==',uid) : db.collection('orders').orderBy('created','desc').limit(1000);
     q.onSnapshot(s => { setOrders(s.docs.map(d => d.data())); emit(); }, fail);
-    if (role !== 'customer') db.collection('riders').onSnapshot(s => { mem.riders = s.docs.map(d => Object.assign({id:d.id}, d.data())); emit(); }, fail);
+    if (role === 'admin') db.collection('riders').onSnapshot(s => { mem.riders = s.docs.map(d => Object.assign({id:d.id}, d.data())); emit(); }, fail);
     if (role === 'admin') db.collection('admins').onSnapshot(s => { splitAdmins(s.docs.map(d => Object.assign({id:d.id}, d.data()))); emit(); }, fail); }
   const A = () => { if (!auth) throw Object.assign(new Error('Not connected'), {code:'auth/network-request-failed'}); return auth; };
   const login = {
@@ -213,6 +214,7 @@ const live = (() => {
       } catch (e) { fail(e); } },
     shared(fn) { const sh = clean({items:mem.items, areas:mem.areas, settings:mem.settings, partners:mem.partners}); fn(sh); return db.doc('shared/main').set(sh); },
     order(id, fn) { const ref = db.doc('orders/' + id); return db.runTransaction(async tx => { const d = await tx.get(ref); if (!d.exists) return null; const o = d.data(); const r = fn(o, mem); tx.set(ref, clean(o)); return r; }); },
+    patch(id, p) { return db.doc('orders/' + id).update(p); },
     addOrder(o) { return db.doc('orders/' + o.id).set(clean(o)); },
     member(kind, id, patch) { const ref = db.doc(kind + '/' + id); return patch === null ? ref.delete() : ref.set(clean(patch), {merge:true}); },
     async register(p) { const ref = db.doc(collName() + '/' + uid); p = Object.assign({created:now()}, p);
@@ -259,7 +261,7 @@ function nextRider(s, o) { const r = s.riders.find(r => r.online && r.approved !
 function offer(o, rid) { o.offerTo = rid || null; o.offerAt = now(); o.noRider = !rid; }
 function doCancel(o, by, reason) {
   o.status = 'CANCELLED'; o.timeline.push({s:'CANCELLED', t:now()}); o.cancel = {by, reason};
-  o.offerTo = null; o.riderId = null; o.noRider = false;
+  o.offerTo = null; o.riderId = null; o.noRider = false; delete o.track;
   const p = o.pay;
   if (p.test && p.status === 'PAID') { p.status = 'REFUNDED'; p.refundAt = now(); }
   else if (p.status === 'PAID' || p.status === 'COLLECTED') p.status = 'REFUND_DUE';
@@ -278,7 +280,7 @@ const payOn = s => { const t = (s.settings || {}).payTo || {}; return gwOn(s) ||
 /* an unpaid order can be paid until its slot's order time passes */
 const payOpen = o => !(o.slot && o.slot.date && o.slot.i >= 0) || now() < Date.parse(o.slot.date + 'T00:00:00+05:30') + CUTOFF[o.slot.i]*60e3;
 const appRider = d => d && String(d.pid || '').startsWith('r:') ? String(d.pid).slice(2) : null;
-const setMan = (o, d) => { o.riderId = appRider(d); o.offerTo = null; o.noRider = false; if (!o.riderId) o.rider = null; else o.rider = {name:d.name, phone:d.phone || '', bike:d.bike || ''}; };
+const setMan = (o, d) => { o.riderId = appRider(d); o.offerTo = null; o.noRider = false; delete o.track; if (!o.riderId) o.rider = null; else o.rider = {name:d.name, phone:d.phone || '', bike:d.bike || ''}; };
 const guard = p => Promise.resolve(p).catch(e => { console.error(e); try { window.dispatchEvent(new CustomEvent('pf-error', {detail:e && e.code === 'permission-denied' ? 'You do not have permission for that.' : 'Could not save. Check your internet and try again.'})); } catch (x) {} return 'error'; });
 const ord = (id, fn) => guard(drv.order(id, fn));
 const newId = () => 'PF-' + String(Math.floor(now()/1000) % 1000000).padStart(6,'0') + String(Math.floor(Math.random()*10));
@@ -310,6 +312,8 @@ const act = {
   setPayTo: p => guard(drv.shared(sh => { sh.settings.payTo = Object.assign({}, sh.settings.payTo, p); })),
   /* delivery app: the partner has the box and is leaving the outlet */
   riderGo: (id, rid) => ord(id, o => { if (o.riderId !== rid || idx(o.status) < 2 || idx(o.status) > 5) return 'state'; o.packed = true; setSt(o, 'OUT_FOR_DELIVERY'); o.trip = {start:now(), dur:TRIP_MS}; return 'ok'; }),
+  /* delivery app: where the partner is now. Kept on the order only while it is on the way */
+  riderAt: (id, p) => drv.patch(id, {track:{lat:p.lat, lng:p.lng, t:p.t}}).catch(e => console.error(e)),
   /* an order the outlet takes by WhatsApp, phone, walk-in or as a bulk order: entered in the dashboard, already accepted */
   placeManual(p) { const o = build(mem, p.cart, '', p.addr, p.slot, p.method, newId(), now(), '', p.src);
     o.uid = drv.uid(); o.bulk = !!p.bulk; o.note = p.note || ''; o.by = (mem.me && mem.me.name) || 'Outlet';
@@ -350,7 +354,7 @@ const act = {
     if (idx(o.status) < 6) { setSt(o, 'OUT_FOR_DELIVERY'); o.trip = {start:now(), dur:TRIP_MS}; } return 'ok'; }),
   outletDeliver: (id, how) => ord(id, o => { if (o.status === 'CANCELLED' || idx(o.status) >= 9) return 'state';
     if (o.pay.status === 'DUE') { o.pay.status = 'COLLECTED'; o.pay.label = 'Pay on delivery · ' + (how || 'Cash'); }
-    o.unreachable = 0; setSt(o, 'DELIVERED'); return 'ok'; }),
+    o.unreachable = 0; delete o.track; setSt(o, 'DELIVERED'); return 'ok'; }),
   notReachable: id => ord(id, o => { o.unreachable = (o.unreachable || 0) + 1; }),
   deliver: (id, otp, collected) => ord(id, o => { if (o.status !== 'ARRIVED') return 'state';
     if (o.pay.status === 'DUE' && !collected) return 'collect'; if (otp !== o.otp) return 'otp';
@@ -490,7 +494,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   act.register(p).then(r => { gateBusy = false; if (r === 'error') gateErr = 'Could not register. Check your internet and try again.'; emit(); }); });
 function beep() { try { const C = window.AudioContext || window.webkitAudioContext, c = beep.c || (beep.c = new C()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); } catch (e) {} }
 
-window.PF = {OPENS, LAUNCH, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, wt, lineAmt, lineQty, rateTxt, amtOf, fees, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
+window.PF = {GEO, OPENS, LAUNCH, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, wt, lineAmt, lineQty, rateTxt, amtOf, fees, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, get, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();

@@ -31,7 +31,8 @@ a.btn{text-decoration:none;color:var(--ink)}.sc{font-size:15px;margin:6px 0 0}.j
 <div id="app" style="display:contents"></div>
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222d"></script>
-<script src="../appcore/core.js?v=20261222c"></script>
+<script src="../appcore/core.js?v=20261222d"></script>
+<script src="../appcore/map.js?v=20261222d"></script>
 <script>
 (() => {
 const {esc, money, act, NODES, idx} = PF;
@@ -50,6 +51,7 @@ function card(o) {
     <div class="row"><a class="btn grow" href="tel:${esc(String(o.addr.phone).replace(/\s/g,''))}">Call</a><a class="btn grow" href="${maps(o)}" target="_blank" rel="noopener">Directions</a></div>
     <ul class="its">${o.items.map(x => `<li><b>${esc(PF.lineQty(x))}</b> ${esc(x.name)}</li>`).join('')}</ul>${o.note ? `<div class="note">${esc(o.note)}</div>` : ''}
     <div class="row between small"><span class="mut">${due ? 'Collect at the door' : 'Already paid. Do not collect money.'}</span><b class="num">${money(o.bill.total)}</b></div>
+    ${o.addr.gps ? (ui.open === o.id ? PFMap.box(o.id) : `<button class="btn block" data-a="map" data-id="${o.id}">See it on the map</button>`) : ''}
     ${!road ? `<button class="btn pri block big" data-a="go" data-id="${o.id}" ${bz}>Picked up, start delivery</button>`
       : due ? `<div class="row"><button class="btn pri grow big" data-a="done" data-how="Cash" data-id="${o.id}" ${bz}>Got cash, delivered</button><button class="btn pri grow big" data-a="done" data-how="UPI" data-id="${o.id}" ${bz}>Got UPI, delivered</button></div>`
       : `<button class="btn pri block big" data-a="done" data-id="${o.id}" ${bz}>Delivered</button>`}
@@ -62,7 +64,10 @@ function render() {
   const id = s.me.uid, my = s.orders.filter(o => o.riderId === id && idx(o.status) >= 2 && idx(o.status) <= 8).sort((a,b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : a.created - b.created);
   const road = my.filter(o => idx(o.status) >= 6), pick = my.filter(o => idx(o.status) < 6), st = PF.riderStats(id);
   if (known && my.some(o => !known.includes(o.id))) { toast('New delivery for you'); PF.beep(); setTimeout(PF.beep, 300); } known = my.map(o => o.id);
-  const body = `<div class="stat"><div class="card"><b class="num">${my.length}</b><span class="mut small">To deliver</span></div><div class="card"><b class="num">${st.done}</b><span class="mut small">Delivered today</span></div></div>
+  const roadIds = () => PF.get().orders.filter(o => PF.get().me && o.riderId === PF.get().me.uid && idx(o.status) >= 6 && idx(o.status) <= 8).map(o => o.id);
+  PFMap.shareWith(roadIds); PFMap.share.changed = render;
+  const sh = PFMap.share, gps = road.length ? (sh.err ? `<div class="err">${esc(sh.err)}<button class="btn sm" data-a="gps" style="margin-top:8px">Try again</button></div>` : `<div class="note">${sh.on ? 'The customer can see where you are. Keep this app open while you ride.' : 'Finding your location…'}</div>`) : '';
+  const body = `${gps}<div class="stat"><div class="card"><b class="num">${my.length}</b><span class="mut small">To deliver</span></div><div class="card"><b class="num">${st.done}</b><span class="mut small">Delivered today</span></div></div>
     ${road.length ? `<h3 class="sc">On the way · ${road.length}</h3>${road.map(card).join('')}` : ''}${pick.length ? `<h3 class="sc">Pick up at the outlet · ${pick.length}</h3>${pick.map(card).join('')}` : ''}
     ${my.length ? '' : `<div class="card" style="text-align:center;padding:28px 16px"><h1 style="font-size:23px">No deliveries right now</h1><p class="mut" style="margin:8px 0 0">${s.me.online ? 'When Pakka Fresh assigns an order to you, it shows here with a sound. Keep this app open.' : 'You are marked offline. Go online when you start work.'}</p></div>`}`;
   PF.paint(app, `<header class="top"><div class="grow"><span class="lg-chip"><img class="lg" src="../assets/brand/logo-row.webp" width="521" height="176" alt="Pakka Fresh"></span></div>${PF.live ? `<span class="small" style="color:#C9D4CC;font-weight:700">${esc(s.me.name)}</span>` : `<select id="who" aria-label="Signed in rider">${s.riders.map(r => `<option value="${r.id}" ${r.id===id?'selected':''}>${esc(r.name)}</option>`).join('')}</select>`}<button class="duty ${s.me.online?'on':''}" data-a="duty">${s.me.online?'Online':'Offline'}</button></header><main data-scroll="m">${body}</main>`);
@@ -71,6 +76,8 @@ app.addEventListener('change', e => { if (e.target.id === 'who') { known = null;
 app.addEventListener('click', async e => {
   const t = e.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a, s = PF.get(), o = t.dataset.id && PF.find(t.dataset.id); if (!s.me) return;
   if (a === 'duty') return act.setRider(s.me.uid, {online:!s.me.online});
+  if (a === 'gps') { PFMap.share.err = ''; return render(); }
+  if (a === 'map') { ui.open = o.id; return render(); }
   if (!o || ui.busy) return;
   if (a === 'unreach') { act.notReachable(o.id); return toast('The outlet has been told'); }
   if (a === 'done' && !confirm('Handed over ' + o.id + ' to ' + o.addr.name + '?')) return;
