@@ -89,8 +89,12 @@ const rateTxt = (id, r) => ITEM[id] && ITEM[id].sell === 'egg' ? '₹' + (+r).to
 const SLOTS = ['6:00 – 9:00 AM','9:00 AM – 12:00 PM','3:00 – 7:30 PM'];
 /* last time to order for each slot on the same day (minutes after midnight): 4 AM, 7 AM, 2 PM */
 const CUTOFF = [240, 420, 840], CUTOFF_LABEL = ['4:00 AM','7:00 AM','2:00 PM'];
-/* pre-orders open on 24 Dec 2026, deliveries start on 25 Dec. ?preview=1 opens ordering early, for a test order */
-const PREVIEW = /[?&]preview=1/.test((window.location || {}).search || ''), OPENS = PREVIEW ? 0 : Date.parse('2026-12-24T00:00:00+05:30'), LAUNCH = Date.parse('2026-12-25T00:00:00+05:30');
+/* pre-orders open on 23 Dec 2026, deliveries start on 25 Dec. ?preview=1 opens ordering early, for a test order */
+const PREVIEW = /[?&]preview=1/.test((window.location || {}).search || ''), OPENS = PREVIEW ? 0 : Date.parse('2026-12-23T00:00:00+05:30'), LAUNCH = Date.parse('2026-12-25T00:00:00+05:30');
+/* the two days a customer can pick: 0 = today, 1 = tomorrow. Before deliveries start, 1 is the first delivery day */
+const dayTime = d => d && now() < LAUNCH ? LAUNCH + 12*36e5 : now() + d*864e5;
+const dayName = d => { const t = new Date(dayTime(d)), n = new Date(), k = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate()))/864e5); return k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : t.toLocaleDateString('en-IN', {weekday:'long'}); };
+const orderBy = (d, i) => 'Order by ' + CUTOFF_LABEL[i] + ({Today:' today', Tomorrow:' tomorrow'}[dayName(d)] || ', ' + new Date(dayTime(d)).toLocaleDateString('en-IN', {day:'numeric', month:'short'}));
 const slotOpen = (day, i) => { if (day > 0) return true; if (now() < LAUNCH) return false; const n = new Date(); return n.getHours()*60 + n.getMinutes() < CUTOFF[i]; };
 const GATEWAYS = ['Razorpay','Cashfree Payments','PayU','PhonePe Payment Gateway','Paytm Payment Gateway','CCAvenue'];
 const METHODS = [['upi','UPI'],['card','Credit or debit card'],['netbanking','Net banking'],['wallet','Wallets']];
@@ -494,7 +498,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   act.register(p).then(r => { gateBusy = false; if (r === 'error') gateErr = 'Could not register. Check your internet and try again.'; emit(); }); });
 function beep() { try { const C = window.AudioContext || window.webkitAudioContext, c = beep.c || (beep.c = new C()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); } catch (e) {} }
 
-window.PF = {GEO, OPENS, LAUNCH, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, wt, lineAmt, lineQty, rateTxt, amtOf, fees, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
+window.PF = {GEO, OPENS, LAUNCH, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, wt, lineAmt, lineQty, rateTxt, amtOf, fees, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, get, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();

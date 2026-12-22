@@ -52,9 +52,9 @@ h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.12;text-wrap:b
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"Pakka Fresh","url":"https://pakkafresh.com/","logo":"https://pakkafresh.com/assets/brand/logo-1040.webp","image":"https://pakkafresh.com/assets/img/og.jpg","email":"info@pakkafresh.com","telephone":"+919059799938","description":"Never-frozen chicken, natu kodi, mutton, fish, prawns and eggs, pre-ordered and delivered in Hyderabad.","areaServed":"Hyderabad","address":{"@type":"PostalAddress","addressLocality":"Hyderabad","addressRegion":"Telangana","addressCountry":"IN"}}</script>
-<script>/* Launch: pre-orders open at midnight IST on 24 Dec 2026; deliveries start 25 Dec 2026.
-   html.pre  = before 24 Dec: rates only, no cart.  html.cdn = before 25 Dec: countdown band shows. */
-window.PF_ORDERS=/[?&]preview=1/.test(location.search)?0:Date.parse('2026-12-24T00:00:00+05:30'); /* ?preview=1 opens ordering early for a test order */
+<script>/* Launch: pre-orders open at midnight IST on 23 Dec 2026; deliveries start 25 Dec 2026.
+   html.pre  = before 23 Dec: rates only, no cart.  html.cdn = before 25 Dec: countdown band shows. */
+window.PF_ORDERS=/[?&]preview=1/.test(location.search)?0:Date.parse('2026-12-23T00:00:00+05:30'); /* ?preview=1 opens ordering early for a test order */
 window.PF_LAUNCH=Date.parse('2026-12-25T00:00:00+05:30');
 (function(n,c){if(n<window.PF_ORDERS)c.add('pre');if(n<window.PF_LAUNCH)c.add('cdn')})(Date.now(),document.documentElement.classList);</script>
 <!-- Google Analytics (visit counting) -->
@@ -127,7 +127,7 @@ html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{dis
     <span class="te" lang="te">డిసెంబర్ 25 నుంచి డెలివరీలు ప్రారంభం</span>
   </div>
   <div class="cdt" role="timer" aria-label="Time left until launch"><div><b id="cdD">00</b><span>Days</span></div><div><b id="cdH">00</b><span>Hours</span></div><div><b id="cdM">00</b><span>Mins</span></div><div><b id="cdS">00</b><span>Secs</span></div></div>
-  <p class="po"><span class="po-pre">Pre-orders open <b>Thursday, 24 December</b> for 25 December delivery</span><span class="po-open">Pre-orders are open. Book your slot for <b>25 December</b></span></p>
+  <p class="po"><span class="po-pre">Pre-orders open <b>Wednesday, 23 December</b> for 25 December delivery</span><span class="po-open">Pre-orders are open. Book your slot for <b>25 December</b></span></p>
   <p class="n"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.2v.3"/></svg><span><b>Rates below are today's prices.</b> Meat and fish prices change daily, so the price on your delivery date may differ.</span></p>
 </div></section>
 <p class="strip">Pre-orders only. Order by 4 AM for 6–9 AM, by 7 AM for 9 AM–12 PM, by 2 PM for 3–7:30 PM.</p>
@@ -414,7 +414,7 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 </div>
 
 <script src="/appcore/config.js?v=20261222d"></script>
-<script src="/appcore/core.js?v=20261222d"></script>
+<script src="/appcore/core.js?v=20261222f"></script>
 <script src="/appcore/lib/qrcode.js"></script>
 <script src="/appcore/pay.js?v=20261222d"></script>
 <script src="/appcore/map.js?v=20261222d"></script>
@@ -473,7 +473,7 @@ function menu(){
   if(!staggered){staggered=true;const L=$('#list');L.classList.add('first');setTimeout(()=>L.classList.remove('first'),1400)}
   $('#list').innerHTML=all.filter(i=>bone==='all'||i.bone===bone).map(i=>{const id=i.id,tg=i.bone?`<span class="tg">${BL[i.bone]}</span>`:'',st=S.items[id]||{};
     if(i.soon)return `<li class="it">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds te" lang="te">${esc(i.te)}</p></div><span class="soon">Coming soon</span></li>`;
-    if(pre)return `<li class="it" data-row="${id}">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds">${i.te?`<span class="te" lang="te">${esc(i.te)}</span>. `:''}${esc(i.note)}</p><p class="r">${rate(id)}${tg}</p><span class="vr">Today's rate · may change by delivery date</span></div><span class="pre-tag">Pre-orders open 24 Dec</span></li>`;
+    if(pre)return `<li class="it" data-row="${id}">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds">${i.te?`<span class="te" lang="te">${esc(i.te)}</span>. `:''}${esc(i.note)}</p><p class="r">${rate(id)}${tg}</p><span class="vr">Today's rate · may change by delivery date</span></div><span class="pre-tag">Pre-orders open 23 Dec</span></li>`;
     const q=cart.get(id),u=U(id),te=i.te?`<span class="te" lang="te">${esc(i.te)}</span>. `:'';
     if(!st.stock)return `<li class="it" data-row="${id}">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds">${te}${esc(i.note)}</p><p class="r">${rate(id)}${tg}</p></div><span class="soon">Sold out today</span></li>`;
     return `<li class="it" data-row="${id}">${pic(i)}<div><h3>${esc(i.name)}</h3><p class="ds">${te}${esc(i.note)}</p><p class="r">${rate(id)}${tg}</p></div>${q?stp(id,q):`<button class="addb" type="button" data-add="${id}" aria-label="Add ${esc(i.name)}, ${u.fmt(u.def)}">Add</button>`}${q?`<div class="wts">${u.opts.map(w=>`<button type="button" data-set="${id}" data-g="${w}" aria-pressed="${q===w}">${u.fmt(w)}</button>`).join('')}<span>${u.fmt(q)} = ${inr(amt(id,q))}</span></div>`:''}</li>`}).join('');
@@ -516,11 +516,11 @@ function change(id,d){if(pre)return;
   if(d>0){const b=$('#bar');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}
 }
 function show(id,open){$(id).hidden=!open;lock(anyOpen());if(open)$(id).scrollTop=0;box()}
-function co(open){if(open&&pre){toast('Pre-orders open on 24 December');return}if(open&&!ready()){toast("Today's rates are still loading");return}show('#co',open);if(open){fill();slots();areas();pays();lines();$('#coBack').focus({preventScroll:true})}}
+function co(open){if(open&&pre){toast('Pre-orders open on 23 December');return}if(open&&!ready()){toast("Today's rates are still loading");return}show('#co',open);if(open){fill();slots();areas();pays();lines();$('#coBack').focus({preventScroll:true})}}
 
 /* ---------- slots: today or tomorrow, each slot closes at its order time ---------- */
 const CUT=PF.CUTOFF;
-/* before deliveries start, 'today' has no slots: on 24 Dec only 25 Dec (tomorrow) can be booked */
+/* before deliveries start, 'today' has no slots: until then only 25 Dec can be booked */
 const noToday=()=>Date.now()<LAUNCH;
 const isOpen=(dy,i)=>dy===0&&noToday()?false:PF.slotOpen(dy,i);
 let day=0,si=0;
@@ -528,9 +528,9 @@ function dd(d){return d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function slots(){
   if(!isOpen(day,si)){const i=SLOTS.findIndex((x,k)=>isOpen(day,k));if(i>=0)si=i;else{day=1;si=0}}
-  const D=[0,1].map(i=>new Date(Date.now()+i*864e5)),none=!SLOTS.some((x,k)=>isOpen(0,k));
-  $('#days').innerHTML=['Today','Tomorrow'].map((n,i)=>`<label><input type="radio" name="day" value="${i}"${i===day?' checked':''}${i===0&&none?' disabled':''}><span>${n}<small>${i===0&&none?(noToday()?'Deliveries start 25 Dec':'All slots closed'):dd(D[i])}</small></span></label>`).join('');
-  $('#slots').innerHTML=SLOTS.map((s,i)=>{const o=isOpen(day,i);return `<label><input type="radio" name="slot" value="${i}"${i===si?' checked':''}${o?'':' disabled'}><span>${s}<small>${o?'Order by '+CUTOFF_LABEL[i]+(day?' tomorrow':' today'):'Closed for today'}</small></span></label>`}).join('');
+  const D=[0,1].map(i=>new Date(PF.dayTime(i))),none=!SLOTS.some((x,k)=>isOpen(0,k));
+  $('#days').innerHTML=[0,1].map(PF.dayName).map((n,i)=>`<label><input type="radio" name="day" value="${i}"${i===day?' checked':''}${i===0&&none?' disabled':''}><span>${n}<small>${i===0&&none?(noToday()?'Deliveries start 25 Dec':'All slots closed'):dd(D[i])}</small></span></label>`).join('');
+  $('#slots').innerHTML=SLOTS.map((s,i)=>{const o=isOpen(day,i);return `<label><input type="radio" name="slot" value="${i}"${i===si?' checked':''}${o?'':' disabled'}><span>${s}<small>${o?PF.orderBy(day,i):'Closed for today'}</small></span></label>`}).join('');
 }
 let plc=PFPlace.saved();
 function areas(){
@@ -545,7 +545,7 @@ function pays(){
 function payLabel(){const t=busy?'Saving your order…':`Continue to pay ${inr(bill().t)}`,b=$('#pay');if(b.textContent!==t)b.textContent=t;b.disabled=busy||!PF.payOn(S)}
 function fill(){if(filled||!S.me)return;filled=true;const m=S.me;if(!$('#cName').value)$('#cName').value=m.name||'';if(!$('#cPhone').value)$('#cPhone').value=(m.phone||'').replace(/\D/g,'');}
 function wa(){const n=(window.PF_BIZ||{}).whatsapp,a=$('#waOrder');a.hidden=!n;if(!n)return;
-  const txt='Hello Pakka Fresh, I would like to order:\n'+[...cart].map(([id,q])=>'- '+qf(id,q)+' '+ITEM[id].name).join('\n')+'\nSlot: '+(['Today','Tomorrow'][day])+', '+SLOTS[si]+'\nArea: '+(plc?NODES[plc.area].name+'\nAddress: '+plc.line+'\nMap: https://www.google.com/maps?q='+plc.gps.lat+','+plc.gps.lng:'');
+  const txt='Hello Pakka Fresh, I would like to order:\n'+[...cart].map(([id,q])=>'- '+qf(id,q)+' '+ITEM[id].name).join('\n')+'\nSlot: '+PF.dayName(day)+', '+SLOTS[si]+'\nArea: '+(plc?NODES[plc.area].name+'\nAddress: '+plc.line+'\nMap: https://www.google.com/maps?q='+plc.gps.lat+','+plc.gps.lng:'');
   a.href='https://wa.me/'+String(n).replace(/\D/g,'')+'?text='+encodeURIComponent(txt)}
 
 /* ---------- placing the order: it lands in the dashboard at once ---------- */
@@ -559,11 +559,11 @@ async function place(){
   const {line:ad,landmark:lm,area:ar}=plc;
   if(!isOpen(day,si)){slots();return bad('That slot just closed. We moved you to the next open slot; please check it.')}
   er.hidden=true;busy=true;payLabel();
-  const phone=ph.replace(/(\d{5})/,'$1 '),D=new Date(Date.now()+day*864e5);
+  const phone=ph.replace(/(\d{5})/,'$1 '),D=new Date(PF.dayTime(day));
   if(!S.me){const r=await act.register({name:nm,phone,line:ad,landmark:lm,area:ar});if(r==='error'){busy=false;payLabel();return bad('Could not reach Pakka Fresh. Check your internet and try again.')}}
   else act.saveProfile({name:nm,phone,line:ad,landmark:lm,area:ar});
   const c={};cart.forEach((q,id)=>c[id]=q);
-  const id=await act.place(c,'',Object.assign({name:nm,phone},plc),{day:(day?'Tomorrow, ':'Today, ')+dd(D),label:SLOTS[si],date:iso(D),i:si},'upi','','website');
+  const id=await act.place(c,'',Object.assign({name:nm,phone},plc),{day:PF.dayName(day)+', '+dd(D),label:SLOTS[si],date:iso(D),i:si},'upi','','website');
   busy=false;payLabel();
   if(!id)return bad('Could not place the order. Check your internet and try again.');
   cart.clear();menu();show('#co',false);track(id);

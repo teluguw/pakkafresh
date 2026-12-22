@@ -89,7 +89,7 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222d"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261222d"></script>
+<script src="../appcore/core.js?v=20261222f"></script>
 <script src="../appcore/lib/qrcode.js"></script>
 <script src="../appcore/pay.js?v=20261222d"></script>
 <script src="../appcore/map.js?v=20261222d"></script>
@@ -105,8 +105,8 @@ const keep = () => { PF.local.set('pf.cart', cart); PF.local.set('pf.draft', d);
 const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); };
 let plc = PFPlace.saved(); if (plc) d.area = plc.area;
 const choose = () => PFPlace.choose(p => { plc = p; d.area = p.area; ui.err = ''; keep(); render(); });
-const isoDay = i => { const t = new Date(Date.now() + i*864e5); return t.getFullYear() + '-' + String(t.getMonth()+1).padStart(2,'0') + '-' + String(t.getDate()).padStart(2,'0'); };
-const dayLabel = i => { const t = new Date(Date.now() + i*864e5); return (i ? 'Tomorrow' : 'Today') + ', ' + t.toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'}); };
+const isoDay = i => { const t = new Date(PF.dayTime(i)); return t.getFullYear() + '-' + String(t.getMonth()+1).padStart(2,'0') + '-' + String(t.getDate()).padStart(2,'0'); };
+const dayLabel = i => { const t = new Date(PF.dayTime(i)); return PF.dayName(i) + ', ' + t.toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'}); };
 /* keep the chosen slot bookable: past a slot's cut-off it moves to the next open one */
 function fixSlot() { if (PF.slotOpen(d.day, d.slot)) return; const i = SLOTS.findIndex((x, k) => PF.slotOpen(d.day, k)); if (i >= 0) d.slot = i; else { d.day = 1; d.slot = 0; } }
 const count = () => Object.keys(cart).filter(k => cart[k] > 0 && ITEM[k]).length;
@@ -139,7 +139,7 @@ function cartView(s) {
   return `<div class="rates">${items}</div>
   <h2 class="sec">1. Delivery slot</h2>
   <div class="seg">${[0,1].map(i => `<button class="opt ${d.day===i?'on':''}" data-a="day" data-i="${i}">${dayLabel(i)}</button>`).join('')}</div>
-  <div class="seg slots" style="margin-top:8px">${SLOTS.map((x,i) => { const open = PF.slotOpen(d.day, i); return `<button class="opt ${d.slot===i?'on':''}" data-a="slot" data-i="${i}" ${open?'':'disabled'}>${x}<small>${open ? 'Order by ' + PF.CUTOFF_LABEL[i] + (d.day ? ' tomorrow' : ' today') : 'Closed for today'}</small></button>`; }).join('')}</div>
+  <div class="seg slots" style="margin-top:8px">${SLOTS.map((x,i) => { const open = PF.slotOpen(d.day, i); return `<button class="opt ${d.slot===i?'on':''}" data-a="slot" data-i="${i}" ${open?'':'disabled'}>${x}<small>${open ? PF.orderBy(d.day, i) : 'Closed for today'}</small></button>`; }).join('')}</div>
   <h2 class="sec">2. Delivery address</h2>
   <div class="card stack">
     <label class="field">Your name<input id="f-name" data-f="name" value="${esc(d.name)}" autocomplete="name" placeholder="Full name"></label>
@@ -207,7 +207,7 @@ app.addEventListener('click', e => {
   else if (a === 'checkout') {
     ui.err = !d.name.trim() ? 'Enter your name.' : !/^\d{10}$/.test(d.phone) ? 'Enter a 10 digit mobile number.' : !plc ? 'Add your delivery address.' : '';
     if (!ui.err && !PF.slotOpen(d.day, d.slot)) { fixSlot(); ui.err = 'That slot just closed. We moved you to the next open slot; please check it.'; }
-    if (!ui.err && Date.now() < PF.OPENS) ui.err = 'Pre-orders open on 24 December, for delivery from 25 December.';
+    if (!ui.err && Date.now() < PF.OPENS) ui.err = 'Pre-orders open on 23 December, for delivery from 25 December.';
     if (!ui.err && (ui.busy || !PF.payOn(s))) return;
     if (!ui.err) {
       const live = {}, to = plc; Object.keys(cart).forEach(k => { if (cart[k] > 0 && s.items[k] && s.items[k].stock) live[k] = cart[k]; });
