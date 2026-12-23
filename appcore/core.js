@@ -48,7 +48,7 @@ const CATS = [['chicken','Chicken','కోడి మాంసం'],['natu','Natu
 const CATALOG = [
   ['chicken-curry-cut','chicken','Chicken Curry Cut, with Skin',270,'Bone-in pieces with skin. The everyday cut for curry and biryani.','kg','bone','చికెన్ కర్రీ కట్, చర్మంతో',1],
   ['chicken-curry-skinless','chicken','Chicken Curry Cut, Skinless',290,'Bone-in pieces with the skin removed. Lighter, cleaner gravy.','kg','bone','చికెన్ కర్రీ కట్, స్కిన్‌లెస్',1],
-  ['chicken-boneless','chicken','Chicken Boneless',470,'Breast and thigh cubes for fry, tikka, chilli chicken and kebabs.','kg','boneless','బోన్‌లెస్ చికెన్',1],
+  ['chicken-boneless','chicken','Chicken Boneless',420,'Breast and thigh cubes for fry, tikka, chilli chicken and kebabs.','kg','boneless','బోన్‌లెస్ చికెన్',1],
   ['chicken-drumsticks','chicken','Chicken Drumsticks',350,'Whole leg pieces for tandoori, leg fry and roast.','kg','bone','చికెన్ లెగ్ పీసెస్',1],
   ['chicken-wings','chicken','Chicken Wings',370,'Whole wings for lollipops, wings fry and starters.','kg','bone','చికెన్ వింగ్స్',1],
   ['chicken-keema','chicken','Chicken Keema',380,'Freshly minced. For kheema curry, cutlets and samosa.','kg','boneless','చికెన్ ఖీమా',1],
@@ -144,7 +144,7 @@ const lset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 const FEES0 = {delivery:39, freeAt:499, handling:5};
 function defaults() { const d = {items:{}, areas:{}, partners:[], settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true,cod:false}, fees:Object.assign({}, FEES0)}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
 /* chicken rates set on 23 Dec 2026 (Sneha shop rate less 10). Used until the dashboard has saved them once (settings.rateRev); after that only the dashboard decides */
-const RATE_REV = 20261223, NEW_RATES = {'chicken-curry-cut':270,'chicken-curry-skinless':290,'chicken-boneless':470,'chicken-drumsticks':350,'chicken-wings':370,'chicken-whole':270,'chicken-liver-gizzard':150};
+const RATE_REV = 2026122302, NEW_RATES = {'chicken-curry-cut':270,'chicken-curry-skinless':290,'chicken-boneless':420,'chicken-drumsticks':350,'chicken-wings':370,'chicken-whole':270,'chicken-liver-gizzard':150};
 function setShared(sh) { const d = defaults(); sh = sh || {}; const st = sh.settings || {};
   mem.items = Object.assign(d.items, sh.items); mem.areas = Object.assign(d.areas, sh.areas && sh.areas._v === 2 ? sh.areas : {});
   mem.ratesUnsaved = (+st.rateRev || 0) < RATE_REV;
