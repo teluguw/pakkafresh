@@ -44,7 +44,7 @@ const LIVE0 = ['banjara','motinagar','madhuranagar','madhapur','hitech','jubilee
 
 /* ---------- catalogue: ONE list for the website, the app and the dashboard. Rates and stock are set in the dashboard. ---------- */
 const CATS = [['chicken','Chicken','కోడి మాంసం'],['natu','Natu Kodi','నాటు కోడి'],['mutton','Mutton','మటన్'],['fish','Fish','చేపలు'],['prawns','Prawns','రొయ్యలు'],['eggs','Eggs','గుడ్లు'],['pickles','Pickles','పచ్చళ్లు']];
-/* id, category, name, default rate (per kg, or per egg), note, sold by ('kg' or 'egg'), bone ('bone','boneless',''), Telugu name, photo? */
+/* id, category, name, default rate (per kg, or per egg), note, sold by ('kg', 'egg' or 'bird'), bone ('bone','boneless',''), Telugu name, photo? */
 const CATALOG = [
   ['chicken-curry-cut','chicken','Chicken Curry Cut, with Skin',260,'Bone-in pieces with skin. The everyday cut for curry and biryani.','kg','bone','చికెన్ కర్రీ కట్, చర్మంతో',1],
   ['chicken-curry-skinless','chicken','Chicken Curry Cut, Skinless',308,'Bone-in pieces with the skin removed. Lighter, cleaner gravy.','kg','bone','చికెన్ కర్రీ కట్, స్కిన్‌లెస్',1],
@@ -54,8 +54,8 @@ const CATALOG = [
   ['chicken-keema','chicken','Chicken Keema',380,'Freshly minced. For kheema curry, cutlets and samosa.','kg','boneless','చికెన్ ఖీమా',1],
   ['chicken-whole','chicken','Whole Chicken',270,'Cleaned whole bird. Cut into pieces on request.','kg','bone','పూర్తి కోడి',1],
   ['chicken-liver-gizzard','chicken','Chicken Liver and Gizzard',150,'Cleaned liver and gizzard for fry and curry.','kg','boneless','చికెన్ లివర్, గిజార్డ్',1],
-  ['natu-curry-cut','natu','Natu Kodi Curry Cut',650,'Country chicken, bone-in pieces, skin on, singed and cleaned.','kg','bone','నాటు కోడి కూర ముక్కలు',1],
-  ['natu-whole','natu','Natu Kodi, Whole Bird',620,'Singed, cleaned and kept whole. Cut to your liking on request.','kg','bone','నాటు కోడి, పూర్తిగా',1],
+  ['natu-curry-cut','natu','Natu Kodi Curry Cut, Whole Bird',649,'One full bird cut into curry pieces, skin on, singed and cleaned. Average bird: 1.5 kg live, about 950 g after cleaning.','bird','bone','నాటు కోడి కూర ముక్కలు',1],
+  ['natu-whole','natu','Natu Kodi, Uncut Whole Bird',649,'One full bird, singed, cleaned and kept whole. Average bird: 1.5 kg live, about 950 g after cleaning.','bird','bone','నాటు కోడి, పూర్తిగా',1],
   ['mutton-curry-cut','mutton','Mutton Curry Cut',1150,'Bone-in pieces from leg and shoulder. The classic Sunday curry cut.','kg','bone','మటన్ కూర ముక్కలు',1],
   ['mutton-boneless','mutton','Mutton Boneless',1350,'Lean cubes for pepper fry, sukka and kebabs.','kg','boneless','బోన్‌లెస్ మటన్',1],
   ['mutton-biryani-cut','mutton','Mutton Biryani Cut',980,'Larger bone-in pieces for dum biryani.','kg','bone','మటన్ బిర్యానీ కట్',1],
@@ -81,19 +81,22 @@ const CATALOG = [
   ['pickle-mutton-gongura','pickles','Gongura Mutton Pickle',2360,'Boneless mutton with tangy gongura.','kg','','గోంగూర మటన్ పచ్చడి',1],
   ['pickle-prawns-regular','pickles','Prawns Pickle',1780,'Prawns in Andhra pickle masala.','kg','','రొయ్యల పచ్చడి','pickle-prawns'],
   ['pickle-prawns-gongura','pickles','Gongura Prawns Pickle',2060,'Prawns with tangy gongura.','kg','','గోంగూర రొయ్యల పచ్చడి',1]
-].map(a => ({id:a[0], cat:a[1], name:a[2], price:a[3], note:a[4], sell:a[5], bone:a[6], te:a[7], img:a[8] ? '/assets/img/g-p-' + (a[8] === 1 ? a[0] : a[8]) + '.webp?v=2' : '', soon:a[1] === 'pickles', unit:a[5] === 'egg' ? 'per egg' : 'per kg'}));
+].map(a => ({id:a[0], cat:a[1], name:a[2], price:a[3], note:a[4], sell:a[5], bone:a[6], te:a[7], img:a[8] ? '/assets/img/g-p-' + (a[8] === 1 ? a[0] : a[8]) + '.webp?v=2' : '', soon:a[1] === 'pickles', unit:a[5] === 'egg' ? 'per egg' : a[5] === 'bird' ? 'per bird' : 'per kg'}));
 const ITEM = {}; CATALOG.forEach(i => ITEM[i.id] = i);
 /* how each item is sold: weight in grams (kg items) or a count (eggs) */
 const wt = g => g < 1000 ? g + ' g' : (g/1000) + ' kg';
+const birds = q => (q/1000) + (q === 1000 ? ' bird' : ' birds');
 const UNITS = {
   kg:{step:250, min:250, max:5000, def:500, opts:[250,500,1000], fmt:wt, per:'/kg', amt:(r,q) => r*q/1000},
+  /* sold by the bird, average weight. Quantity is kept as 1000 per bird, so the payment server (rate x quantity / 1000) needs no change */
+  bird:{step:1000, min:1000, max:5000, def:1000, opts:[1000,2000,3000], fmt:q => birds(q), per:'/bird', amt:(r,q) => r*q/1000},
   egg:{step:6, min:6, max:60, def:6, opts:[6,12,30], fmt:q => q + ' eggs', per:'/egg', amt:(r,q) => r*q}
 };
 UNITS.pickle = Object.assign({}, UNITS.kg, {def:250});   /* one tap on Add is one 250 g jar */
 const U = id => (ITEM[id] || {}).cat === 'pickles' ? UNITS.pickle : UNITS[(ITEM[id] || {}).sell] || UNITS.kg;
 const lineAmt = x => x.amt != null ? x.amt : (x.qty || 0) * (x.price || 0);
 const lineQty = x => x.wt || ((x.qty || 0) + ' × ' + (x.unit || ''));
-const rateTxt = (id, r) => ITEM[id] && ITEM[id].sell === 'egg' ? '₹' + (+r).toFixed(2).replace(/\.00$/,'') + '/egg' : ITEM[id] && ITEM[id].cat === 'pickles' ? money(Math.round(r/4)) + '/250 g' : money(r) + '/kg';
+const rateTxt = (id, r) => ITEM[id] && ITEM[id].sell === 'egg' ? '₹' + (+r).toFixed(2).replace(/\.00$/,'') + '/egg' : ITEM[id] && ITEM[id].cat === 'pickles' ? money(Math.round(r/4)) + '/250 g' : money(r) + (ITEM[id] && ITEM[id].sell === 'bird' ? '/bird' : '/kg');
 
 const SLOTS = ['6:00 – 9:00 AM','9:00 AM – 12:00 PM','3:00 – 7:30 PM'];
 /* last time to order for each slot on the same day (minutes after midnight): 4 AM, 7 AM, 2 PM */
@@ -142,8 +145,8 @@ const lget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); re
 const lset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const FEES0 = {delivery:39, freeAt:499, handling:5};
 function defaults() { const d = {items:{}, areas:{}, partners:[], settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true,cod:false}, fees:Object.assign({}, FEES0)}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
-/* chicken and mutton rates set by the owner on 23 Dec 2026. Used until the dashboard has saved them once (settings.rateRev); after that only the dashboard decides */
-const RATE_REV = 2026122304, NEW_RATES = {'chicken-curry-cut':260,'chicken-curry-skinless':308,'chicken-boneless':420,'chicken-drumsticks':286,'chicken-wings':370,'chicken-whole':270,'chicken-liver-gizzard':150,'mutton-curry-cut':1150,'mutton-boneless':1350,'mutton-head':450,'mutton-boti':330,'mutton-soup-bones':450,'mutton-keema':1300,'mutton-liver':800};
+/* chicken, natu kodi and mutton rates set by the owner on 23 Dec 2026. Used until the dashboard has saved them once (settings.rateRev); after that only the dashboard decides */
+const RATE_REV = 2026122305, NEW_RATES = {'chicken-curry-cut':260,'chicken-curry-skinless':308,'chicken-boneless':420,'chicken-drumsticks':286,'chicken-wings':370,'chicken-whole':270,'chicken-liver-gizzard':150,'natu-curry-cut':649,'natu-whole':649,'mutton-curry-cut':1150,'mutton-boneless':1350,'mutton-head':450,'mutton-boti':330,'mutton-soup-bones':450,'mutton-keema':1300,'mutton-liver':800};
 function setShared(sh) { const d = defaults(); sh = sh || {}; const st = sh.settings || {};
   mem.items = Object.assign(d.items, sh.items); mem.areas = Object.assign(d.areas, sh.areas && sh.areas._v === 2 ? sh.areas : {});
   mem.ratesUnsaved = (+st.rateRev || 0) < RATE_REV;
@@ -205,7 +208,7 @@ function seed() {
   const c = mk(1042,'Arjun Reddy','90000 00012','madhapur','Plot 18, Ayyappa Society',[['mutton-curry-cut',500]],'card','CANCELLED',150,null);
   c.timeline.push({s:'CANCELLED',t:c.created+4*m}); c.cancel = {by:'outlet',reason:'Item not available today'}; c.pay.status = 'REFUNDED'; c.pay.refundAt = c.created+4*m;
   mk(1043,'Sandeep Varma','90000 00013','gachibowli','Tower B 1204, Skyline Heights',[['chicken-boneless',500],['prawns-medium',250]],'upi','OUT_FOR_DELIVERY',38,'r2',{trip:{start:t-12e3,dur:TRIP_MS}});
-  mk(1044,'Farah Khan','90000 00014','manikonda','Villa 7, Green Meadows',[['natu-curry-cut',500],['eggs-natu',12]],'cod','RIDER_ASSIGNED',21,'r3');
+  mk(1044,'Farah Khan','90000 00014','manikonda','Villa 7, Green Meadows',[['natu-curry-cut',1000],['eggs-natu',12]],'cod','RIDER_ASSIGNED',21,'r3');
   mk(1045,'Kiran Rao','90000 00015','jubilee','H.No 4-56, Road No. 10',[['mutton-keema',500],['chicken-curry-cut',1000]],'upi','PLACED',2,null);
   return L;
 }
@@ -532,7 +535,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   act.register(p).then(r => { gateBusy = false; if (r === 'error') gateErr = 'Could not register. Check your internet and try again.'; emit(); }); });
 function beep() { try { const C = window.AudioContext || window.webkitAudioContext, c = beep.c || (beep.c = new C()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); } catch (e) {} }
 
-window.PF = {GEO, OPENS, LAUNCH, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, wt, lineAmt, lineQty, rateTxt, amtOf, fees, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
+window.PF = {GEO, OPENS, LAUNCH, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, wt, lineAmt, lineQty, rateTxt, amtOf, fees, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, get, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();
