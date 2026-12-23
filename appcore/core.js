@@ -116,8 +116,8 @@ const soon = (s, id) => ITEM[id].soon && !(s.items[id] && s.items[id].stock);
 /* rates taken off the shop for these categories: the items stay listed but show no rate and cannot be ordered. Empty the list to bring them back */
 const NO_RATE_CATS = ['fish','prawns'], noRate = id => !!ITEM[id] && NO_RATE_CATS.includes(ITEM[id].cat);
 const canSell = (s, id) => !noRate(id) && !!(s.items[id] && s.items[id].stock) && (!sunOnly(id) || sunOpen());
-/* the seafood caption. The words "until January" go on 1 Jan 2027; the Sunday rule itself stays until it is changed here */
-const seaNote = () => now() < Date.parse('2027-01-01T00:00:00+05:30') ? ['Until January, seafood (fish and prawns) is available on Sundays only.', 'జనవరి వరకు సీ ఫుడ్ (చేపలు, రొయ్యలు) ఆదివారాల్లో మాత్రమే.'] : ['Seafood (fish and prawns) is available on Sundays only.', 'సీ ఫుడ్ (చేపలు, రొయ్యలు) ఆదివారాల్లో మాత్రమే.'];
+/* the seafood caption. While its rates are off the shop, seafood is announced for the first week of January */
+const seaNote = () => NO_RATE_CATS.length ? ['Seafood (fish and prawns) opens in the first week of January.', 'సీ ఫుడ్ (చేపలు, రొయ్యలు) జనవరి మొదటి వారంలో ప్రారంభం.'] : ['Seafood (fish and prawns) is available on Sundays only.', 'సీ ఫుడ్ (చేపలు, రొయ్యలు) ఆదివారాల్లో మాత్రమే.'];
 /* can everything in this cart be delivered on day d */
 const dayFits = (ids, d) => isSun(d) || !ids.some(sunOnly);
 const sunNext = () => { const t = new Date(Math.max(now(), LAUNCH)); if (t.getDay() === 0 && now() >= LAUNCH && !sunOpen()) t.setDate(t.getDate() + 1); t.setDate(t.getDate() + (7 - t.getDay()) % 7); return t.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'short'}); };
