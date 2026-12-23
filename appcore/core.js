@@ -113,7 +113,9 @@ const SUNDAY_CATS = ['fish','prawns'], sunOnly = id => !!ITEM[id] && SUNDAY_CATS
 const isSun = d => new Date(dayTime(d)).getDay() === 0;
 const sunOpen = () => [0,1].some(d => isSun(d) && SLOTS.some((x, i) => slotOpen(d, i)));
 const soon = (s, id) => ITEM[id].soon && !(s.items[id] && s.items[id].stock);
-const canSell = (s, id) => !!(s.items[id] && s.items[id].stock) && (!sunOnly(id) || sunOpen());
+/* rates taken off the shop for these categories: the items stay listed but show no rate and cannot be ordered. Empty the list to bring them back */
+const NO_RATE_CATS = ['fish','prawns'], noRate = id => !!ITEM[id] && NO_RATE_CATS.includes(ITEM[id].cat);
+const canSell = (s, id) => !noRate(id) && !!(s.items[id] && s.items[id].stock) && (!sunOnly(id) || sunOpen());
 /* the seafood caption. The words "until January" go on 1 Jan 2027; the Sunday rule itself stays until it is changed here */
 const seaNote = () => now() < Date.parse('2027-01-01T00:00:00+05:30') ? ['Until January, seafood (fish and prawns) is available on Sundays only.', 'జనవరి వరకు సీ ఫుడ్ (చేపలు, రొయ్యలు) ఆదివారాల్లో మాత్రమే.'] : ['Seafood (fish and prawns) is available on Sundays only.', 'సీ ఫుడ్ (చేపలు, రొయ్యలు) ఆదివారాల్లో మాత్రమే.'];
 /* can everything in this cart be delivered on day d */
@@ -327,6 +329,7 @@ const act = {
   async deleteMe() { if (!mem.me) return 'ok'; const r = await guard(drv.member(collName(), mem.me.uid, null)); if (r === 'error') return 'error'; if (drv.dropUser) await drv.dropUser(); return 'ok'; },
   place(cart, coupon, addr, slot, method, app, src) {
     if (now() < OPENS) return Promise.resolve(null);
+    if (Object.keys(cart).some(k => cart[k] > 0 && noRate(k))) return Promise.resolve(null);
     if (Object.keys(cart).some(k => cart[k] > 0 && sunOnly(k)) && new Date(slot.date + 'T12:00:00+05:30').getUTCDay() !== 0) return Promise.resolve(null);
     const o = build(mem, cart, coupon, addr, slot, method, newId(), now(), app, src); o.uid = mem.me ? mem.me.uid : drv.uid();
     /* the order waits for payment; it reaches the outlet once the customer has paid and sent the reference */
@@ -535,7 +538,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   act.register(p).then(r => { gateBusy = false; if (r === 'error') gateErr = 'Could not register. Check your internet and try again.'; emit(); }); });
 function beep() { try { const C = window.AudioContext || window.webkitAudioContext, c = beep.c || (beep.c = new C()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); } catch (e) {} }
 
-window.PF = {GEO, OPENS, LAUNCH, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, wt, lineAmt, lineQty, rateTxt, amtOf, fees, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
+window.PF = {GEO, OPENS, LAUNCH, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, wt, lineAmt, lineQty, rateTxt, amtOf, fees, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, get, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();

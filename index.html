@@ -427,7 +427,7 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 </div>
 
 <script src="/appcore/config.js?v=20261222live"></script>
-<script src="/appcore/core.js?v=20261223bird"></script>
+<script src="/appcore/core.js?v=20261223sea"></script>
 <script src="/appcore/lib/qrcode.js"></script>
 <script src="/appcore/pay.js?v=20261222upi"></script>
 <script src="/appcore/map.js?v=20261222apk"></script>
@@ -487,8 +487,8 @@ function rail(){
 function ink(){const b=$('#tabs [aria-selected=true]'),i=$('#tabs .rail i');if(b&&i){i.style.width=b.offsetWidth+'px';i.style.transform=`translateX(${b.offsetLeft}px)`}}
 function card(i){
   const id=i.id,st=S.items[id]||{},q=cart.get(id),u=U(id),tg=i.bone?`<span class="tg">${BL[i.bone]}</span>`:'';
-  const tx=`<h3>${esc(i.name)}</h3>${i.te?`<span class="tn te" lang="te">${esc(i.te)}</span>`:''}`+(`<p class="r"><span>${rate(id)}</span>${tg}</p><p class="ds">${esc(i.note)}</p>${PF.sunOnly(id)?`<span class="vr sun">Sundays only. ${PF.sunOpen()?'Delivery on':'Next delivery'} ${PF.sunNext()}</span>`:pre?'<span class="vr">May change by delivery date</span>':''}`);
-  if(pre||!PF.canSell(S,id))return {tx,ac:PF.soon(S,id)?'<span class="soon">Coming soon</span>':!pre&&PF.sunOnly(id)&&st.stock?'<span class="pre-tag">Opens Saturday</span>':pre?'<span class="pre-tag">Opening soon</span>':'<span class="soon">Sold out today</span>',ops:null};
+  const tx=`<h3>${esc(i.name)}</h3>${i.te?`<span class="tn te" lang="te">${esc(i.te)}</span>`:''}`+(`<p class="r">${PF.noRate(id)?'<span class="vr">Rate will be updated soon</span>':`<span>${rate(id)}</span>`}${tg}</p><p class="ds">${esc(i.note)}</p>${PF.sunOnly(id)?`<span class="vr sun">Sundays only. ${PF.sunOpen()?'Delivery on':'Next delivery'} ${PF.sunNext()}</span>`:pre?'<span class="vr">May change by delivery date</span>':''}`);
+  if(pre||!PF.canSell(S,id))return {tx,ac:PF.soon(S,id)?'<span class="soon">Coming soon</span>':!pre&&PF.noRate(id)?'<span class="pre-tag">Opening soon</span>':!pre&&PF.sunOnly(id)&&st.stock?'<span class="pre-tag">Opens Saturday</span>':pre?'<span class="pre-tag">Opening soon</span>':'<span class="soon">Sold out today</span>',ops:null};
   return {tx,q,u,ac:q?stp(id,q):`<button class="addb" type="button" data-add="${id}" aria-label="Add ${esc(i.name)}, ${u.fmt(u.def)}">Add</button>`,ops:u.opts.map(w=>`<button type="button" data-set="${id}" data-g="${w}">${u.fmt(w)}</button>`).join('')+'<span></span>'};
 }
 function paint(li,i){

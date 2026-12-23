@@ -89,7 +89,7 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261223bird"></script>
+<script src="../appcore/core.js?v=20261223sea"></script>
 <script src="../appcore/lib/qrcode.js"></script>
 <script src="../appcore/pay.js?v=20261222upi"></script>
 <script src="../appcore/map.js?v=20261222apk"></script>
@@ -125,11 +125,12 @@ function stepper(id, s) {
   const it = s.items[id], q = cart[id] || 0, u = PF.U(id);
   if (PF.soon(s, id)) return PF.pill('Coming soon','mut');
   if (!it.stock) return PF.pill('Sold out today','crit');
+  if (PF.noRate(id)) return PF.pill('Opening soon','mut');
   if (!PF.canSell(s, id)) return PF.pill('Opens Saturday','mut');
   return q ? `<div class="step"><button data-a="dec" data-id="${id}" aria-label="Less">−</button><span class="num" style="min-width:58px;text-align:center">${u.fmt(q)}</span><button data-a="inc" data-id="${id}" aria-label="More">+</button></div>` : `<button class="add" data-a="inc" data-id="${id}">Add</button>`;
 }
 function shop(s) {
-  const rows = CATALOG.filter(i => i.cat === ui.cat).map(i => `<div class="rate"><div class="grow"><h3>${esc(i.name)}${i.te ? ` <span class="small mut" lang="te">${esc(i.te)}</span>` : ''}</h3><div class="small mut">${esc(i.note)}${i.bone ? ' · ' + (i.bone === 'bone' ? 'With bone' : 'Boneless') : ''}</div>${PF.sunOnly(i.id) ? `<div class="small" style="color:var(--leaf);font-weight:600">Sundays only. ${PF.sunOpen() ? 'Delivery on' : 'Next delivery'} ${PF.sunNext()}</div>` : ''}${`<div class="price num" style="margin-top:4px">${PF.rateTxt(i.id, s.items[i.id].price)}</div>`}</div>${stepper(i.id, s)}</div>`).join('');
+  const rows = CATALOG.filter(i => i.cat === ui.cat).map(i => `<div class="rate"><div class="grow"><h3>${esc(i.name)}${i.te ? ` <span class="small mut" lang="te">${esc(i.te)}</span>` : ''}</h3><div class="small mut">${esc(i.note)}${i.bone ? ' · ' + (i.bone === 'bone' ? 'With bone' : 'Boneless') : ''}</div>${PF.sunOnly(i.id) ? `<div class="small" style="color:var(--leaf);font-weight:600">Sundays only. ${PF.sunOpen() ? 'Delivery on' : 'Next delivery'} ${PF.sunNext()}</div>` : ''}${`<div class="price num" style="margin-top:4px">${PF.noRate(i.id) ? '<span class="small mut">Rate will be updated soon</span>' : PF.rateTxt(i.id, s.items[i.id].price)}</div>`}</div>${stepper(i.id, s)}</div>`).join('');
   return `${plc ? '' : `<button class="btn pri block" data-a="place">Use my current location</button>`}
   <p class="small mut" style="margin:0">Pre-order now. We cut it fresh and deliver in your slot. Today's rates.</p>
   <p class="small" style="margin:10px 0 0;color:var(--leaf);font-weight:600">${PF.seaNote()[0]}<br><span lang="te">${PF.seaNote()[1]}</span></p>
