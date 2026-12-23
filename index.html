@@ -341,7 +341,7 @@ select{width:100%;padding:0 40px 0 12px;border:1.5px solid var(--line);border-ra
       <div class="fld"><label for="cPhone">Mobile number</label><input id="cPhone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10-digit mobile number" aria-describedby="cErr"></div>
     </div>
     <div class="cd"><h3>Payment</h3><div class="opts" id="pays" style="grid-template-columns:1fr"></div></div>
-    <div class="cd"><div class="bl"><span>Items</span><span id="coItems">₹0</span><span>Delivery <small class="note" id="coFree"></small></span><span id="coDel"></span><span>Handling</span><span id="coHand">₹0</span></div><div class="tot"><span>Total <small class="note">incl. taxes</small></span><b id="coTot">₹0</b></div></div>
+    <div class="cd"><div class="bl"><span>Items</span><span id="coItems">₹0</span><span>Delivery <small class="note" id="coFree"></small></span><span id="coDel"></span></div><div class="tot"><span>Total <small class="note">incl. taxes</small></span><b id="coTot">₹0</b></div></div>
     <p class="err" id="cErr" role="alert" hidden></p>
     <button class="btn" type="button" id="pay">Place order</button>
     <a class="btn o" id="waOrder" hidden target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Order on WhatsApp instead</a>
@@ -406,9 +406,9 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 </div>
 
 <script src="/appcore/config.js?v=20261222live"></script>
-<script src="/appcore/core.js?v=20261223fee"></script>
+<script src="/appcore/core.js?v=20261223hand"></script>
 <script src="/appcore/lib/qrcode.js"></script>
-<script src="/appcore/pay.js?v=20261222upi"></script>
+<script src="/appcore/pay.js?v=20261223hand"></script>
 <script src="/appcore/map.js?v=20261222apk"></script>
 <script>
 (()=>{
@@ -516,17 +516,17 @@ function box(){
   if(ready())[...cart.keys()].forEach(id=>{if(!PF.canSell(S,id))cart.delete(id)});
   const n=cart.size,t=ready()?items():0,B=ready()?bill():null;
   $('#hdN').textContent=n;
-  const bar=$('#bar');bar.hidden=!n||anyOpen();$('#barTxt').innerHTML=`${n} ${n===1?'item':'items'} · ${inr(t)}<small>${B?`+ ${inr(B.d+B.h)} delivery and handling`:''}</small>`;
+  const bar=$('#bar');bar.hidden=!n||anyOpen();$('#barTxt').innerHTML=`${n} ${n===1?'item':'items'} · ${inr(t)}<small>${B?`+ ${inr(B.d+B.h)} delivery`:''}</small>`;
   $('#sideEmpty').hidden=!!n;$('#sideTot').hidden=!n;$('#sideAmt').textContent=inr(t);$('#sideGo').disabled=!n;
   $('#sideLines').innerHTML=[...cart].map(([id,q])=>`<li><span>${esc(ITEM[id].name)}<br><small class="note">${qf(id,q)}</small></span><b>${inr(amt(id,q))}</b></li>`).join('');
-  const sf=$('#sideFee');sf.hidden=!n||!B;if(B)sf.textContent=`Delivery ${inr(B.d)} + handling ${inr(B.h)}.`;
+  const sf=$('#sideFee');sf.hidden=!n||!B;if(B)sf.textContent=`Delivery ${inr(B.d+B.h)}.`;
   myBtn();
   if(!$('#co').hidden)lines();
 }
 function lines(){
   if(!cart.size){co(false);return}
   $('#lines').innerHTML=[...cart].map(([id,q])=>`<div class="ln"><span>${esc(ITEM[id].name)}<br><small class="note">${rate(id).replace(/<\/?small>/g,'')}${PF.isPickle(id)?'<br>Delivery '+PF.pickleDate():''}</small></span>${stp(id,q)}<span></span><b style="text-align:right">${inr(amt(id,q))}</b></div>`).join('');
-  const B=bill(),d=$('#coDel');$('#coItems').textContent=inr(B.i);d.textContent=B.d?inr(B.d):'Free';d.className=B.d?'':'fr';$('#coFree').textContent='';$('#coHand').textContent=inr(B.h);$('#coTot').textContent=inr(B.t);
+  const B=bill(),d=$('#coDel');$('#coItems').textContent=inr(B.i);d.textContent=B.d?inr(B.d):'Free';d.className=B.d?'':'fr';$('#coFree').textContent='';$('#coTot').textContent=inr(B.t);
   slots();
   const pk=[...cart.keys()].filter(PF.isPickle).length,pn=$('#pkNote');pn.hidden=!pk;pn.textContent=pk?`Pickles are delivered 3 days after you order: ${PF.pickleDate()}, in the time slot you choose.${pk<cart.size?' Your other items come on the day selected above.':''}`:'';
   payLabel();wa();
@@ -615,7 +615,7 @@ function trackPaint(){
     ${s!=='cx'&&s!=='pay'?`<div class="cd"><h3>Status</h3><ol class="tl" aria-live="polite">${step('new','Order placed',true)}${step('acc','Confirmed',PF.idx(o.status)>=2)}${step('road','On the way',s==='road'||s==='done')}${step('done','Delivered',s==='done')}</ol></div>`:''}
     ${d&&s==='road'?`<div class="cd"><h3>Your delivery partner</h3><div class="drv"><div><b>${esc(d.name)}</b>${d.bike?`<br><small class="note">${esc(d.bike)}</small>`:''}</div>${d.phone?`<a href="tel:${String(d.phone).replace(/\D/g,'')}">Call ${esc(d.phone)}</a>`:''}</div></div>`:''}
     <div class="cd"><h3>Items</h3>${o.items.map(x=>`<div class="ln" style="grid-template-columns:1fr auto"><span>${esc(PF.lineQty(x))} ${esc(x.name)}</span><b style="text-align:right">${inr(PF.lineAmt(x))}</b></div>`).join('')}</div>
-    <div class="cd"><dl class="sum"><dt>Slot</dt><dd>${esc(o.slot.day)}, ${esc(o.slot.label)}</dd><dt>Address</dt><dd>${esc(o.addr.line)}${NODES[o.addr.area]?', '+esc(NODES[o.addr.area].name):''}</dd><dt>Items</dt><dd>${inr(o.bill.items)}</dd><dt>Delivery</dt><dd>${o.bill.delivery?inr(o.bill.delivery):'Free'}</dd><dt>Handling</dt><dd>${inr(o.bill.handling)}</dd><dt>Total</dt><dd>${inr(o.bill.total)}</dd><dt>Payment</dt><dd>${esc(o.pay.label)}${o.pay.test?' (test)':''}</dd></dl></div>
+    <div class="cd"><dl class="sum"><dt>Slot</dt><dd>${esc(o.slot.day)}, ${esc(o.slot.label)}</dd><dt>Address</dt><dd>${esc(o.addr.line)}${NODES[o.addr.area]?', '+esc(NODES[o.addr.area].name):''}</dd><dt>Items</dt><dd>${inr(o.bill.items)}</dd><dt>Delivery</dt><dd>${o.bill.delivery?inr(o.bill.delivery):'Free'}</dd>${o.bill.handling?`<dt>Handling</dt><dd>${inr(o.bill.handling)}</dd>`:''}<dt>Total</dt><dd>${inr(o.bill.total)}</dd><dt>Payment</dt><dd>${esc(o.pay.label)}${o.pay.test?' (test)':''}</dd></dl></div>
     ${s==='new'||s==='pay'?`<button class="btn red" type="button" data-cancel="${esc(o.id)}">Cancel order</button>`:''}
     <button class="btn o" type="button" data-close="ok">Back to the shop</button>`;
 }

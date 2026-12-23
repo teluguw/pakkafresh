@@ -160,11 +160,11 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261223fee"></script>
+<script src="../appcore/core.js?v=20261223hand"></script>
 <script src="../appcore/lib/qrcode.js"></script>
-<script src="../appcore/pay.js?v=20261222upi"></script>
+<script src="../appcore/pay.js?v=20261223hand"></script>
 <script src="../appcore/map.js?v=20261222apk"></script>
-<script src="../appcore/print.js?v=20261223nocod"></script>
+<script src="../appcore/print.js?v=20261223hand"></script>
 <script>
 (() => {
 const {esc, money, clock, ago, act, NODES, ITEM, CATS, CATALOG, idx, pill} = PF;
@@ -365,7 +365,7 @@ function detail(s) {
     <div class="card stack"><div class="row between"><b>Bill ${o.id}</b>${o.printed ? pill('Printed ' + clock(o.printed), 'ok') : pill('Not printed', 'mut')}</div>
       <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn sm pri" data-a="print" data-id="${o.id}">${o.printed ? 'Print again' : 'Print bill'}</button>${digits(o.addr.phone) ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(o.addr.phone, PFPrint.text(o))}">Send bill on WhatsApp</a>` : ''}<button class="btn sm gh" data-a="bill" data-id="${o.id}">View bill</button></div></div>
     <div class="card stack"><b>Items</b>${o.items.map(x => `<div class="row between"><span><b>${esc(PF.lineQty(x))}</b> ${esc(x.name)}${x.rate ? ` <span class="small mut">${PF.rateTxt(x.id, x.rate)}</span>` : ''}</span><span class="num">${money(PF.lineAmt(x))}</span></div>`).join('')}
-      <dl class="kv num" style="border-top:1px dashed var(--line);padding-top:10px"><dt>Items</dt><dd>${money(o.bill.items)}</dd><dt>Delivery</dt><dd>${o.bill.delivery ? money(o.bill.delivery) : 'Free'}</dd><dt>Handling</dt><dd>${money(o.bill.handling)}</dd>${o.bill.discount ? `<dt>Discount</dt><dd>−${money(o.bill.discount)}</dd>` : ''}<dt><b style="color:var(--ink)">Total</b></dt><dd><b>${money(o.bill.total)}</b></dd></dl></div>
+      <dl class="kv num" style="border-top:1px dashed var(--line);padding-top:10px"><dt>Items</dt><dd>${money(o.bill.items)}</dd><dt>Delivery</dt><dd>${o.bill.delivery ? money(o.bill.delivery) : 'Free'}</dd>${o.bill.handling ? `<dt>Handling</dt><dd>${money(o.bill.handling)}</dd>` : ''}${o.bill.discount ? `<dt>Discount</dt><dd>−${money(o.bill.discount)}</dd>` : ''}<dt><b style="color:var(--ink)">Total</b></dt><dd><b>${money(o.bill.total)}</b></dd></dl></div>
     <div class="card stack"><div class="row between"><b>Payment</b>${payTxt(o)}</div><dl class="kv"><dt>Method</dt><dd>${esc(o.pay.label || '–')}</dd>${o.pay.gateway ? `<dt>Gateway</dt><dd>${esc(o.pay.gateway)}${isTest(o) ? ' (test mode)' : ''}</dd>` : ''}${o.pay.ref || o.pay.txn ? `<dt>Reference</dt><dd class="num">${esc(o.pay.ref || o.pay.txn)}</dd>` : ''}${o.pay.confirmedAt ? `<dt>Confirmed</dt><dd>${dstamp(o.pay.confirmedAt)} by ${esc(o.pay.confirmedBy || '')}</dd>` : ''}<dt>Amount</dt><dd class="num">${money(o.bill.total)}</dd></dl>
       ${isTest(o) && isPaid(o) ? `<p class="note" style="margin:0">Test payment: no money was taken for this order.</p>` : ''}</div>
     <div class="card"><b>History</b><ul class="tl" style="margin-top:8px">${o.timeline.map(t => `<li><span>${esc(({PAYMENT_PENDING:'Waiting for payment', PLACED:'Order placed', ACCEPTED:'Accepted by outlet', OUT_FOR_DELIVERY:'Out for delivery', DELIVERED:'Delivered', COMPLETED:'Closed', CANCELLED:'Cancelled'})[t.s] || (PF.ST[t.s] ? PF.ST[t.s][0] : t.s))}</span><span class="num mut">${dstamp(t.t)}</span></li>`).join('')}</ul></div>
@@ -405,8 +405,8 @@ function newOrderForm(s) {
       return `<div class="row" style="gap:8px;align-items:flex-end"><label class="field grow">Item<select id="ni${r.k}" data-lv="ni${r.k}"><option value="">Pick an item</option>${opts}</select></label><label class="field" style="width:96px">${it && it.sell === 'egg' ? 'Eggs' : it && it.sell === 'bird' ? 'Birds' : 'Kg'}<input id="nq${r.k}" data-lv="nq${r.k}" inputmode="decimal" placeholder="${it && it.sell === 'egg' ? '12' : it && it.sell === 'bird' ? '1' : '1.5'}"></label><span class="num" style="min-width:64px;text-align:right;padding-bottom:12px">${l ? money(l.amt) : ''}</span>${NW.rows.length > 1 ? `<button class="x" data-a="nwDel" data-k="${r.k}" aria-label="Remove item" style="margin-bottom:3px">×</button>` : ''}</div>`; }).join('')}
       <button class="link" data-a="nwAdd" style="align-self:flex-start">+ Add another item</button></div>
     <div class="card stack"><b>Bill</b>
-      <div class="row" style="gap:8px;align-items:stretch">${walk ? '' : `<label class="field grow">Delivery ₹<input id="ndel" data-lv="ndel" inputmode="numeric" placeholder="${f.delivery}"></label>`}<label class="field grow">Handling ₹<input id="nhand" data-lv="nhand" inputmode="numeric" placeholder="${f.handling}"></label><label class="field grow">Discount ₹<input id="ndis" data-lv="ndis" inputmode="numeric" placeholder="0"></label></div>
-      <dl class="kv num"><dt>Items</dt><dd>${money(items)}</dd><dt>Delivery</dt><dd>${del ? money(del) : 'Free'}</dd><dt>Handling</dt><dd>${money(hand)}</dd>${dis ? `<dt>Discount</dt><dd>−${money(dis)}</dd>` : ''}<dt><b style="color:var(--ink)">Total</b></dt><dd><b>${money(Math.max(0, items + del + hand - dis))}</b></dd></dl>
+      <div class="row" style="gap:8px;align-items:stretch">${walk ? '' : `<label class="field grow">Delivery ₹<input id="ndel" data-lv="ndel" inputmode="numeric" placeholder="${f.delivery}"></label>`}<label class="field grow">Discount ₹<input id="ndis" data-lv="ndis" inputmode="numeric" placeholder="0"></label></div>
+      <dl class="kv num"><dt>Items</dt><dd>${money(items)}</dd><dt>Delivery</dt><dd>${del ? money(del) : 'Free'}</dd>${hand ? `<dt>Handling</dt><dd>${money(hand)}</dd>` : ''}${dis ? `<dt>Discount</dt><dd>−${money(dis)}</dd>` : ''}<dt><b style="color:var(--ink)">Total</b></dt><dd><b>${money(Math.max(0, items + del + hand - dis))}</b></dd></dl>
       <label class="field">Payment${sel('npay', walk ? [['cash','Paid by cash'],['upi','Paid by UPI']] : [['upi','Already paid by UPI']], walk ? 'cash' : 'upi')}</label>
       <label class="field">Note for the team (optional)<textarea id="nnote" data-lv="nnote" rows="2" placeholder="Small pieces, head separately, call before coming"></textarea></label></div>
     ${ui.nerr ? `<div class="err" role="alert">${esc(ui.nerr)}</div>` : ''}
@@ -566,7 +566,7 @@ function payBox(s) {
     <h3 style="margin:10px 0 0">3. Payment link <small>optional, from Cashfree, Razorpay or similar</small></h3>
     ${inp('yl', 'Link', t.link, 'https://', 'inputmode="url" autocapitalize="off"')}
     ${ui.yerr ? `<div class="err" role="alert">${esc(ui.yerr)}</div>` : ''}<div><button class="btn pri" data-a="savePayTo">Save and take payments</button></div></div>
-  <h2 class="sec">Delivery and handling charges</h2>`;
+  <h2 class="sec">Delivery charge</h2>`;
 }
 const UPI = /^[\w.\-]{2,200}@[A-Za-z][\w.\-]{1,60}$/;
 function readPayTo(s) { const t = s.settings.payTo, k = t.bank || {}, v = (n, d) => String(lv[n] !== undefined ? lv[n] : d || '').trim();
@@ -594,8 +594,8 @@ function settingsTab(s) {
   return `${secureCard(s)}
   ${pa.length ? `<h2 class="sec" style="margin-top:0">Admin access requests</h2><div class="stack">${pa.map(x => `<div class="card row between" style="flex-wrap:wrap"><div><b>${esc(x.name)}</b> ${pill('Wants dashboard access','warn')}<div class="small mut num">${esc(x.phone)}</div></div><div class="row"><button class="btn sm pri" data-a="approve" data-k="admins" data-id="${x.id}">Approve</button><button class="btn sm red" data-a="deny" data-k="admins" data-id="${x.id}">Remove</button></div></div>`).join('')}</div>` : ''}
   ${payBox(s)}
-  <div class="card row" style="gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:6px"><label class="field" style="width:150px">Delivery ₹<input id="fd" data-lv="fd" inputmode="numeric" placeholder="${f.delivery}"></label><label class="field" style="width:150px">Handling ₹<input id="fh" data-lv="fh" inputmode="numeric" placeholder="${f.handling}"></label><button class="btn pri" data-a="saveFees">Save charges</button></div>
-  <p class="small mut" style="margin:0">Now: ${money(f.delivery)} delivery and ${money(f.handling)} handling on every order, whatever its size. The website and the app use these at once.</p>
+  <div class="card row" style="gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:6px"><label class="field" style="width:150px">Delivery ₹<input id="fd" data-lv="fd" inputmode="numeric" placeholder="${f.delivery}"></label><button class="btn pri" data-a="saveFees">Save charges</button></div>
+  <p class="small mut" style="margin:0">Now: ${money(f.delivery)} delivery on every order, whatever its size. The website and the app use these at once.</p>
   <h2 class="sec">Bill printer</h2>
   <div class="card stack">${(p => `<div class="small mut">Install the TVS printer on this computer first, then print a test bill. In the print window, choose the TVS printer as the destination.</div>
     <div class="row" style="gap:22px;flex-wrap:wrap"><div><div class="small mut" style="margin-bottom:6px">Paper roll</div><div class="chips">${[[80,'80 mm (3 inch)'],[58,'58 mm (2 inch)']].map(x => `<button class="${p.w === x[0] ? 'on' : ''}" data-a="prW" data-v="${x[0]}">${x[1]}</button>`).join('')}</div></div></div>
@@ -764,7 +764,7 @@ app.addEventListener('click', e => {
   else if (a === 'tmOn') { const m = (s.team || []).find(x => x.id === t.dataset.id); act.setTeam(m.id, {active:m.active === false}); }
   else if (a === 'tmDel') { const m = (s.team || []).find(x => x.id === t.dataset.id); if (m && confirm('Remove ' + m.name + ' from the team? Their details will be deleted.')) { act.removeTeam(m.id); if (ui.tEdit === m.id) tmClear(); toast(m.name + ' removed'); } }
   else if (a === 'saveFees') { const f = Object.assign({}, s.settings.fees), v = k => lv[k] !== undefined && lv[k] !== '' ? Math.max(0, Math.round(+lv[k] || 0)) : null;
-    if (v('fd') != null) f.delivery = v('fd'); f.freeAt = PF.FEES0.freeAt; if (v('fh') != null) f.handling = v('fh'); act.setFees(f); lv.fd = lv.fh = ''; toast('Charges saved. Website and app updated.'); }
+    if (v('fd') != null) f.delivery = v('fd'); f.freeAt = PF.FEES0.freeAt; f.handling = 0; act.setFees(f); lv.fd = lv.fh = ''; toast('Charges saved. Website and app updated.'); }
   else if (a === 'stock') act.setItem(t.dataset.id, {stock:!s.items[t.dataset.id].stock});
   else if (a === 'online') act.setRider(t.dataset.id, {online:!s.riders.find(r => r.id === t.dataset.id).online});
   else if (a === 'approve') { act.approve(t.dataset.k, t.dataset.id, true); toast('Approved'); }

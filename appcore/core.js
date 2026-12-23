@@ -147,7 +147,7 @@ function splitAdmins(list) { mem.team = list.filter(a => a.kind === 'team').sort
 const lget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const lset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 /* delivery is charged on every order, whatever its size. freeAt is kept only as an unreachable number for the payment server, which reads it */
-const NO_FREE = 99999999, FEES0 = {delivery:39, freeAt:NO_FREE, handling:5};
+const NO_FREE = 99999999, FEES0 = {delivery:39, freeAt:NO_FREE, handling:0};
 function defaults() { const d = {items:{}, areas:{}, partners:[], settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true}, fees:Object.assign({}, FEES0)}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
 /* rates changed since the dashboard last saved (23 Dec 2026: natu kodi 570). Used until the dashboard has saved them once (settings.rateRev); after that only the dashboard decides */
 const RATE_REV = 2026122308, NEW_RATES = {'natu-curry-cut':570};
