@@ -71,7 +71,7 @@ const CATALOG = [
   ['prawns-medium','prawns','Medium Prawns',520,'Cleaned and deveined for curry and fry.','kg','','మీడియం రొయ్యలు',1],
   ['prawns-tiger','prawns','Tiger Prawns, Large',850,'Shell on or off, for grill and roast.','kg','','టైగర్ రొయ్యలు, పెద్దవి',1],
   ['prawns-small','prawns','Small Prawns',420,'Cleaned, for fry, pulusu and pickle.','kg','','చిన్న రొయ్యలు',1],
-  ['eggs-farm','eggs','Farm Eggs, White',6.5,'Fresh white farm eggs, checked and packed in a tray.','egg','','ఫారం కోడి గుడ్లు',1],
+  ['eggs-farm','eggs','Farm Eggs, White',7.25,'Fresh white farm eggs, checked and packed in a tray.','egg','','ఫారం కోడి గుడ్లు',1],
   ['eggs-natu','eggs','Natu Kodi Eggs',18,'Country chicken eggs, checked and packed.','egg','','నాటు కోడి గుడ్లు',1],
   /* pickles: rate per kg, shown per 250 g. They read "Coming soon" until the item is switched on in the dashboard */
   ['pickle-chicken-boneless','pickles','Chicken Pickle, Boneless',1480,'Boneless chicken in Andhra pickle masala.','kg','','బోన్‌లెస్ చికెన్ పచ్చడి','pickle-chicken'],
@@ -147,7 +147,7 @@ const lset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 const FEES0 = {delivery:39, freeAt:499, handling:5};
 function defaults() { const d = {items:{}, areas:{}, partners:[], settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true,cod:false}, fees:Object.assign({}, FEES0)}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
 /* chicken, natu kodi and mutton rates set by the owner on 23 Dec 2026. Used until the dashboard has saved them once (settings.rateRev); after that only the dashboard decides */
-const RATE_REV = 2026122305, NEW_RATES = {'chicken-curry-cut':260,'chicken-curry-skinless':308,'chicken-boneless':420,'chicken-drumsticks':286,'chicken-wings':370,'chicken-whole':270,'chicken-liver-gizzard':150,'natu-curry-cut':649,'mutton-curry-cut':1150,'mutton-boneless':1350,'mutton-head':450,'mutton-boti':330,'mutton-soup-bones':450,'mutton-keema':1300,'mutton-liver':800};
+const RATE_REV = 2026122306, NEW_RATES = {'chicken-curry-cut':260,'chicken-curry-skinless':308,'chicken-boneless':420,'chicken-drumsticks':286,'chicken-wings':370,'chicken-whole':270,'chicken-liver-gizzard':150,'eggs-farm':7.25,'natu-curry-cut':649,'mutton-curry-cut':1150,'mutton-boneless':1350,'mutton-head':450,'mutton-boti':330,'mutton-soup-bones':450,'mutton-keema':1300,'mutton-liver':800};
 function setShared(sh) { const d = defaults(); sh = sh || {}; const st = sh.settings || {};
   mem.items = Object.assign(d.items, sh.items); mem.areas = Object.assign(d.areas, sh.areas && sh.areas._v === 2 ? sh.areas : {});
   mem.ratesUnsaved = (+st.rateRev || 0) < RATE_REV;
