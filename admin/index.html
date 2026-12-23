@@ -8,6 +8,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="../assets/brand/favicon-64.png">
 <meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="PF Admin">
 <link rel="stylesheet" href="../appcore/core.css">
 <style>
 /* Pakka Fresh operations dashboard: sidebar, live order board, order drawer, payments ledger */
@@ -160,11 +163,11 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261223list"></script>
+<script src="../appcore/core.js?v=20261223bell"></script>
 <script src="../appcore/lib/qrcode.js"></script>
-<script src="../appcore/pay.js?v=20261223list"></script>
+<script src="../appcore/pay.js?v=20261223bell"></script>
 <script src="../appcore/map.js?v=20261222apk"></script>
-<script src="../appcore/print.js?v=20261223list"></script>
+<script src="../appcore/print.js?v=20261223bell"></script>
 <script>
 (() => {
 const {esc, money, clock, ago, act, NODES, ITEM, CATS, CATALOG, idx, pill} = PF;
@@ -245,6 +248,27 @@ function ocard(s, o) {
     ${d && st !== 'new' && st !== 'cx' ? `<div class="small mut" style="margin-top:6px">${st === 'done' ? 'Delivered by' : st === 'road' ? 'With' : 'Assigned to'} <b style="color:var(--ink)">${esc(d.name)}</b></div>` : ''}
     ${acts ? `<div class="acts" data-stop="1">${acts}</div>` : ''}</div>`;
 }
+/* ---------- order alerts on this device, also when the dashboard is closed (web push through the payment server) ---------- */
+const AL = {st:'', busy:false};   /* '' checking, on, ask, blocked, iphone (must be added to the Home Screen first), none, error */
+const swReg = () => navigator.serviceWorker.register('sw.js', {scope:'./'}).then(() => navigator.serviceWorker.ready);
+const alSet = st => { if (AL.st !== st) { AL.st = st; const a = document.activeElement; if (!a || !/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) render(); } };
+const alCan = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+async function alJoin(ask) {   /* ask: the owner tapped the button, so the browser may show its question */
+  if (window.PFAndroid) return alSet('none');
+  if (!alCan()) return alSet(/iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? 'iphone' : 'none');
+  if (Notification.permission === 'default' && ask) await Notification.requestPermission();
+  if (Notification.permission === 'denied') return alSet('blocked'); if (Notification.permission !== 'granted') return alSet('ask');
+  if (!ask && lsGet('pf.alertsOff')) return alSet('ask');
+  try { const k = await PF.gwCall('/alerts/key', ''); if (!k.key) return alSet('error'); const reg = await swReg(), raw = Uint8Array.from(atob(k.key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    let sub = await reg.pushManager.getSubscription(); const same = sub && sub.options.applicationServerKey && new Uint8Array(sub.options.applicationServerKey).join() === raw.join();
+    if (sub && !same) { await sub.unsubscribe(); sub = null; } if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:raw});
+    const r = await PF.gwCall('/alerts/on', '', {sub:sub.toJSON()}); if (r.ok && ask) { lsGet('pf.alertsOff', ''); await PF.gwCall('/alerts/test', '', {sub:sub.toJSON()}); } return alSet(r.ok ? 'on' : 'error');
+  } catch (e) { console.error(e); alSet('error'); } }
+async function alLeave() { try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); lsGet('pf.alertsOff', '1'); if (sub) { await PF.gwCall('/alerts/off', '', {sub:sub.toJSON()}); await sub.unsubscribe(); } } catch (e) { console.error(e); } alSet('ask'); }
+function lsGet(k, v) { try { if (v === undefined) return localStorage.getItem(k); v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} return null; }
+const AL_TXT = {ask:'Get a notification on this device for every paid order, even when the dashboard is closed.', blocked:'Notifications are blocked for this site. Open the browser\'s site settings for pakkafresh.com, allow Notifications, then reload.', iphone:'On iPhone: open this page in Safari, tap Share, then Add to Home Screen. Open the dashboard from that icon and switch on alerts there.', none:'This app or browser cannot show alerts when it is closed. Open pakkafresh.com/admin in Chrome on this phone and switch on alerts there.', error:'Alerts could not be switched on. Check the internet and try again.', on:'This device gets a notification for every paid order, even when the dashboard is closed.', '':'Checking…'};
+const alBtn = () => AL.st === 'ask' || AL.st === 'error' ? `<button class="btn pri" data-a="alOn" ${AL.busy ? 'disabled' : ''}>${AL.busy ? 'Please wait…' : 'Turn on alerts'}</button>` : '';
+const alBar = () => ['ask','blocked','iphone','error'].includes(AL.st) ? `<div class="alert" role="alert" style="animation:none"><div class="grow"><b>Order alerts are off on this device</b><br><span>${AL_TXT[AL.st]}</span></div>${alBtn()}</div>` : '';
 function liveTab(s) {
   const os = s.orders, by = k => os.filter(o => stage(o) === k);
   const nw = by('new').sort((a,b) => a.created - b.created), ac = by('acc').sort((a,b) => a.created - b.created), rd = by('road').sort((a,b) => a.created - b.created);
@@ -252,7 +276,7 @@ function liveTab(s) {
   const tod = os.filter(o => today(o.created) && o.status !== 'CANCELLED'), open = s.enquiries.filter(e => e.status === 'OPEN').length;
   const col = (cls, title, list, empty) => `<section class="col ${cls}"><header><i></i>${title}<em class="num">${list.length}</em></header>${list.length ? list.map(o => ocard(s, o)).join('') : `<div class="empty">${empty}</div>`}</section>`;
   const rf = os.filter(o => o.pay.status === 'REFUND_DUE');
-  return `${payOff(s)}${nw.length ? `<div class="alert" role="alert"><div class="grow"><b>${nw.length} new order${nw.length > 1 ? 's' : ''} waiting for you</b><br><span>${esc(nw[0].id)} · ${esc(nw[0].addr.name)} · ${money(nw[0].bill.total)} · ${esc(nw[0].slot.day)}, ${esc(nw[0].slot.label)}</span></div>${nw[0].pay.status === 'VERIFY' ? `<button class="btn pri" data-a="sel" data-id="${nw[0].id}">Check payment and accept</button>` : `<button class="btn pri" data-a="accept" data-id="${nw[0].id}">Accept ${esc(nw[0].id)}</button><button class="btn gh" data-a="sel" data-id="${nw[0].id}">View order</button>`}</div>` : ''}
+  return `${alBar()}${payOff(s)}${nw.length ? `<div class="alert" role="alert"><div class="grow"><b>${nw.length} new order${nw.length > 1 ? 's' : ''} waiting for you</b><br><span>${esc(nw[0].id)} · ${esc(nw[0].addr.name)} · ${money(nw[0].bill.total)} · ${esc(nw[0].slot.day)}, ${esc(nw[0].slot.label)}</span></div>${nw[0].pay.status === 'VERIFY' ? `<button class="btn pri" data-a="sel" data-id="${nw[0].id}">Check payment and accept</button>` : `<button class="btn pri" data-a="accept" data-id="${nw[0].id}">Accept ${esc(nw[0].id)}</button><button class="btn gh" data-a="sel" data-id="${nw[0].id}">View order</button>`}</div>` : ''}
   <div class="kpis">${kp(nw.length, 'Waiting to accept', nw.length ? 'oldest ' + ago(nw[0].created) : 'nothing pending', nw.length ? 'hot' : '')}${kp(ac.length, 'Accepted, to send out', ac.filter(o => !drv(o)).length + ' without a partner')}${kp(rd.length, 'Out for delivery')}${kp(dn.filter(o => stage(o) === 'done').length, 'Delivered today')}${kp(money(sum(tod, o => o.bill.total)), 'Order value today', tod.length + ' orders')}</div>
   ${open ? `<div class="card row between" style="margin-bottom:16px;flex-wrap:wrap"><span><b>${open} bulk request${open > 1 ? 's' : ''}</b> from the website waiting for your call.</span><button class="btn sm" data-a="bulkreq">See bulk requests</button></div>` : ''}
   <div class="board">${col('c-new', 'New orders', nw, 'No new orders. They appear here once a customer pays.')}${col('c-acc', 'Accepted · assign and send', ac, 'Nothing to pack right now.')}${col('c-road', 'Out for delivery', rd, 'No order is on the road.')}${col('c-done', 'Closed today', dn, 'Nothing delivered yet today.')}</div>
@@ -601,6 +625,7 @@ function settingsTab(s) {
     <div class="row" style="gap:22px;flex-wrap:wrap"><div><div class="small mut" style="margin-bottom:6px">Paper roll</div><div class="chips">${[[80,'80 mm (3 inch)'],[58,'58 mm (2 inch)']].map(x => `<button class="${p.w === x[0] ? 'on' : ''}" data-a="prW" data-v="${x[0]}">${x[1]}</button>`).join('')}</div></div></div>
     <div class="row between"><div><b>Print when I accept an order</b><div class="small mut">For this computer only. Leave it off on phones.</div></div><button class="sw ${p.auto ? 'on' : ''}" data-a="prAuto" role="switch" aria-checked="${p.auto}" aria-label="Print when I accept an order"></button></div><div><button class="btn pri sm" data-a="prTest">Print a test bill</button></div>`)(PFPrint.get())}</div>
   <h2 class="sec">New order alert</h2>
+  <div class="card row between" style="margin-bottom:10px"><div><b>Notifications on this device ${AL.st === 'on' ? pill('On','ok') : pill('Off','mut')}</b><div class="small mut">${AL_TXT[AL.st]}</div></div>${AL.st === 'on' ? `<div class="row"><button class="btn sm" data-a="alOn">Send a test</button><button class="btn sm gh" data-a="alOff">Turn off</button></div>` : alBtn()}</div>
   <div class="card row between"><div><b>Ring until I accept</b><div class="small mut">The dashboard beeps every few seconds while a new order is waiting. Keep this page open on the counter phone or laptop.</div></div><button class="sw ${ui.sound ? 'on' : ''}" data-a="sound" role="switch" aria-checked="${ui.sound}" aria-label="New order sound"></button></div>
   <h2 class="sec">Start fresh</h2>
   <div class="card stack">${s.from ? `<div><b>The dashboard counts from ${dstamp(s.from)}.</b><div class="small mut">${ui.old ? 'Older entries are switched on right now, so every number includes them.' : s.hidden + ' older order' + (s.hidden === 1 ? '' : 's') + ' (test and trial entries) are kept out of every screen and total. Nothing was deleted.'}</div></div>
@@ -718,6 +743,8 @@ app.addEventListener('click', e => {
   else if (a === 'accept') { act.accept(id).then(r => { if (r !== 'error') autoPrint(id); }); toast(id + ' accepted. Assign a delivery partner next.'); }
   else if (a === 'confirmPay') { const ref = (lv.prf || '').trim().toUpperCase(), dup = o && dupRef(s, o); if (dup && !confirm('This reference was already used for ' + dup.id + '. Accept anyway?')) return; act.confirmPay(id, ref).then(x => { if (x === 'ok') { toast(id + ' paid and accepted. Assign a delivery partner next.'); autoPrint(id); } else if (x === 'state') toast('This order has changed. Check it again.'); }); lv.prf = ''; }
   else if (a === 'follow') { const on = !(o && o.follow); act.follow(id, on).then(x => toast(x === 'ok' ? (on ? id + ' is in your orders, marked Not paid' : id + ' is off the orders list') : 'Could not save. Try again.')); }
+  else if (a === 'alOn') { AL.busy = true; const was = AL.st; alJoin(true).then(() => { AL.busy = false; render(); if (AL.st === 'on') toast(was === 'on' ? 'Test alert sent to this device' : 'Order alerts are on for this device'); }); }
+  else if (a === 'alOff') alLeave();
   else if (a === 'payMissing') { if (!confirm('Tell the customer this payment was not found?\n\nThe order goes back to waiting for payment.')) return; act.payMissing(id); ui.sel = null; toast(id + ' is waiting for payment again'); }
   else if (a === 'refundSent') { if (!confirm('Have you sent ' + money(o.bill.total) + ' back to ' + o.addr.name + '?\n\nThis only records it. It does not move money.')) return; act.refundSent(id, (lv.rfr || '').trim()); lv.rfr = ''; toast('Refund recorded'); }
   else if (a === 'noMoney') { if (!confirm('No payment came for this order?')) return; act.noMoneyCame(id); }
@@ -782,11 +809,15 @@ async function cfSweep() { const raw = PF.get(); if (cfBusy || !(PF.gwLive || PF
     if (l.some(said)) render();
   } finally { cfBusy = false; } }
 setInterval(cfSweep, 10000);
+/* an alert reached this device: check that order with Cashfree now, not at the next round */
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { const id = e.data && e.data.pfPaid; if (!id) return; delete cfSeen[id]; cfSweep(); });
+let alAsked = false;
 /* new orders: a toast and a beep when one lands, then a ring every few seconds until it is accepted */
 let seen = null;
 let ratesSent = false;
 PF.start('admin', raw => { if (!ratesSent && raw.ready && raw.ratesUnsaved && raw.me && raw.me.approved) { ratesSent = true; act.saveRates(); } const s = view(raw), fresh = s.orders.filter(o => o.status === 'PLACED').map(o => o.id);
   if (seen) { const n = s.orders.find(o => o.status === 'PLACED' && !seen.includes(o.id)); if (n) { toast('New order ' + n.id + ' from ' + n.addr.name); if (window.PFAndroid && PFAndroid.alert) PFAndroid.alert('New order ' + n.id, n.addr.name + ', ' + money(n.bill.total)); if (ui.sound) PF.beep(); } }
+  if (!alAsked && raw.ready && raw.me && raw.me.approved) { alAsked = true; if (PF.live) alJoin(false); }
   if (window.PFAndroid && PFAndroid.online && raw.ready) PFAndroid.online(!!(raw.me && raw.me.approved));
   if (raw.ready && raw.me) seen = fresh; render(); });
 window.pfBack = () => { const b = document.querySelector('.pfb'); if (b) { b.remove(); return true; } if (ui.sel) { ui.sel = null; ui.rej = null; ui.chDriver = null; render(); return true; } if (ui.tab !== 'live') { ui.tab = 'live'; render(); return true; } return false; };

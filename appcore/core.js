@@ -311,8 +311,8 @@ const GW = Object.assign({api:'', mode:'sandbox'}, window.PF_PAY), gwLive = !!GW
 { const m = /[?&]cftest=([01])/.exec((window.location || {}).search || ''); if (m) lset('pf.cftest', m[1] === '1'); }
 const gwTest = !!GW.api && !gwLive && !!CFG && lget('pf.cftest', false) === true;
 const gwOn = s => gwTest || (gwLive && !!((s.settings || {}).payTo || {}).on);
-async function gwCall(path, id) {
-  try { const r = await fetch(GW.api.replace(/\/$/, '') + path, {method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer ' + await drv.token()}, body:JSON.stringify({id})}); return await r.json(); }
+async function gwCall(path, id, more) {
+  try { const r = await fetch(GW.api.replace(/\/$/, '') + path, {method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer ' + await drv.token()}, body:JSON.stringify(Object.assign({id}, more))}); return await r.json(); }
   catch (e) { console.error(e); return {error:'offline'}; } }
 /* can customers pay online: Cashfree is connected, or the owner has filled in a UPI ID, a bank account or a payment link, and payments are switched on */
 const payOn = s => { const t = (s.settings || {}).payTo || {}; return gwOn(s) || !!(t.on && (t.upi || (t.bank && t.bank.acc && t.bank.ifsc) || t.link)); };
