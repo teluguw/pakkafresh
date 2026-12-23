@@ -160,11 +160,11 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261223hand"></script>
+<script src="../appcore/core.js?v=20261223qr"></script>
 <script src="../appcore/lib/qrcode.js"></script>
-<script src="../appcore/pay.js?v=20261223hand"></script>
+<script src="../appcore/pay.js?v=20261223qr"></script>
 <script src="../appcore/map.js?v=20261222apk"></script>
-<script src="../appcore/print.js?v=20261223hand"></script>
+<script src="../appcore/print.js?v=20261223qr"></script>
 <script>
 (() => {
 const {esc, money, clock, ago, act, NODES, ITEM, CATS, CATALOG, idx, pill} = PF;
@@ -221,7 +221,7 @@ function csv(name, head, rows) { const q = v => '"' + String(v == null ? '' : v)
 /* the same reference sent for two orders means one of them is not paid */
 const dupRef = (s, o) => o.pay.ref ? s.orders.find(x => x.id !== o.id && x.pay.ref === o.pay.ref) : null;
 /* the bill is worked out on the customer's phone, so check it against the rates here before trusting the amount */
-const wrongBill = (s, o) => { if (o.by || !o.items.length) return 0; const it = sum(o.items, x => PF.ITEM[x.id] ? PF.amtOf(s, x.id, x.qty) : PF.lineAmt(x)), f = PF.fees(s, it), want = it + f.delivery + f.handling; return o.bill.total < want - 1 ? want : 0; };
+const wrongBill = (s, o) => { if (o.by || o.follow || !o.items.length) return 0; const it = sum(o.items, x => PF.ITEM[x.id] ? PF.amtOf(s, x.id, x.qty) : PF.lineAmt(x)), f = PF.fees(s, it), want = it + f.delivery + f.handling; return o.bill.total < want - 1 ? want : 0; };
 const billWarn = (s, o) => { const w = wrongBill(s, o); return w ? `<div class="flag">The customer's bill is ${money(o.bill.total)}, but these items cost ${money(w)} at the rates you have now. If you did not change the rates after this order, do not accept it.</div>` : ''; };
 /* open for real customers: Cashfree test mode in this browser does not count */
 const openPay = s => { const t = s.settings.payTo; return !!t.on && !!(PF.gwLive || t.upi || t.link || (t.bank && t.bank.acc && t.bank.ifsc)); };

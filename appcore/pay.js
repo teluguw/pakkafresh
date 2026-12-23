@@ -16,6 +16,7 @@ css.textContent = `.pfp{background:#fff;border:1px solid #DDE3DA;border-radius:1
 .pfp .cp{flex:none;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #C6D0C4;background:#fff;font-weight:700;font-size:14px;color:inherit}
 .pfp .go{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:12px;border-radius:13px;border:0;background:#14633B;color:#fff;font-weight:700;font-size:16.5px;text-decoration:none}.pfp .go[disabled]{opacity:.55}.pfp .go.o{background:#fff;color:#14633B;border:1.5px solid #14633B}
 .pfp .ap{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0 4px}.pfp .ap button{min-height:42px;padding:0 14px;border:1px solid #D3DAD0;border-radius:99px;background:#F6F8F4;color:inherit;font-family:inherit;font-weight:700;font-size:14px}
+.pfp .sq{margin:16px 0 10px;padding-top:14px;border-top:1px solid #E8ECE6;text-align:center}.pfp .sqb{position:relative;width:246px;min-height:246px;margin:10px auto 6px;padding:7px;border:1px solid #DDE3DA;border-radius:14px;background:#fff}.pfp .sqb iframe{display:block}.pfp .sqt{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:14px;background:transparent}.pfp .sqn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:230px;color:#5b665f;font-size:14px}
 .pfp label{display:block;margin-top:16px;padding-top:14px;border-top:1px solid #E8ECE6;font-weight:700}.pfp input{display:block;width:100%;min-height:52px;margin-top:6px;border:1.5px solid #C6D0C4;border-radius:12px;padding:0 12px;font-family:inherit;font-weight:600;font-size:17px;background:#fff;color:inherit}
 .pfp .er{color:#A01620;font-weight:600}.pfp.ok{background:#E3F0E7;border-color:#BFDCC9}.pfp.wt{background:#FAEFD8;border-color:#EBD6A6}.pfp.bad{background:#FBE7E8;border-color:#EBC3C6}
 .pfb{position:fixed;inset:0;z-index:95;background:rgba(14,26,21,.5);overflow-y:auto;padding:20px 14px}.pfb>div{max-width:440px;margin:0 auto;background:#fff;color:#111;border-radius:16px;padding:22px;font:14.5px/1.5 system-ui,sans-serif}.pfb h2{font:800 22px/1.2 system-ui,sans-serif;margin:0;color:#111}.pfb .m{color:#555;font-size:13px}.pfb table{width:100%;border-collapse:collapse;margin:12px 0}.pfb td{padding:5px 0;vertical-align:top;border:0}.pfb td:last-child{text-align:right;white-space:nowrap}.pfb .t td{border-top:1.5px solid #111;font-weight:800;font-size:17px;padding-top:9px}.pfb hr{border:0;border-top:1px dashed #999;margin:12px 0}.pfb .bt{display:flex;gap:8px;margin-top:14px}.pfb .bt button{flex:1;min-height:46px;border-radius:11px;border:1px solid #C6D0C4;background:#fff;color:#111;font-weight:700}.pfb .bt .p{background:#14633B;border-color:#14633B;color:#fff}
@@ -48,7 +49,8 @@ function html(o) {
   if (tab === 'cashfree') return wrap('', `<h3>Pay to confirm your order</h3><div class="amt">${amt}</div><p class="q">Order ${esc(o.id)}. We start on it only after your payment reaches us.</p>${PF.gwTest ? '<p class="er">Test mode: no real money is taken.</p>' : ''}
     ${tb.length > 1 ? `<div class="tb">${tb.map(k => `<button type="button" class="${k[0] === tab ? 'on' : ''}" data-pfp="tab" data-v="${k[0]}">${k[1]}</button>`).join('')}</div>` : ''}
     ${x.err ? `<p class="er" role="alert">${esc(x.err)}</p>` : ''}<button type="button" class="go" data-pfp="cashfree" ${x.busy ? 'disabled' : ''}>${x.busy ? 'Please wait…' : 'Pay ' + amt}</button><div class="ap" aria-label="Ways to pay">${['PhonePe','Google Pay','Paytm','Any UPI app','Cards','Net banking'].map(n => `<button type="button" data-pfp="cashfree" ${x.busy ? 'disabled' : ''}>${n}</button>`).join('')}</div>
-    <p class="q" style="text-align:center">${phone ? 'Pick your UPI app on the next screen. It opens with the amount filled in.' : 'On a computer, scan the QR with PhonePe, Google Pay or any UPI app.'}</p><p class="q" style="text-align:center">Secured by Cashfree Payments</p>`);
+    ${phone ? '<p class="q" style="text-align:center">Pick your UPI app on the next screen. It opens with the amount filled in.</p>' : ''}
+    ${x.noqr ? '' : `<div class="sq"><b>Scan to pay ${amt}</b><div class="sqb"><div data-cfqr="${esc(o.id)}"></div>${phone ? `<button type="button" class="sqt" data-pfp="cashfree" aria-label="Open PhonePe, Google Pay or another UPI app"></button>` : ''}</div><p class="q">${phone ? 'Tap the QR to pay with PhonePe, Google Pay or Paytm on this phone, or scan it from another phone.' : 'Scan with PhonePe, Google Pay, Paytm or any UPI app. The amount is filled in.'}</p></div>`}<p class="q" style="text-align:center">Secured by Cashfree Payments</p>`);
   return wrap('', `<h3>Pay to confirm your order</h3><div class="amt">${amt}</div><p class="q">Order ${esc(o.id)}. We start on it only after your payment reaches us.</p>
     ${p.rejected ? `<p class="er" role="alert">We could not find a payment with reference ${esc(p.rejected)}. Check the number and send it again, or call ${esc(phoneTxt())}. Do not pay twice.</p>` : ''}
     ${tb.length > 1 ? `<div class="tb">${tb.map(k => `<button type="button" class="${k[0] === tab ? 'on' : ''}" data-pfp="tab" data-v="${k[0]}">${k[1]}</button>`).join('')}</div>` : ''}${how}
@@ -68,6 +70,23 @@ async function payCf(id) {
       const s = await settled(id); if (!s.paid) x.err = s.error ? 'We could not check your payment yet. If money left your account, do not pay again: refresh this page in a minute.' : out.error || s.state === 'ACTIVE' ? 'The payment was not completed. If money left your account, do not pay again: refresh this page in a minute.' : 'The payment did not go through. Please try again.'; }
   } catch (e) { console.error(e); x.err = SAY.offline; }
   x.busy = false; repaint(id); }
+/* Cashfree's own QR inside the payment box. It carries this order and its amount; the money is checked with Cashfree like any other payment */
+const qrNote = (h, t, again) => { h.innerHTML = `<div class="sqn"><span>${t}</span>${again ? '<button type="button" class="cp" data-pfp="qragain" style="position:relative;z-index:1">Show the QR</button>' : ''}</div>`; };
+const noQr = id => { S(id).noqr = true; repaint(id); };
+async function mountQr(h) {
+  const id = h.dataset.cfqr, on = () => h.isConnected; qrNote(h, 'Loading the QR…');
+  try { const r = await PF.gwCall('/start', id); if (!on()) return; if (r.paid) return void settled(id); if (r.error || !r.session) return noQr(id);
+    await loadCf(); if (!on()) return; h.innerHTML = '<div></div>'; const box = h.firstChild; box.id = 'cfqr' + Date.now();
+    const cf = window.Cashfree({mode:r.mode}), q = cf.create('upiQr', {values:{size:'230px'}});
+    const ready = new Promise((ok, no) => { q.on('ready', ok); q.on('complete', ok); q.on('loaderror', no); setTimeout(() => no(new Error('qr timeout')), 15000); });
+    q.mount('#' + box.id); await ready; if (!on()) return;
+    /* the customer pays on a phone, so also ask by ourselves every few seconds while the QR is on screen */
+    let live = true; const end = Date.now() + 10*60e3; (async () => { while (live && on() && Date.now() < end) { await new Promise(z => setTimeout(z, 5000)); if (live && on() && !document.hidden && (await settled(id)).paid) return; } })();
+    const out = await cf.pay({paymentMethod:q, paymentSessionId:r.session, returnUrl:location.origin + '/?paid=' + id, redirect:'if_required'}).catch(e => ({error:e}));
+    const s = await settled(id); live = false; if (!s.paid && on()) { if (out && out.error) console.warn('qr', out.error); qrNote(h, 'This QR has closed. If money left your account, do not pay again: refresh this page in a minute.', true); }
+  } catch (e) { console.error(e); if (on()) noQr(id); } }
+const qrScan = () => document.querySelectorAll('[data-cfqr]:not([data-on])').forEach(h => { h.dataset.on = '1'; mountQr(h); });
+new MutationObserver(qrScan).observe(document.documentElement, {childList:true, subtree:true});
 /* the customer may come back after paying in another app or on a new page: look once per order per visit */
 function recheck(o) { const x = S(o.id); if (x.seen || !PF.gwOn(PF.get())) return; x.seen = true; if (now0 - o.created > 5000) settled(o.id); }
 const now0 = Date.now();
@@ -92,6 +111,7 @@ document.addEventListener('click', async e => {
   if (a === 'copy') return copyTxt(b); const box = b.closest('.pfp'), id = box && box.dataset.pay, x = S(id), o = PF.find(id); if (!o) return;
   if (a === 'bill') return bill(o);
   if (a === 'cashfree') return payCf(id);
+  if (a === 'qragain') return mountQr(b.closest('[data-cfqr]'));
   if (a === 'tab') { x.tab = b.dataset.v; x.err = ''; x.ref = ''; return repaint(id); }
   if (a === 'saveqr') { const q = qr(upiUrl(PF.get().settings.payTo, o.bill.total, o.id)), n = q.getModuleCount(), c = document.createElement('canvas'), k = 12, m = 4*k; c.width = c.height = n*k + 2*m; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000'; for (let r = 0; r < n; r++) for (let i = 0; i < n; i++) if (q.isDark(r, i)) g.fillRect(m + i*k, m + r*k, k, k);
     const l = document.createElement('a'); l.href = c.toDataURL('image/png'); l.download = 'PakkaFresh-' + o.id + '.png'; document.body.appendChild(l); l.click(); l.remove(); return; }

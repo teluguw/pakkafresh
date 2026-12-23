@@ -513,6 +513,8 @@ const pill = (text, tone) => '<span class="pill ' + tone + '">' + esc(text) + '<
 const stPill = o => pill(ST[o.status][0], ST[o.status][1]);
 const payPill = o => { const p = o.pay.status; if (p === 'PAID' && o.pay.test) return pill('Test payment · no money taken', 'warn'); return pill(p === 'PAID' ? 'Paid' : p === 'COLLECTED' ? 'Paid' : p === 'UNPAID' ? 'Not paid yet' : p === 'VERIFY' ? 'Checking payment' : p === 'REFUND_DUE' ? 'Refund in progress' : p === 'NONE' ? 'No payment' : 'Refunded', p === 'UNPAID' || p === 'VERIFY' || p === 'REFUND_DUE' ? 'warn' : p === 'REFUNDED' || p === 'NONE' ? 'mut' : 'ok'); };
 function paint(root, html) {
+  /* a payment QR is on screen and nothing changed: leave it alone, a repaint would throw the QR away */
+  if (html.includes('data-cfqr') && root._pf === html && root.querySelector('[data-cfqr]')) return; root._pf = html;
   const a = document.activeElement, id = a && a.id && root.contains(a) ? a.id : null; let ss, se;
   if (id) { try { ss = a.selectionStart; se = a.selectionEnd; } catch (e) {} }
   const sc = {}; root.querySelectorAll('[data-scroll]').forEach(n => sc[n.dataset.scroll] = n.scrollTop);
