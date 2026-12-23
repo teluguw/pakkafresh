@@ -89,7 +89,7 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261222noon"></script>
+<script src="../appcore/core.js?v=20261223hold"></script>
 <script src="../appcore/lib/qrcode.js"></script>
 <script src="../appcore/pay.js?v=20261222upi"></script>
 <script src="../appcore/map.js?v=20261222apk"></script>
@@ -214,7 +214,7 @@ app.addEventListener('click', e => {
   else if (a === 'checkout') {
     ui.err = !d.name.trim() ? 'Enter your name.' : !/^\d{10}$/.test(d.phone) ? 'Enter a 10 digit mobile number.' : !plc ? 'Add your delivery address.' : '';
     if (!ui.err && !open(d.day, d.slot)) { fixSlot(); ui.err = 'That slot just closed. We moved you to the next open slot; please check it.'; }
-    if (!ui.err && Date.now() < PF.OPENS) ui.err = 'Pre-orders open on 23 December at 12 noon, for delivery from 25 December.';
+    if (!ui.err && Date.now() < PF.OPENS) ui.err = 'Pre-orders are opening soon.';
     if (!ui.err && (ui.busy || !PF.payOn(s))) return;
     if (!ui.err) {
       const live = {}, to = plc; Object.keys(cart).forEach(k => { if (cart[k] > 0 && PF.canSell(s, k)) live[k] = cart[k]; });
