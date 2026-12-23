@@ -56,15 +56,14 @@ const CATALOG = [
   ['chicken-liver-gizzard','chicken','Chicken Liver and Gizzard',150,'Cleaned liver and gizzard for fry and curry.','kg','boneless','చికెన్ లివర్, గిజార్డ్',1],
   ['natu-curry-cut','natu','Natu Kodi Curry Cut',650,'Country chicken, bone-in pieces, skin on, singed and cleaned.','kg','bone','నాటు కోడి కూర ముక్కలు',1],
   ['natu-whole','natu','Natu Kodi, Whole Bird',620,'Singed, cleaned and kept whole. Cut to your liking on request.','kg','bone','నాటు కోడి, పూర్తిగా',1],
-  ['mutton-curry-cut','mutton','Mutton Curry Cut',950,'Bone-in pieces from leg and shoulder. The classic Sunday curry cut.','kg','bone','మటన్ కూర ముక్కలు',1],
-  ['mutton-boneless','mutton','Mutton Boneless',1150,'Lean cubes for pepper fry, sukka and kebabs.','kg','boneless','బోన్‌లెస్ మటన్',1],
+  ['mutton-curry-cut','mutton','Mutton Curry Cut',1150,'Bone-in pieces from leg and shoulder. The classic Sunday curry cut.','kg','bone','మటన్ కూర ముక్కలు',1],
+  ['mutton-boneless','mutton','Mutton Boneless',1350,'Lean cubes for pepper fry, sukka and kebabs.','kg','boneless','బోన్‌లెస్ మటన్',1],
   ['mutton-biryani-cut','mutton','Mutton Biryani Cut',980,'Larger bone-in pieces for dum biryani.','kg','bone','మటన్ బిర్యానీ కట్',1],
-  ['mutton-keema','mutton','Mutton Keema',1000,'Freshly minced for kheema, haleem and shami kebab.','kg','boneless','మటన్ ఖీమా',1],
-  ['mutton-chops','mutton','Mutton Chops and Ribs',980,'For fry, roast and grill.','kg','bone','మటన్ చాప్స్',1],
+  ['mutton-keema','mutton','Mutton Keema',1300,'Freshly minced for kheema, haleem and shami kebab.','kg','boneless','మటన్ ఖీమా',1],
   ['mutton-liver','mutton','Mutton Liver',800,'Cleaned and sliced, ready for fry.','kg','boneless','మటన్ లివర్ (కలేజీ)',1],
-  ['mutton-head','mutton','Mutton Head (Talakaya)',400,'Singed, cleaned and cut into pieces for talakaya kura.','kg','bone','తలకాయ',1],
-  ['mutton-boti','mutton','Mutton Boti',400,'Cleaned thoroughly and cut, ready for boti curry and fry.','kg','boneless','బోటి',1],
-  ['mutton-soup-bones','mutton','Mutton Bones for Soup',350,'Marrow and joint bones, cut to size for bone soup.','kg','bone','సూప్ కోసం మటన్ బొక్కలు',1],
+  ['mutton-head','mutton','Mutton Head (Talakaya)',450,'Singed, cleaned and cut into pieces for talakaya kura.','kg','bone','తలకాయ',1],
+  ['mutton-boti','mutton','Mutton Boti',330,'Cleaned thoroughly and cut, ready for boti curry and fry.','kg','boneless','బోటి',1],
+  ['mutton-soup-bones','mutton','Mutton Bones for Soup',450,'Marrow and joint bones, cut to size for bone soup.','kg','bone','సూప్ కోసం మటన్ బొక్కలు',1],
   ['fish-rohu','fish','Rohu',240,'Cleaned and cut into curry pieces or fry slices.','kg','','రోహు చేప',1],
   ['fish-katla','fish','Katla',260,'Curry pieces. Head on request.','kg','','బొచ్చె చేప',1],
   ['fish-murrel','fish','Murrel (Korameenu)',650,'Cleaned and cut for pulusu.','kg','','కొర్రమీను',1],
@@ -143,8 +142,8 @@ const lget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); re
 const lset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const FEES0 = {delivery:39, freeAt:499, handling:5};
 function defaults() { const d = {items:{}, areas:{}, partners:[], settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true,cod:false}, fees:Object.assign({}, FEES0)}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
-/* chicken rates set on 23 Dec 2026 (Sneha shop rate less 10). Used until the dashboard has saved them once (settings.rateRev); after that only the dashboard decides */
-const RATE_REV = 2026122302, NEW_RATES = {'chicken-curry-cut':270,'chicken-curry-skinless':290,'chicken-boneless':420,'chicken-drumsticks':350,'chicken-wings':370,'chicken-whole':270,'chicken-liver-gizzard':150};
+/* chicken and mutton rates set by the owner on 23 Dec 2026. Used until the dashboard has saved them once (settings.rateRev); after that only the dashboard decides */
+const RATE_REV = 2026122303, NEW_RATES = {'chicken-curry-cut':270,'chicken-curry-skinless':290,'chicken-boneless':420,'chicken-drumsticks':350,'chicken-wings':370,'chicken-whole':270,'chicken-liver-gizzard':150,'mutton-curry-cut':1150,'mutton-boneless':1350,'mutton-head':450,'mutton-boti':330,'mutton-soup-bones':450,'mutton-keema':1300,'mutton-liver':800};
 function setShared(sh) { const d = defaults(); sh = sh || {}; const st = sh.settings || {};
   mem.items = Object.assign(d.items, sh.items); mem.areas = Object.assign(d.areas, sh.areas && sh.areas._v === 2 ? sh.areas : {});
   mem.ratesUnsaved = (+st.rateRev || 0) < RATE_REV;
