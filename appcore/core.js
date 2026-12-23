@@ -46,14 +46,14 @@ const LIVE0 = ['banjara','motinagar','madhuranagar','madhapur','hitech','jubilee
 const CATS = [['chicken','Chicken','కోడి మాంసం'],['natu','Natu Kodi','నాటు కోడి'],['mutton','Mutton','మటన్'],['fish','Fish','చేపలు'],['prawns','Prawns','రొయ్యలు'],['eggs','Eggs','గుడ్లు'],['pickles','Pickles','పచ్చళ్లు']];
 /* id, category, name, default rate (per kg, or per egg), note, sold by ('kg' or 'egg'), bone ('bone','boneless',''), Telugu name, photo? */
 const CATALOG = [
-  ['chicken-curry-cut','chicken','Chicken Curry Cut, with Skin',240,'Bone-in pieces with skin. The everyday cut for curry and biryani.','kg','bone','చికెన్ కర్రీ కట్, చర్మంతో',1],
-  ['chicken-curry-skinless','chicken','Chicken Curry Cut, Skinless',280,'Bone-in pieces with the skin removed. Lighter, cleaner gravy.','kg','bone','చికెన్ కర్రీ కట్, స్కిన్‌లెస్',1],
-  ['chicken-boneless','chicken','Chicken Boneless',380,'Breast and thigh cubes for fry, tikka, chilli chicken and kebabs.','kg','boneless','బోన్‌లెస్ చికెన్',1],
-  ['chicken-drumsticks','chicken','Chicken Drumsticks',340,'Whole leg pieces for tandoori, leg fry and roast.','kg','bone','చికెన్ లెగ్ పీసెస్',1],
-  ['chicken-wings','chicken','Chicken Wings',260,'Whole wings for lollipops, wings fry and starters.','kg','bone','చికెన్ వింగ్స్',1],
+  ['chicken-curry-cut','chicken','Chicken Curry Cut, with Skin',270,'Bone-in pieces with skin. The everyday cut for curry and biryani.','kg','bone','చికెన్ కర్రీ కట్, చర్మంతో',1],
+  ['chicken-curry-skinless','chicken','Chicken Curry Cut, Skinless',290,'Bone-in pieces with the skin removed. Lighter, cleaner gravy.','kg','bone','చికెన్ కర్రీ కట్, స్కిన్‌లెస్',1],
+  ['chicken-boneless','chicken','Chicken Boneless',470,'Breast and thigh cubes for fry, tikka, chilli chicken and kebabs.','kg','boneless','బోన్‌లెస్ చికెన్',1],
+  ['chicken-drumsticks','chicken','Chicken Drumsticks',350,'Whole leg pieces for tandoori, leg fry and roast.','kg','bone','చికెన్ లెగ్ పీసెస్',1],
+  ['chicken-wings','chicken','Chicken Wings',370,'Whole wings for lollipops, wings fry and starters.','kg','bone','చికెన్ వింగ్స్',1],
   ['chicken-keema','chicken','Chicken Keema',380,'Freshly minced. For kheema curry, cutlets and samosa.','kg','boneless','చికెన్ ఖీమా',1],
-  ['chicken-whole','chicken','Whole Chicken',230,'Cleaned whole bird. Cut into pieces on request.','kg','bone','పూర్తి కోడి',1],
-  ['chicken-liver-gizzard','chicken','Chicken Liver and Gizzard',200,'Cleaned liver and gizzard for fry and curry.','kg','boneless','చికెన్ లివర్, గిజార్డ్',1],
+  ['chicken-whole','chicken','Whole Chicken',270,'Cleaned whole bird. Cut into pieces on request.','kg','bone','పూర్తి కోడి',1],
+  ['chicken-liver-gizzard','chicken','Chicken Liver and Gizzard',150,'Cleaned liver and gizzard for fry and curry.','kg','boneless','చికెన్ లివర్, గిజార్డ్',1],
   ['natu-curry-cut','natu','Natu Kodi Curry Cut',650,'Country chicken, bone-in pieces, skin on, singed and cleaned.','kg','bone','నాటు కోడి కూర ముక్కలు',1],
   ['natu-whole','natu','Natu Kodi, Whole Bird',620,'Singed, cleaned and kept whole. Cut to your liking on request.','kg','bone','నాటు కోడి, పూర్తిగా',1],
   ['mutton-curry-cut','mutton','Mutton Curry Cut',950,'Bone-in pieces from leg and shoulder. The classic Sunday curry cut.','kg','bone','మటన్ కూర ముక్కలు',1],
@@ -143,10 +143,14 @@ const lget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); re
 const lset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const FEES0 = {delivery:39, freeAt:499, handling:5};
 function defaults() { const d = {items:{}, areas:{}, partners:[], settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true,cod:false}, fees:Object.assign({}, FEES0)}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
+/* chicken rates set on 23 Dec 2026 (Sneha shop rate less 10). Used until the dashboard has saved them once (settings.rateRev); after that only the dashboard decides */
+const RATE_REV = 20261223, NEW_RATES = {'chicken-curry-cut':270,'chicken-curry-skinless':290,'chicken-boneless':470,'chicken-drumsticks':350,'chicken-wings':370,'chicken-whole':270,'chicken-liver-gizzard':150};
 function setShared(sh) { const d = defaults(); sh = sh || {}; const st = sh.settings || {};
   mem.items = Object.assign(d.items, sh.items); mem.areas = Object.assign(d.areas, sh.areas && sh.areas._v === 2 ? sh.areas : {});
+  mem.ratesUnsaved = (+st.rateRev || 0) < RATE_REV;
+  if (mem.ratesUnsaved) Object.keys(NEW_RATES).forEach(k => { mem.items[k] = Object.assign({}, mem.items[k], {price:NEW_RATES[k]}); });
   /* resetAt: the dashboard only counts orders placed after this moment (set from Settings > Start fresh) */
-  mem.settings = {gateway:st.gateway || d.settings.gateway, methods:Object.assign(d.settings.methods, st.methods), fees:Object.assign(d.settings.fees, st.fees), resetAt:+st.resetAt || 0, payTo:Object.assign({on:false, upi:'', name:'', bank:{}, link:''}, st.payTo)};
+  mem.settings = {gateway:st.gateway || d.settings.gateway, methods:Object.assign(d.settings.methods, st.methods), fees:Object.assign(d.settings.fees, st.fees), resetAt:+st.resetAt || 0, rateRev:RATE_REV, payTo:Object.assign({on:false, upi:'', name:'', bank:{}, link:''}, st.payTo)};
   mem.partners = Array.isArray(sh.partners) ? sh.partners : []; }
 function setOrders(list) { list = list.sort((a,b) => a.created - b.created);
   /* bulk enquiries from the website live in the same collection but are not orders yet */
@@ -399,6 +403,7 @@ const act = {
   issue: (id, text) => ord(id, o => { o.issue = {text, t:now(), open:true}; }),
   refund: id => ord(id, o => { if (o.issue) o.issue.open = false; if (o.pay.status === 'PAID' || o.pay.status === 'COLLECTED') { o.pay.status = 'REFUNDED'; o.pay.refundAt = now(); } }),
   closeIssue: id => ord(id, o => { if (o.issue) o.issue.open = false; }),
+  saveRates: () => guard(drv.shared(sh => { Object.keys(NEW_RATES).forEach(k => { sh.items[k] = Object.assign({}, sh.items[k], {price:NEW_RATES[k]}); }); sh.settings = Object.assign({}, sh.settings, {rateRev:RATE_REV}); })),
   setItem: (id, patch) => guard(drv.shared(sh => { sh.items[id] = Object.assign({price:ITEM[id].price, stock:!ITEM[id].soon}, sh.items[id], patch); })),
   setArea: (id, on) => guard(drv.shared(sh => { if (!sh.areas || sh.areas._v !== 2) sh.areas = defaults().areas; sh.areas[id] = on; })),
   setSettings: fn => guard(drv.shared(sh => fn(sh.settings))),

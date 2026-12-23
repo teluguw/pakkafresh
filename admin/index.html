@@ -160,7 +160,7 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261223hold"></script>
+<script src="../appcore/core.js?v=20261223rates"></script>
 <script src="../appcore/lib/qrcode.js"></script>
 <script src="../appcore/pay.js?v=20261222upi"></script>
 <script src="../appcore/map.js?v=20261222apk"></script>
@@ -779,7 +779,8 @@ async function cfSweep() { const raw = PF.get(); if (cfBusy || !(PF.gwLive || PF
 setInterval(cfSweep, 10000);
 /* new orders: a toast and a beep when one lands, then a ring every few seconds until it is accepted */
 let seen = null;
-PF.start('admin', raw => { const s = view(raw), fresh = s.orders.filter(o => o.status === 'PLACED').map(o => o.id);
+let ratesSent = false;
+PF.start('admin', raw => { if (!ratesSent && raw.ready && raw.ratesUnsaved && raw.me && raw.me.approved) { ratesSent = true; act.saveRates(); } const s = view(raw), fresh = s.orders.filter(o => o.status === 'PLACED').map(o => o.id);
   if (seen) { const n = s.orders.find(o => o.status === 'PLACED' && !seen.includes(o.id)); if (n) { toast('New order ' + n.id + ' from ' + n.addr.name); if (window.PFAndroid && PFAndroid.alert) PFAndroid.alert('New order ' + n.id, n.addr.name + ', ' + money(n.bill.total)); if (ui.sound) PF.beep(); } }
   if (window.PFAndroid && PFAndroid.online && raw.ready) PFAndroid.online(!!(raw.me && raw.me.approved));
   if (raw.ready && raw.me) seen = fresh; render(); });
