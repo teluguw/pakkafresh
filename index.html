@@ -406,9 +406,9 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 </div>
 
 <script src="/appcore/config.js?v=20261222live"></script>
-<script src="/appcore/core.js?v=20261223qr"></script>
+<script src="/appcore/core.js?v=20261223min"></script>
 <script src="/appcore/lib/qrcode.js"></script>
-<script src="/appcore/pay.js?v=20261223qr"></script>
+<script src="/appcore/pay.js?v=20261223min"></script>
 <script src="/appcore/map.js?v=20261222apk"></script>
 <script>
 (()=>{
@@ -451,6 +451,7 @@ const U=id=>PF.U(id),price=id=>(S.items[id]||ITEM[id]).price,amt=(id,q)=>PF.amtO
 const rate=id=>{const r=price(id);return ITEM[id].sell==='egg'?`₹${(+r).toFixed(2).replace(/\.00$/,'')} <small>/egg</small>`:ITEM[id].cat==='pickles'?`${inr(Math.round(r/4))} <small>/250 g</small>`:`${inr(r)} <small>${U(id).per}</small>`};
 const items=()=>[...cart].reduce((n,[id,q])=>n+amt(id,q),0);
 const bill=()=>{const i=items(),f=PF.fees(S,i);return {i,d:f.delivery,h:f.handling,t:i+f.delivery+f.handling}};
+const short=()=>ready()&&cart.size?Math.max(0,PF.minOrder(S)-items()):0,minTxt=()=>`Minimum order is ${inr(PF.minOrder(S))}. Add ${inr(short())} more.`;
 const stp=(id,q)=>`<div class="stp"><button type="button" data-dec="${id}" aria-label="Less">−</button><output>${qf(id,q)}</output><button type="button" data-inc="${id}" aria-label="More">+</button></div>`;
 /* The menu is patched in place: a tap or a rate change touches only the text that changed, photos are never reloaded */
 const rows=new Map();
@@ -516,10 +517,10 @@ function box(){
   if(ready())[...cart.keys()].forEach(id=>{if(!PF.canSell(S,id))cart.delete(id)});
   const n=cart.size,t=ready()?items():0,B=ready()?bill():null;
   $('#hdN').textContent=n;
-  const bar=$('#bar');bar.hidden=!n||anyOpen();$('#barTxt').innerHTML=`${n} ${n===1?'item':'items'} · ${inr(t)}<small>${B?`+ ${inr(B.d+B.h)} delivery`:''}</small>`;
-  $('#sideEmpty').hidden=!!n;$('#sideTot').hidden=!n;$('#sideAmt').textContent=inr(t);$('#sideGo').disabled=!n;
+  const bar=$('#bar');bar.hidden=!n||anyOpen();$('#barTxt').innerHTML=`${n} ${n===1?'item':'items'} · ${inr(t)}<small>${short()?`Add ${inr(short())} more · minimum ${inr(PF.minOrder(S))}`:B?`+ ${inr(B.d+B.h)} delivery`:''}</small>`;
+  $('#sideEmpty').hidden=!!n;$('#sideTot').hidden=!n;$('#sideAmt').textContent=inr(t);$('#sideGo').disabled=!n||short()>0;
   $('#sideLines').innerHTML=[...cart].map(([id,q])=>`<li><span>${esc(ITEM[id].name)}<br><small class="note">${qf(id,q)}</small></span><b>${inr(amt(id,q))}</b></li>`).join('');
-  const sf=$('#sideFee');sf.hidden=!n||!B;if(B)sf.textContent=`Delivery ${inr(B.d+B.h)}.`;
+  const sf=$('#sideFee');sf.hidden=!n||!B;if(B)sf.textContent=(short()?minTxt()+' ':'')+`Delivery ${inr(B.d+B.h)}.`;
   myBtn();
   if(!$('#co').hidden)lines();
 }
@@ -572,9 +573,9 @@ function pays(){
   $('#pays').innerHTML=PF.payOn(S)?'<p>Pay on the next screen. Your order is confirmed once we receive the payment.</p>':'<p><b>Online payment is not open yet.</b> Please try again a little later, or call us on <a href="tel:+919059799938">90597 99938</a>.</p>';
   payLabel();
 }
-function payLabel(){const t=busy?'Saving your order…':`Continue to pay ${inr(bill().t)}`,b=$('#pay');if(b.textContent!==t)b.textContent=t;b.disabled=busy||!PF.payOn(S)}
+function payLabel(){const t=busy?'Saving your order…':short()?`Add ${inr(short())} more (minimum order ${inr(PF.minOrder(S))})`:`Continue to pay ${inr(bill().t)}`,b=$('#pay');if(b.textContent!==t)b.textContent=t;b.disabled=busy||short()>0||!PF.payOn(S)}
 function fill(){if(filled||!S.me)return;filled=true;const m=S.me;if(!$('#cName').value)$('#cName').value=m.name||'';if(!$('#cPhone').value)$('#cPhone').value=(m.phone||'').replace(/\D/g,'');}
-function wa(){const n=(window.PF_BIZ||{}).whatsapp,a=$('#waOrder');a.hidden=!n;if(!n)return;
+function wa(){const n=(window.PF_BIZ||{}).whatsapp,a=$('#waOrder');a.hidden=!n||short()>0;if(a.hidden)return;
   const txt='Hello Pakka Fresh, I would like to order:\n'+[...cart].map(([id,q])=>'- '+qf(id,q)+' '+ITEM[id].name).join('\n')+'\nSlot: '+PF.dayName(day)+', '+SLOTS[si]+'\nArea: '+(plc?NODES[plc.area].name+'\nAddress: '+plc.line+'\nMap: https://www.google.com/maps?q='+plc.gps.lat+','+plc.gps.lng:'');
   a.href='https://wa.me/'+String(n).replace(/\D/g,'')+'?text='+encodeURIComponent(txt)}
 
@@ -583,6 +584,7 @@ async function place(){
   if(busy||!PF.payOn(S))return;
   const ph=$('#cPhone').value.replace(/\D/g,''),nm=$('#cName').value.trim(),er=$('#cErr');
   const bad=(m,el)=>{er.textContent=m;er.hidden=false;if(el)el.focus();return};
+  if(short())return bad(minTxt());
   if(!nm)return bad('Enter your name.',$('#cName'));
   if(!/^[6-9]\d{9}$/.test(ph))return bad('Enter a 10-digit mobile number so the delivery partner can call you.',$('#cPhone'));
   if(!plc)return bad('Add your delivery address.',$('#plc button'));

@@ -160,11 +160,11 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261223qr"></script>
+<script src="../appcore/core.js?v=20261223min"></script>
 <script src="../appcore/lib/qrcode.js"></script>
-<script src="../appcore/pay.js?v=20261223qr"></script>
+<script src="../appcore/pay.js?v=20261223min"></script>
 <script src="../appcore/map.js?v=20261222apk"></script>
-<script src="../appcore/print.js?v=20261223qr"></script>
+<script src="../appcore/print.js?v=20261223min"></script>
 <script>
 (() => {
 const {esc, money, clock, ago, act, NODES, ITEM, CATS, CATALOG, idx, pill} = PF;
@@ -419,7 +419,7 @@ function nwLookup(s) { const p = digits(lv.nph); NW.found = null; if (p.length !
   if (!lv.nnm) lv.nnm = o.addr.name; if (!lv.nln && o.addr.line && o.src !== 'walkin') { lv.nln = o.addr.line; lv.nlm = o.addr.landmark || ''; if (NODES[o.addr.area] && o.addr.area !== 'outlet') lv.nar = o.addr.area; } }
 async function nwSave(s) {
   const src = lv.nsrc || 'whatsapp', walk = src === 'walkin', p = digits(lv.nph), name = (lv.nnm || '').trim(), lines = nwLines(s);
-  ui.nerr = !walk && p.length !== 10 ? 'Enter the customer\'s 10 digit mobile number.' : !name && !walk ? 'Enter the customer\'s name.' : !walk && !(lv.nln || '').trim() ? 'Enter the delivery address.' : !lines.length ? 'Add at least one item with its kg or eggs.' : '';
+  ui.nerr = !walk && p.length !== 10 ? 'Enter the customer\'s 10 digit mobile number.' : !name && !walk ? 'Enter the customer\'s name.' : !walk && !(lv.nln || '').trim() ? 'Enter the delivery address.' : !lines.length ? 'Add at least one item with its kg or eggs.' : !walk && lines.reduce((n,l) => n + l.amt, 0) < PF.minOrder(s) ? 'The minimum order is ' + money(PF.minOrder(s)) + ' of items, before delivery.' : '';
   if (ui.nerr) return render();
   const cart = {}; lines.forEach(l => cart[l.id] = (cart[l.id] || 0) + l.qty);
   const day = lv.nday || iso(Date.now()), si = +(lv.nslot || 0), pay = walk ? lv.npay || 'cash' : 'upi';
@@ -594,8 +594,8 @@ function settingsTab(s) {
   return `${secureCard(s)}
   ${pa.length ? `<h2 class="sec" style="margin-top:0">Admin access requests</h2><div class="stack">${pa.map(x => `<div class="card row between" style="flex-wrap:wrap"><div><b>${esc(x.name)}</b> ${pill('Wants dashboard access','warn')}<div class="small mut num">${esc(x.phone)}</div></div><div class="row"><button class="btn sm pri" data-a="approve" data-k="admins" data-id="${x.id}">Approve</button><button class="btn sm red" data-a="deny" data-k="admins" data-id="${x.id}">Remove</button></div></div>`).join('')}</div>` : ''}
   ${payBox(s)}
-  <div class="card row" style="gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:6px"><label class="field" style="width:150px">Delivery ₹<input id="fd" data-lv="fd" inputmode="numeric" placeholder="${f.delivery}"></label><button class="btn pri" data-a="saveFees">Save charges</button></div>
-  <p class="small mut" style="margin:0">Now: ${money(f.delivery)} delivery on every order, whatever its size. The website and the app use these at once.</p>
+  <div class="card row" style="gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:6px"><label class="field" style="width:150px">Delivery ₹<input id="fd" data-lv="fd" inputmode="numeric" placeholder="${f.delivery}"></label><label class="field" style="width:170px">Minimum order ₹<input id="fm" data-lv="fm" inputmode="numeric" placeholder="${PF.minOrder(s)}"></label><button class="btn pri" data-a="saveFees">Save charges</button></div>
+  <p class="small mut" style="margin:0">Now: ${money(f.delivery)} delivery on every order, and no order below ${money(PF.minOrder(s))} of items. The website and the app use these at once.</p>
   <h2 class="sec">Bill printer</h2>
   <div class="card stack">${(p => `<div class="small mut">Install the TVS printer on this computer first, then print a test bill. In the print window, choose the TVS printer as the destination.</div>
     <div class="row" style="gap:22px;flex-wrap:wrap"><div><div class="small mut" style="margin-bottom:6px">Paper roll</div><div class="chips">${[[80,'80 mm (3 inch)'],[58,'58 mm (2 inch)']].map(x => `<button class="${p.w === x[0] ? 'on' : ''}" data-a="prW" data-v="${x[0]}">${x[1]}</button>`).join('')}</div></div></div>
@@ -764,7 +764,7 @@ app.addEventListener('click', e => {
   else if (a === 'tmOn') { const m = (s.team || []).find(x => x.id === t.dataset.id); act.setTeam(m.id, {active:m.active === false}); }
   else if (a === 'tmDel') { const m = (s.team || []).find(x => x.id === t.dataset.id); if (m && confirm('Remove ' + m.name + ' from the team? Their details will be deleted.')) { act.removeTeam(m.id); if (ui.tEdit === m.id) tmClear(); toast(m.name + ' removed'); } }
   else if (a === 'saveFees') { const f = Object.assign({}, s.settings.fees), v = k => lv[k] !== undefined && lv[k] !== '' ? Math.max(0, Math.round(+lv[k] || 0)) : null;
-    if (v('fd') != null) f.delivery = v('fd'); f.freeAt = PF.FEES0.freeAt; f.handling = 0; act.setFees(f); lv.fd = lv.fh = ''; toast('Charges saved. Website and app updated.'); }
+    if (v('fd') != null) f.delivery = v('fd'); f.freeAt = PF.FEES0.freeAt; f.handling = 0; f.min = v('fm') != null ? v('fm') : PF.minOrder(s); act.setFees(f); lv.fd = lv.fm = lv.fh = ''; toast('Charges saved. Website and app updated.'); }
   else if (a === 'stock') act.setItem(t.dataset.id, {stock:!s.items[t.dataset.id].stock});
   else if (a === 'online') act.setRider(t.dataset.id, {online:!s.riders.find(r => r.id === t.dataset.id).online});
   else if (a === 'approve') { act.approve(t.dataset.k, t.dataset.id, true); toast('Approved'); }

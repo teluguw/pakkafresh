@@ -59,7 +59,7 @@ function html(o) {
     <button type="button" class="go" data-pfp="sent" data-how="${tab}" ${x.busy ? 'disabled' : ''}>${x.busy ? 'Sending…' : 'I have paid ' + amt}</button>`);
 }
 /* Cashfree: open its window, then ask our payment server whether the money really came */
-const SAY = {state:'This order has changed. Refresh the page.', rate:'Rates changed after you placed this order. Please cancel it and order again.', expired:'The payment window for this order has expired. Please cancel it and order again.', offline:'Could not connect. Check your internet and try again.'};
+const SAY = {state:'This order has changed. Refresh the page.', min:'This order is below the minimum order. Please cancel it and add more items.', rate:'Rates changed after you placed this order. Please cancel it and order again.', expired:'The payment window for this order has expired. Please cancel it and order again.', offline:'Could not connect. Check your internet and try again.'};
 const loadCf = () => window.Cashfree ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://sdk.cashfree.com/js/v3/cashfree.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 async function settled(id) { const r = await PF.gwCall('/status', id); if (r.paid) await act.sentPayment(id, 'cashfree', r.ref || id); return r; }
 async function payCf(id) {
