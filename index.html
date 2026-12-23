@@ -341,7 +341,7 @@ select{width:100%;padding:0 40px 0 12px;border:1.5px solid var(--line);border-ra
       <div class="fld"><label for="cPhone">Mobile number</label><input id="cPhone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10-digit mobile number" aria-describedby="cErr"></div>
     </div>
     <div class="cd"><h3>Payment</h3><div class="opts" id="pays" style="grid-template-columns:1fr"></div></div>
-    <div class="cd"><div class="bl"><span>Items</span><span id="coItems">₹0</span><span>Delivery <small class="note" id="coFree"></small></span><span id="coDel">Free</span><span>Handling</span><span id="coHand">₹0</span></div><div class="tot"><span>Total <small class="note">incl. taxes</small></span><b id="coTot">₹0</b></div></div>
+    <div class="cd"><div class="bl"><span>Items</span><span id="coItems">₹0</span><span>Delivery <small class="note" id="coFree"></small></span><span id="coDel"></span><span>Handling</span><span id="coHand">₹0</span></div><div class="tot"><span>Total <small class="note">incl. taxes</small></span><b id="coTot">₹0</b></div></div>
     <p class="err" id="cErr" role="alert" hidden></p>
     <button class="btn" type="button" id="pay">Place order</button>
     <a class="btn o" id="waOrder" hidden target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Order on WhatsApp instead</a>
@@ -406,7 +406,7 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 </div>
 
 <script src="/appcore/config.js?v=20261222live"></script>
-<script src="/appcore/core.js?v=20261223nocod"></script>
+<script src="/appcore/core.js?v=20261223fee"></script>
 <script src="/appcore/lib/qrcode.js"></script>
 <script src="/appcore/pay.js?v=20261222upi"></script>
 <script src="/appcore/map.js?v=20261222apk"></script>
@@ -450,7 +450,7 @@ const pic=i=>i.img?`<img class="ld" src="${i.img}" alt="${esc(i.name)}" width="3
 const U=id=>PF.U(id),price=id=>(S.items[id]||ITEM[id]).price,amt=(id,q)=>PF.amtOf(S,id,q),qf=(id,q)=>U(id).fmt(q);
 const rate=id=>{const r=price(id);return ITEM[id].sell==='egg'?`₹${(+r).toFixed(2).replace(/\.00$/,'')} <small>/egg</small>`:ITEM[id].cat==='pickles'?`${inr(Math.round(r/4))} <small>/250 g</small>`:`${inr(r)} <small>${U(id).per}</small>`};
 const items=()=>[...cart].reduce((n,[id,q])=>n+amt(id,q),0);
-const bill=()=>{const i=items(),f=PF.fees(S,i);return {i,d:f.delivery,h:f.handling,t:i+f.delivery+f.handling,free:(S.settings.fees||PF.FEES0).freeAt}};
+const bill=()=>{const i=items(),f=PF.fees(S,i);return {i,d:f.delivery,h:f.handling,t:i+f.delivery+f.handling}};
 const stp=(id,q)=>`<div class="stp"><button type="button" data-dec="${id}" aria-label="Less">−</button><output>${qf(id,q)}</output><button type="button" data-inc="${id}" aria-label="More">+</button></div>`;
 /* The menu is patched in place: a tap or a rate change touches only the text that changed, photos are never reloaded */
 const rows=new Map();
@@ -516,17 +516,17 @@ function box(){
   if(ready())[...cart.keys()].forEach(id=>{if(!PF.canSell(S,id))cart.delete(id)});
   const n=cart.size,t=ready()?items():0,B=ready()?bill():null;
   $('#hdN').textContent=n;
-  const bar=$('#bar');bar.hidden=!n||anyOpen();$('#barTxt').innerHTML=`${n} ${n===1?'item':'items'} · ${inr(t)}<small>${B&&B.d?`Add ${inr(B.free-t)} for free delivery`:'Free delivery'}</small>`;
+  const bar=$('#bar');bar.hidden=!n||anyOpen();$('#barTxt').innerHTML=`${n} ${n===1?'item':'items'} · ${inr(t)}<small>${B?`+ ${inr(B.d+B.h)} delivery and handling`:''}</small>`;
   $('#sideEmpty').hidden=!!n;$('#sideTot').hidden=!n;$('#sideAmt').textContent=inr(t);$('#sideGo').disabled=!n;
   $('#sideLines').innerHTML=[...cart].map(([id,q])=>`<li><span>${esc(ITEM[id].name)}<br><small class="note">${qf(id,q)}</small></span><b>${inr(amt(id,q))}</b></li>`).join('');
-  const sf=$('#sideFee');sf.hidden=!n||!B;if(B)sf.textContent=B.d?`Delivery ${inr(B.d)} + handling ${inr(B.h)}. Add ${inr(B.free-t)} more for free delivery.`:`Free delivery. Handling ${inr(B.h)}.`;
+  const sf=$('#sideFee');sf.hidden=!n||!B;if(B)sf.textContent=`Delivery ${inr(B.d)} + handling ${inr(B.h)}.`;
   myBtn();
   if(!$('#co').hidden)lines();
 }
 function lines(){
   if(!cart.size){co(false);return}
   $('#lines').innerHTML=[...cart].map(([id,q])=>`<div class="ln"><span>${esc(ITEM[id].name)}<br><small class="note">${rate(id).replace(/<\/?small>/g,'')}${PF.isPickle(id)?'<br>Delivery '+PF.pickleDate():''}</small></span>${stp(id,q)}<span></span><b style="text-align:right">${inr(amt(id,q))}</b></div>`).join('');
-  const B=bill(),d=$('#coDel');$('#coItems').textContent=inr(B.i);d.textContent=B.d?inr(B.d):'Free';d.className=B.d?'':'fr';$('#coFree').textContent=B.d?`(add ${inr(B.free-B.i)} for free delivery)`:'';$('#coHand').textContent=inr(B.h);$('#coTot').textContent=inr(B.t);
+  const B=bill(),d=$('#coDel');$('#coItems').textContent=inr(B.i);d.textContent=B.d?inr(B.d):'Free';d.className=B.d?'':'fr';$('#coFree').textContent='';$('#coHand').textContent=inr(B.h);$('#coTot').textContent=inr(B.t);
   slots();
   const pk=[...cart.keys()].filter(PF.isPickle).length,pn=$('#pkNote');pn.hidden=!pk;pn.textContent=pk?`Pickles are delivered 3 days after you order: ${PF.pickleDate()}, in the time slot you choose.${pk<cart.size?' Your other items come on the day selected above.':''}`:'';
   payLabel();wa();

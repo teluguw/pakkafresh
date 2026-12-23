@@ -10,7 +10,7 @@ const FS = 'https://firestore.googleapis.com/v1/projects/pakka-fresh/databases/(
 const SITES = ['https://pakkafresh.com', 'https://www.pakkafresh.com'];
 /* starting rates, used only for an item that has no rate saved from the dashboard yet */
 const RATES = {"chicken-curry-cut":240,"chicken-curry-skinless":280,"chicken-boneless":380,"chicken-drumsticks":340,"chicken-wings":260,"chicken-keema":380,"chicken-whole":230,"chicken-liver-gizzard":200,"natu-curry-cut":650,"natu-whole":620,"mutton-curry-cut":950,"mutton-boneless":1150,"mutton-biryani-cut":980,"mutton-keema":1000,"mutton-chops":980,"mutton-liver":800,"mutton-head":400,"mutton-boti":400,"mutton-soup-bones":350,"fish-rohu":240,"fish-katla":260,"fish-murrel":650,"fish-pomfret":900,"fish-seer":1100,"prawns-medium":520,"prawns-tiger":850,"prawns-small":420,"pickle-chicken-boneless":1480,"pickle-chicken-gongura":1720,"pickle-mutton-boneless":2220,"pickle-mutton-gongura":2360,"pickle-prawns-regular":1780,"pickle-prawns-gongura":2060,"eggs-farm":6.5,"eggs-natu":18};
-const FEES = {delivery:39, freeAt:499, handling:5};
+const FEES = {delivery:39, freeAt:99999999, handling:5};
 
 class Stop extends Error { constructor(status, code) { super(code); this.status = status; this.code = code; } }
 const plain = v => 'stringValue' in v ? v.stringValue : 'integerValue' in v ? +v.integerValue : 'doubleValue' in v ? v.doubleValue : 'booleanValue' in v ? v.booleanValue

@@ -146,7 +146,8 @@ const clean = o => JSON.parse(JSON.stringify(o));
 function splitAdmins(list) { mem.team = list.filter(a => a.kind === 'team').sort((a,b) => (a.created || 0) - (b.created || 0)); mem.admins = list.filter(a => a.kind !== 'team'); }
 const lget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const lset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-const FEES0 = {delivery:39, freeAt:499, handling:5};
+/* delivery is charged on every order, whatever its size. freeAt is kept only as an unreachable number for the payment server, which reads it */
+const NO_FREE = 99999999, FEES0 = {delivery:39, freeAt:NO_FREE, handling:5};
 function defaults() { const d = {items:{}, areas:{}, partners:[], settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true}, fees:Object.assign({}, FEES0)}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
 /* rates changed since the dashboard last saved (23 Dec 2026: natu kodi 570). Used until the dashboard has saved them once (settings.rateRev); after that only the dashboard decides */
 const RATE_REV = 2026122308, NEW_RATES = {'natu-curry-cut':570};
@@ -270,7 +271,7 @@ function start(r, render) { role = r; if (render) subs.push(render); drv.start()
 /* ---------- money ---------- */
 /* line amount for q grams (kg items) or q eggs, rounded to the rupee */
 const amtOf = (s, id, q) => Math.round(U(id).amt((s.items[id] || ITEM[id] || {price:0}).price, q));
-function fees(s, items) { const f = (s.settings && s.settings.fees) || FEES0; return {delivery:!items || items >= f.freeAt ? 0 : f.delivery, handling:items ? f.handling : 0}; }
+function fees(s, items) { const f = (s.settings && s.settings.fees) || FEES0; return {delivery:items ? f.delivery : 0, handling:items ? f.handling : 0}; }
 function bill(s, cart, coupon) {
   let items = 0; Object.keys(cart).forEach(id => { if (cart[id] > 0 && ITEM[id] && s.items[id]) items += amtOf(s, id, cart[id]); });
   const {delivery, handling} = fees(s, items);
@@ -344,6 +345,8 @@ const act = {
     if (ref) o.pay.ref = ref; if (!o.pay.method) { o.pay.method = 'upi'; o.pay.label = 'UPI'; }
     o.pay.status = 'PAID'; o.pay.test = false; o.pay.confirmedAt = now(); o.pay.confirmedBy = (mem.me && mem.me.name) || 'Outlet';
     if (o.status === 'PAYMENT_PENDING') setSt(o, 'PLACED'); if (o.status === 'PLACED') setSt(o, 'ACCEPTED'); return 'ok'; }),
+  /* dashboard: keep one unpaid checkout on the board because the outlet is collecting the money itself (call, QR), or take it off again */
+  follow: (id, on) => ord(id, o => { if (o.status !== 'PAYMENT_PENDING') return 'state'; o.follow = !!on; return 'ok'; }),
   /* dashboard: Cashfree itself says this order is paid. The order then waits for the outlet to accept it; a cancelled one goes to refunds */
   gatewayPaid: (id, r) => ord(id, o => { if (!r || !r.paid || !(r.amount >= o.bill.total) || !['UNPAID','VERIFY'].includes(o.pay.status)) return 'state';
     Object.assign(o.pay, {method:'cashfree', label:r.test ? 'Cashfree (test)' : 'Cashfree', gateway:'Cashfree', ref:r.ref || o.pay.ref || '', status:'PAID', test:!!r.test, rejected:'', confirmedAt:now(), confirmedBy:'Cashfree'});
