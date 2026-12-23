@@ -56,7 +56,6 @@ const CATALOG = [
   ['natu-curry-cut','natu','Natu Kodi Curry Cut, Whole Bird',570,'One full bird cut into curry pieces, skin on, singed and cleaned. Average bird: 1.5 kg live, about 950 g after cleaning.','bird','bone','నాటు కోడి కూర ముక్కలు',1],
   ['mutton-curry-cut','mutton','Mutton Curry Cut',1150,'Bone-in pieces from leg and shoulder. The classic Sunday curry cut.','kg','bone','మటన్ కూర ముక్కలు',1],
   ['mutton-boneless','mutton','Mutton Boneless',1350,'Lean cubes for pepper fry, sukka and kebabs.','kg','boneless','బోన్‌లెస్ మటన్',1],
-  ['mutton-biryani-cut','mutton','Mutton Biryani Cut',980,'Larger bone-in pieces for dum biryani.','kg','bone','మటన్ బిర్యానీ కట్',1],
   ['mutton-keema','mutton','Mutton Keema',1300,'Freshly minced for kheema, haleem and shami kebab.','kg','boneless','మటన్ ఖీమా',1],
   ['mutton-liver','mutton','Mutton Liver',800,'Cleaned and sliced, ready for fry.','kg','boneless','మటన్ లివర్ (కలేజీ)',1],
   ['mutton-head','mutton','Mutton Head (Talakaya)',450,'Singed, cleaned and cut into pieces for talakaya kura.','kg','bone','తలకాయ',1],
