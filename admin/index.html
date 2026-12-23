@@ -183,7 +183,10 @@ const srcName = o => (SRC[o.src] || SRC.app)[0];
 const srcPill = o => pill(srcName(o), (SRC[o.src] || SRC.app)[1]) + (o.bulk && o.src !== 'bulk' ? ' ' + pill('Bulk','crit') : '');
 /* the four steps the outlet works in: new (accept it) -> acc (assign a partner) -> road (out for delivery) -> done */
 const stage = o => o.status === 'CANCELLED' ? 'cx' : o.status === 'PAYMENT_PENDING' ? 'pend' : idx(o.status) >= 9 ? 'done' : idx(o.status) >= 6 ? 'road' : idx(o.status) >= 2 ? 'acc' : 'new';
-const neverPaid = o => stage(o) === 'pend' || (stage(o) === 'cx' && o.pay.status === 'UNPAID');
+/* the customer's page says it paid by Cashfree, but Cashfree has not confirmed it to this dashboard yet (a few seconds). If Cashfree cannot be
+   reached the order is shown, marked as not checked, so a real payment is never lost */
+const unconfirmed = o => { const c = cfSeen[o.id]; return o.pay.status === 'VERIFY' && o.pay.method === 'cashfree' && !(c && (c.error || c.paid)); };
+const neverPaid = o => stage(o) === 'pend' || (stage(o) === 'cx' && o.pay.status === 'UNPAID') || (stage(o) === 'new' && unconfirmed(o));
 const STG = {pend:['Waiting for payment','mut'], new:['New order','crit'], acc:['Accepted','warn'], road:['Out for delivery','info'], done:['Delivered','ok'], cx:['Cancelled','mut']};
 const stgPill = o => pill(STG[stage(o)][0], STG[stage(o)][1]);
 const drv = o => o.driver && o.driver.name ? o.driver : o.rider && o.rider.name ? o.rider : null;
