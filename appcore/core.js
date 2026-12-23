@@ -119,6 +119,10 @@ const seaNote = () => NO_RATE_CATS.length ? ['Seafood (fish and prawns) opens in
 /* can everything in this cart be delivered on day d */
 const dayFits = (ids, d) => isSun(d) || !ids.some(sunOnly);
 const sunNext = () => { const t = new Date(Math.max(now(), LAUNCH)); if (t.getDay() === 0 && now() >= LAUNCH && !sunOpen()) t.setDate(t.getDate() + 1); t.setDate(t.getDate() + (7 - t.getDay()) % 7); return t.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'short'}); };
+/* pickles are delivered 3 days after the order, in the chosen time slot */
+const PICKLE_DAYS = 3, isPickle = id => !!ITEM[id] && ITEM[id].cat === 'pickles';
+const pickleDate = t => new Date(Math.max((t || now()) + PICKLE_DAYS*864e5, LAUNCH)).toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short', timeZone:'Asia/Kolkata'});
+const PICKLE_NOTE = ['Delivered 3 days after you order', 'ఆర్డర్ చేసిన 3 రోజులకు డెలివరీ'];
 const GATEWAYS = ['Razorpay','Cashfree Payments','PayU','PhonePe Payment Gateway','Paytm Payment Gateway','CCAvenue'];
 const METHODS = [['upi','UPI'],['card','Credit or debit card'],['netbanking','Net banking'],['wallet','Wallets']];
 
@@ -280,7 +284,7 @@ function build(s, cart, coupon, addr, slot, method, id, t, app, src) {
   const cod = method === 'cod';
   return {id, uid:'', created:t, status:'PLACED', timeline:[{s:'PLACED',t}],
     src:src || 'app',
-    items:Object.keys(cart).filter(k => cart[k] > 0 && ITEM[k]).map(k => ({id:k, name:ITEM[k].name, sell:ITEM[k].sell, qty:cart[k], wt:U(k).fmt(cart[k]), rate:s.items[k].price, amt:amtOf(s, k, cart[k])})),
+    items:Object.keys(cart).filter(k => cart[k] > 0 && ITEM[k]).map(k => ({id:k, name:ITEM[k].name + (isPickle(k) ? ' (deliver ' + pickleDate(t) + ')' : ''), sell:ITEM[k].sell, qty:cart[k], wt:U(k).fmt(cart[k]), rate:s.items[k].price, amt:amtOf(s, k, cart[k])})),
     bill:b, addr:a, slot, packed:false, riderId:null, offerTo:null, offerAt:0, declined:[], noRider:false,
     otp:code(4), pickup:code(3),
     pay:{method, label:payLabel(method, app), gateway:cod ? '' : s.settings.gateway, status:cod ? 'DUE' : 'PAID', test:!cod, txn:cod ? '' : 'TXN' + code(8)}};
@@ -536,7 +540,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   act.register(p).then(r => { gateBusy = false; if (r === 'error') gateErr = 'Could not register. Check your internet and try again.'; emit(); }); });
 function beep() { try { const C = window.AudioContext || window.webkitAudioContext, c = beep.c || (beep.c = new C()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); } catch (e) {} }
 
-window.PF = {GEO, OPENS, LAUNCH, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, wt, lineAmt, lineQty, rateTxt, amtOf, fees, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
+window.PF = {GEO, OPENS, LAUNCH, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, wt, lineAmt, lineQty, rateTxt, amtOf, fees, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, get, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();

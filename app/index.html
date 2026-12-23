@@ -89,7 +89,7 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261223n570"></script>
+<script src="../appcore/core.js?v=20261223pk3"></script>
 <script src="../appcore/lib/qrcode.js"></script>
 <script src="../appcore/pay.js?v=20261222upi"></script>
 <script src="../appcore/map.js?v=20261222apk"></script>
@@ -130,7 +130,7 @@ function stepper(id, s) {
   return q ? `<div class="step"><button data-a="dec" data-id="${id}" aria-label="Less">−</button><span class="num" style="min-width:58px;text-align:center">${u.fmt(q)}</span><button data-a="inc" data-id="${id}" aria-label="More">+</button></div>` : `<button class="add" data-a="inc" data-id="${id}">Add</button>`;
 }
 function shop(s) {
-  const rows = CATALOG.filter(i => i.cat === ui.cat).map(i => `<div class="rate"><div class="grow"><h3>${esc(i.name)}${i.te ? ` <span class="small mut" lang="te">${esc(i.te)}</span>` : ''}</h3><div class="small mut">${esc(i.note)}${i.bone ? ' · ' + (i.bone === 'bone' ? 'With bone' : 'Boneless') : ''}</div>${PF.noRate(i.id) ? '<div class="small" style="color:var(--leaf);font-weight:600">Available from the first week of January</div>' : PF.sunOnly(i.id) ? `<div class="small" style="color:var(--leaf);font-weight:600">Sundays only. ${PF.sunOpen() ? 'Delivery on' : 'Next delivery'} ${PF.sunNext()}</div>` : ''}${PF.noRate(i.id) ? '' : `<div class="price num" style="margin-top:4px">${PF.rateTxt(i.id, s.items[i.id].price)}</div>`}</div>${stepper(i.id, s)}</div>`).join('');
+  const rows = CATALOG.filter(i => i.cat === ui.cat).map(i => `<div class="rate"><div class="grow"><h3>${esc(i.name)}${i.te ? ` <span class="small mut" lang="te">${esc(i.te)}</span>` : ''}</h3><div class="small mut">${esc(i.note)}${i.bone ? ' · ' + (i.bone === 'bone' ? 'With bone' : 'Boneless') : ''}</div>${PF.noRate(i.id) ? '<div class="small" style="color:var(--leaf);font-weight:600">Available from the first week of January</div>' : PF.isPickle(i.id) ? `<div class="small" style="color:var(--leaf);font-weight:600">${PF.PICKLE_NOTE[0]}<br><span lang="te">${PF.PICKLE_NOTE[1]}</span></div>` : PF.sunOnly(i.id) ? `<div class="small" style="color:var(--leaf);font-weight:600">Sundays only. ${PF.sunOpen() ? 'Delivery on' : 'Next delivery'} ${PF.sunNext()}</div>` : ''}${PF.noRate(i.id) ? '' : `<div class="price num" style="margin-top:4px">${PF.rateTxt(i.id, s.items[i.id].price)}</div>`}</div>${stepper(i.id, s)}</div>`).join('');
   return `${plc ? '' : `<button class="btn pri block" data-a="place">Use my current location</button>`}
   <p class="small mut" style="margin:0">Pre-order now. We cut it fresh and deliver in your slot. Today's rates.</p>
   <p class="small" style="margin:10px 0 0;color:var(--leaf);font-weight:600">${PF.seaNote()[0]}<br><span lang="te">${PF.seaNote()[1]}</span></p>
@@ -141,11 +141,12 @@ function cartView(s) {
   const ids = Object.keys(cart).filter(k => cart[k] > 0 && PF.canSell(s, k));
   if (!ids.length) return `<div class="card stack" style="text-align:center;padding:32px 16px"><h2>Your cart is empty</h2><p class="mut" style="margin:0">Add items from today's rates.</p><button class="btn pri" data-a="go" data-v="shop">See today's rates</button></div>`;
   const b = PF.bill(s, cart, '');
-  const items = ids.map(id => `<div class="rate"><div class="grow"><h3>${esc(ITEM[id].name)}</h3><div class="small mut">${PF.rateTxt(id, s.items[id].price)}</div></div><div class="price num">${money(PF.amtOf(s, id, cart[id]))}</div>${stepper(id, s)}</div>`).join('');
+  const items = ids.map(id => `<div class="rate"><div class="grow"><h3>${esc(ITEM[id].name)}</h3><div class="small mut">${PF.rateTxt(id, s.items[id].price)}${PF.isPickle(id) ? '<br>Delivery ' + PF.pickleDate() : ''}</div></div><div class="price num">${money(PF.amtOf(s, id, cart[id]))}</div>${stepper(id, s)}</div>`).join('');
   return `<div class="rates">${items}</div>
   <h2 class="sec">1. Delivery slot</h2>
   <div class="seg">${[0,1].map(i => `<button class="opt ${d.day===i?'on':''}" data-a="day" data-i="${i}" ${PF.dayFits(inCart(), i) ? '' : 'disabled'}>${dayLabel(i)}${PF.dayFits(inCart(), i) ? '' : '<small>Seafood: Sundays only</small>'}</button>`).join('')}</div>
   <div class="seg slots" style="margin-top:8px">${SLOTS.map((x,i) => { const ok = open(d.day, i); return `<button class="opt ${d.slot===i?'on':''}" data-a="slot" data-i="${i}" ${ok?'':'disabled'}>${x}<small>${ok ? PF.orderBy(d.day, i) : 'Closed for today'}</small></button>`; }).join('')}</div>
+  ${ids.some(PF.isPickle) ? `<p class="small" style="margin:8px 0 0;color:var(--leaf);font-weight:600">Pickles are delivered 3 days after you order: ${PF.pickleDate()}, in the time slot you choose.${ids.every(PF.isPickle) ? '' : ' Your other items come on the day selected above.'}</p>` : ''}
   <h2 class="sec">2. Delivery address</h2>
   <div class="card stack">
     <label class="field">Your name<input id="f-name" data-f="name" value="${esc(d.name)}" autocomplete="name" placeholder="Full name"></label>

@@ -355,7 +355,7 @@ select{width:100%;padding:0 40px 0 12px;border:1.5px solid var(--line);border-ra
   <div class="lh"><div><button class="back" type="button" id="coBack">‹ Shop</button><h2 id="coT">Your cart</h2></div></div>
   <div class="co">
     <div class="cd"><h3>Items</h3><div id="lines"></div></div>
-    <div class="cd"><h3>Delivery slot</h3><div class="opts" id="days"></div><div class="opts" id="slots" style="margin-top:8px"></div></div>
+    <div class="cd"><h3>Delivery slot</h3><div class="opts" id="days"></div><div class="opts" id="slots" style="margin-top:8px"></div><p class="vr sun" id="pkNote" hidden></p></div>
     <div class="cd"><h3>Delivery address</h3><div id="plc"></div></div>
     <div class="cd"><h3>Your details</h3>
       <div class="fld"><label for="cName">Name</label><input id="cName" type="text" autocomplete="name" placeholder="Your name"></div>
@@ -427,7 +427,7 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 </div>
 
 <script src="/appcore/config.js?v=20261222live"></script>
-<script src="/appcore/core.js?v=20261223n570"></script>
+<script src="/appcore/core.js?v=20261223pk3"></script>
 <script src="/appcore/lib/qrcode.js"></script>
 <script src="/appcore/pay.js?v=20261222upi"></script>
 <script src="/appcore/map.js?v=20261222apk"></script>
@@ -487,7 +487,7 @@ function rail(){
 function ink(){const b=$('#tabs [aria-selected=true]'),i=$('#tabs .rail i');if(b&&i){i.style.width=b.offsetWidth+'px';i.style.transform=`translateX(${b.offsetLeft}px)`}}
 function card(i){
   const id=i.id,st=S.items[id]||{},q=cart.get(id),u=U(id),tg=i.bone?`<span class="tg">${BL[i.bone]}</span>`:'';
-  const tx=`<h3>${esc(i.name)}</h3>${i.te?`<span class="tn te" lang="te">${esc(i.te)}</span>`:''}`+(`<p class="r">${PF.noRate(id)?'':`<span>${rate(id)}</span>`}${tg}</p><p class="ds">${esc(i.note)}</p>${PF.noRate(id)?'<span class="vr sun">Available from the first week of January</span>':PF.sunOnly(id)?`<span class="vr sun">Sundays only. ${PF.sunOpen()?'Delivery on':'Next delivery'} ${PF.sunNext()}</span>`:pre?'<span class="vr">May change by delivery date</span>':''}`);
+  const tx=`<h3>${esc(i.name)}</h3>${i.te?`<span class="tn te" lang="te">${esc(i.te)}</span>`:''}`+(`<p class="r">${PF.noRate(id)?'':`<span>${rate(id)}</span>`}${tg}</p><p class="ds">${esc(i.note)}</p>${PF.noRate(id)?'<span class="vr sun">Available from the first week of January</span>':PF.isPickle(id)?`<span class="vr sun">${PF.PICKLE_NOTE[0]}<br><span lang="te">${PF.PICKLE_NOTE[1]}</span></span>`:PF.sunOnly(id)?`<span class="vr sun">Sundays only. ${PF.sunOpen()?'Delivery on':'Next delivery'} ${PF.sunNext()}</span>`:pre?'<span class="vr">May change by delivery date</span>':''}`);
   if(pre||!PF.canSell(S,id))return {tx,ac:PF.soon(S,id)?'<span class="soon">Coming soon</span>':PF.noRate(id)?'<span class="pre-tag">Opens in January</span>':!pre&&PF.sunOnly(id)&&st.stock?'<span class="pre-tag">Opens Saturday</span>':pre?'<span class="pre-tag">Opens 6:03 PM</span>':'<span class="soon">Sold out today</span>',ops:null};
   return {tx,q,u,ac:q?stp(id,q):`<button class="addb" type="button" data-add="${id}" aria-label="Add ${esc(i.name)}, ${u.fmt(u.def)}">Add</button>`,ops:u.opts.map(w=>`<button type="button" data-set="${id}" data-g="${w}">${u.fmt(w)}</button>`).join('')+'<span></span>'};
 }
@@ -547,9 +547,10 @@ function box(){
 }
 function lines(){
   if(!cart.size){co(false);return}
-  $('#lines').innerHTML=[...cart].map(([id,q])=>`<div class="ln"><span>${esc(ITEM[id].name)}<br><small class="note">${rate(id).replace(/<\/?small>/g,'')}</small></span>${stp(id,q)}<span></span><b style="text-align:right">${inr(amt(id,q))}</b></div>`).join('');
+  $('#lines').innerHTML=[...cart].map(([id,q])=>`<div class="ln"><span>${esc(ITEM[id].name)}<br><small class="note">${rate(id).replace(/<\/?small>/g,'')}${PF.isPickle(id)?'<br>Delivery '+PF.pickleDate():''}</small></span>${stp(id,q)}<span></span><b style="text-align:right">${inr(amt(id,q))}</b></div>`).join('');
   const B=bill(),d=$('#coDel');$('#coItems').textContent=inr(B.i);d.textContent=B.d?inr(B.d):'Free';d.className=B.d?'':'fr';$('#coFree').textContent=B.d?`(add ${inr(B.free-B.i)} for free delivery)`:'';$('#coHand').textContent=inr(B.h);$('#coTot').textContent=inr(B.t);
   slots();
+  const pk=[...cart.keys()].filter(PF.isPickle).length,pn=$('#pkNote');pn.hidden=!pk;pn.textContent=pk?`Pickles are delivered 3 days after you order: ${PF.pickleDate()}, in the time slot you choose.${pk<cart.size?' Your other items come on the day selected above.':''}`:'';
   payLabel();wa();
 }
 function fly(img){
