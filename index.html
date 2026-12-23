@@ -55,7 +55,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.12;text-wrap:b
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"Pakka Fresh","url":"https://pakkafresh.com/","logo":"https://pakkafresh.com/assets/brand/logo-1040.webp","image":"https://pakkafresh.com/assets/img/og.jpg","email":"info@pakkafresh.com","telephone":"+919059799938","description":"Never-frozen chicken, natu kodi, mutton, fish, prawns and eggs, pre-ordered and delivered in Hyderabad.","areaServed":"Hyderabad","address":{"@type":"PostalAddress","addressLocality":"Hyderabad","addressRegion":"Telangana","addressCountry":"IN"}}</script>
 <script>/* Launch: pre-orders open at 6:03 PM IST on 23 Dec 2026 (same time in appcore/core.js). Deliveries start 25 Dec 2026.
-   html.pre  = before opening: rates only, no cart.  html.cdn = before 25 Dec: countdown band shows. */
+   html.pre  = before opening: rates only, no cart.  html.cdn = before 25 Dec: the delivery start date shows. */
 window.PF_ORDERS=/[?&]preview=1/.test(location.search)?0:Date.parse('2026-12-23T18:03:00+05:30'); /* ?preview=1 opens ordering early for a test order */
 window.PF_LAUNCH=Date.parse('2026-12-25T00:00:00+05:30');
 (function(n,c){if(n<window.PF_ORDERS)c.add('pre');if(n<window.PF_LAUNCH)c.add('cdn')})(Date.now(),document.documentElement.classList);</script>
@@ -85,47 +85,16 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
   <span style="display:flex;gap:8px"><button class="boxbtn" type="button" id="myBtn" hidden>My orders <b id="myN" hidden>0</b></button><button class="boxbtn" type="button" id="hdBox" aria-label="Open your cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-4.5L21 8v8.5L12 21l-9-4.5z"/><path d="M3 8l9 4.5L21 8M12 12.5V21"/></svg>Cart <b id="hdN">0</b></button></span>
 </div></header>
 <style>
-.cd0{display:none}
-html.cdn .cd0{display:block;background:#f7f1e7;border-bottom:1px solid var(--line);position:relative;overflow:hidden}
-html.cdn .cd0:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--leaf) 0 50%,var(--wine) 50% 100%)}
-.cd0 .wrap{display:grid;gap:20px;padding:26px 0 24px}
-.cd0 .eye{color:var(--leaf)}
-.cd0 h2{font-size:27px;line-height:1.12;margin:8px 0 0}
-.cd0 h2 em{display:block;color:var(--wine);font-style:italic}
-.cd0 .te{display:block;color:#5a544c;font-size:14.5px;margin-top:8px}
-.cdt{display:flex;align-items:flex-start;justify-content:space-between;max-width:420px}
-.cdt div{flex:1;text-align:center;position:relative}
-.cdt div+div:before{content:"";position:absolute;left:0;top:8px;height:38px;width:1px;background:#d9cfbf}
-.cdt b{display:block;font:600 44px/1 var(--display);color:var(--ink);font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.01em}
-.cdt b{overflow:hidden}.cdt b i{display:inline-block;font-style:normal}.cdt b i.tk{animation:tk .42s var(--ez)}
-@keyframes tk{from{opacity:0;transform:translateY(-38%)}}
-.cdt span{display:block;margin-top:8px;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
-.cd0 .n{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 14px;font-size:13.5px;line-height:1.45;color:#3b362f;max-width:420px}
-.cd0 .wrap>*{min-width:0}
-@media (min-width:860px){.cd0 .wrap>.cdt{min-width:400px}}
-.po{max-width:100%;display:inline-flex;align-items:center;gap:10px;justify-self:start;align-self:start;background:var(--leaf);color:#fff;border-radius:14px;padding:11px 16px 11px 14px;font-size:14px;font-weight:600;line-height:1.3;box-shadow:0 12px 24px -16px rgba(31,74,40,.8)}
-.po:before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#bff0c8;box-shadow:0 0 0 4px rgba(191,240,200,.25)}
-.po b{font-weight:800}
-.po-open{display:none}html.cdn:not(.pre) .po-open{display:inline}html.cdn:not(.pre) .po-pre{display:none}
-@media (min-width:860px){.po{grid-column:1/-1}}
-.cd0 .n svg{flex:none;width:20px;height:20px;color:var(--wine);margin-top:1px}
 html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{display:none!important}
 @media (min-width:860px){
   html.pre .shop{grid-template-columns:minmax(0,1fr)}
-  html.cdn .cd0 .wrap{grid-template-columns:1fr auto;align-items:center;column-gap:40px;padding:40px 0 36px}
-  .cd0 h2{font-size:46px}.cdt{min-width:380px}.cdt b{font-size:52px}.cdt div+div:before{height:46px}
-  .cd0 .n{grid-column:1/-1;max-width:none}
 }
 </style>
-<section class="cd0" id="cd0" aria-labelledby="cd0T"><div class="wrap">
-  <div>
-    <p class="eye">Opening day · Hyderabad</p>
-    <h2 id="cd0T">Fresh-cut deliveries begin <em>Friday, 25 December</em></h2>
-    <span class="te" lang="te">డిసెంబర్ 25 నుంచి డెలివరీలు ప్రారంభం</span>
-  </div>
-  <div class="cdt" role="timer" aria-label="Time left until launch"><div><b id="cdD">00</b><span>Days</span></div><div><b id="cdH">00</b><span>Hours</span></div><div><b id="cdM">00</b><span>Mins</span></div><div><b id="cdS">00</b><span>Secs</span></div></div>
-  <p class="po"><span class="po-pre">Pre-orders open <b>today at 6:03 PM</b></span><span class="po-open">Pre-orders are open. Book your slot for <b>25 December</b></span></p>
-  <p class="n"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.2v.3"/></svg><span><b>Rates below are today's prices.</b> Meat and fish prices change daily, so the price on your delivery date may differ.</span></p>
+<section class="top0" aria-labelledby="t0"><div class="wrap">
+  <h1 id="t0">Pakka <em>Fresh</em></h1>
+  <p class="cap">Cut fresh. Never frozen.</p>
+  <div class="go"><button type="button" class="pnow" id="pnow">Pre-order now<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+  <p class="when">Deliveries start <b>Friday, 25 December</b><span class="te" lang="te">డిసెంబర్ 25 నుంచి డెలివరీ</span></p></div>
 </div></section>
 <p class="strip">Pre-orders only. Order by 4 AM for 6–9 AM, by 7 AM for 9 AM–12 PM, by 2 PM for 3–7:30 PM.</p>
 
@@ -274,23 +243,44 @@ body:before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;bac
   linear-gradient(180deg,#f6efe4,#f1e6d4)}
 body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url(/assets/img/sketch-routes.svg) 0 0/560px 560px repeat;opacity:.3}
 .hd{background:#f7f0e5;backdrop-filter:none;-webkit-backdrop-filter:none}
-/* countdown band */
-html.cdn .cd0{background:
-  radial-gradient(520px 320px at 8% 10%,rgba(47,107,58,.16),transparent 70%),
-  radial-gradient(560px 360px at 95% 95%,rgba(142,27,44,.15),transparent 70%),
-  linear-gradient(180deg,#f6eee1,#f1e7d6);border-bottom:0;isolation:isolate}
-html.cdn .cd0:after{content:"";position:absolute;inset:0;z-index:-1;opacity:.42;pointer-events:none;background:url(/assets/img/sketch-city.svg) left bottom/auto 140px no-repeat}
-html.cdn .cd0 .wrap{padding-bottom:128px;gap:16px}
-.big25{display:none;position:absolute;right:-2%;top:50%;transform:translateY(-52%);z-index:-1;font:italic 700 260px/1 var(--display);color:rgba(142,27,44,.07);letter-spacing:-.04em;pointer-events:none;user-select:none}
-.cd0 .wrap{position:relative}
-.cdt{gap:8px}
-.cdt div{background:#fffdf9;border:1px solid rgba(255,255,255,.9);border-radius:16px;padding:12px 0 10px;box-shadow:0 1px 0 rgba(28,26,23,.04),0 14px 28px -18px rgba(80,40,20,.45)}
-.cdt div+div:before{display:none}
-.cdt div:last-child{background:var(--wine);border-color:var(--wine)}
-.cdt div:last-child b{color:#fff}.cdt div:last-child span{color:#f2c9cf}
-.cdt b{font-size:38px}
-.cd0 .n{background:none;border:0;padding:0 2px;color:#5a544c}
-html.cdn .cd0+.strip+.wrap,html.cdn .cd0~.wrap.shop{position:relative}
+/* top band: name, caption, pre-order button */
+.top0{position:relative;isolation:isolate;overflow:hidden;background:
+  radial-gradient(420px 260px at 0 0,rgba(47,107,58,.17),transparent 70%),
+  radial-gradient(460px 300px at 100% 100%,rgba(142,27,44,.16),transparent 70%),
+  linear-gradient(180deg,#f7f0e4,#f1e7d6)}
+.top0:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--leaf) 0 50%,var(--wine) 50% 100%)}
+.top0:after{content:"";position:absolute;inset:0;z-index:-1;opacity:.26;pointer-events:none;background:url(/assets/img/sketch-city.svg) right -10px bottom/auto 118px no-repeat}
+.top0 .wrap{padding:24px 0 22px}
+.top0 h1{font:700 clamp(46px,14.6vw,60px)/1 var(--display);letter-spacing:-.02em;color:#1f4a28}
+.top0 h1 em{font-style:italic;color:var(--wine)}
+.top0 .cap{margin-top:8px;font-size:18px;font-weight:500;line-height:1.35;color:#3b362f}
+.top0 .go{display:flex;align-items:center;gap:14px;margin-top:18px}
+.pnow{flex:none;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:14px;background:var(--wine);color:#fff;font-weight:700;font-size:16.5px;min-height:52px;padding:0 18px;box-shadow:0 14px 24px -14px rgba(142,27,44,.85);transition:background-color .16s,transform .14s}
+.pnow:active{transform:scale(.97);background:var(--wine2)}
+.pnow svg{width:19px;height:19px}
+.top0 .when{display:none;font-size:13.5px;line-height:1.35;color:#4b453d}.top0 .when b{display:block;color:var(--ink)}.top0 .when .te{display:block;font-size:12.5px}
+html.cdn .top0 .when{display:block}
+@media (max-width:859px){
+  .strip{display:none}
+  .rh{padding-top:18px}.rh h2{font-size:26px}
+  .tabs{padding-top:10px;padding-bottom:10px}
+  .bf{padding-bottom:12px}
+  /* product card on phones: words on the left, photo with the Add button on it at the right */
+  .it{grid-template-columns:minmax(0,1fr) 108px;grid-template-rows:auto 1fr;column-gap:14px;padding:14px 12px 14px 16px}
+  .tx{grid-column:1;grid-row:1/3}
+  .im{grid-column:2;grid-row:1;width:108px;height:92px}
+  .ac{grid-column:2;grid-row:2;width:104px;margin:-20px auto 0;position:relative}
+  .addb{height:40px;box-shadow:0 8px 14px -8px rgba(60,30,15,.45)}
+  .stp{height:40px;box-shadow:0 8px 14px -8px rgba(60,30,15,.45)}.stp button{width:32px}.stp output{min-width:38px;font-size:13px}
+  .ac:has(.soon){width:108px}.soon,.pre-tag{font-size:11.5px;min-height:34px;line-height:32px;padding:0}
+  .it h3{font-size:16.5px}.it .r{font-size:19px}
+  html:not([data-cat=fish]):not([data-cat=prawns]) #sea{display:none}
+}
+@media (max-width:370px){.top0 .go{gap:10px}.pnow{padding:0 14px;font-size:15.5px}.top0 .when{font-size:12.5px}}
+@media (min-width:860px){
+  .top0 .wrap{padding:52px 0 56px}.top0 h1{font-size:92px}.top0 .cap{font-size:23px;margin-top:12px}.top0 .go{margin-top:26px;gap:22px}.pnow{min-height:58px;padding:0 26px;font-size:18px}.top0 .when{font-size:15px}
+  .top0:after{left:44%;opacity:.4;background-position:left bottom;background-size:auto 230px}
+}
 /* menu */
 #today{background:#fff;border:1px solid var(--line);border-radius:10px;padding:5px 12px;font-size:13px;white-space:nowrap}
 @media (hover:hover){.it:not(.sk){transition:border-color .2s,box-shadow .25s}.it:not(.sk):hover{border-color:#d9cdb9;box-shadow:0 14px 28px -20px rgba(60,30,15,.45)}
@@ -304,17 +294,6 @@ html.cdn .cd0+.strip+.wrap,html.cdn .cd0~.wrap.shop{position:relative}
 @media (min-width:860px){.skyl{height:230px;background-position:center bottom;background-size:min(1500px,100%) auto}}
 .ft{background:linear-gradient(180deg,#221f1b,#171512);position:relative}
 .ft:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--leaf) 0 50%,var(--wine) 50% 100%)}
-@media (min-width:860px){
-  .cdt b{font-size:48px}.cdt{min-width:400px}
-  html.cdn .cd0:after{background-position:center bottom;background-size:min(1500px,100%) auto}
-  html.cdn .cd0 .wrap{padding-bottom:clamp(190px,21vw,290px)}
-}
-@media (max-width:859px){
-  .big25{display:none}
-  html.cdn .cd0:after{opacity:.3}
-  .cdt{max-width:none}
-}
-@media (max-width:370px){.cdt b{font-size:32px}.cdt span{letter-spacing:.08em;font-size:10.5px}.cd0 h2{font-size:24px}}
 @media (prefers-reduced-motion:reduce){.it{transition:none}}
 </style>
 <button id="bar" type="button" hidden><span id="barTxt"></span><b>Choose slot</b></button>
@@ -460,8 +439,6 @@ const LAUNCH=window.PF_LAUNCH||0,OPENS=window.PF_ORDERS||0;let pre=Date.now()<OP
   const now=Date.now(),ms=LAUNCH-now;
   if(pre&&now>=OPENS){pre=false;document.documentElement.classList.remove('pre');menu();box()}
   if(ms<=0){document.documentElement.classList.remove('cdn');return}
-  const t=Math.floor(ms/1000),p=n=>String(n).padStart(2,'0');
-  [['cdD',Math.floor(t/86400)],['cdH',Math.floor(t%86400/3600)],['cdM',Math.floor(t%3600/60)],['cdS',t%60]].forEach(([k,v])=>{const e=document.getElementById(k),x=p(v);if(e.dataset.v!==x){const o=e.dataset.v||x;e.dataset.v=x;e.innerHTML=[...x].map((c,n)=>`<i${c!==o[n]?' class="tk"':''}>${c}</i>`).join('')}});
   setTimeout(tick,1000-Date.now()%1000);
 })();
 let S=PF.get(),cat='chicken',bone='all',run=0,trackId=null,filled=false,busy=false;
@@ -503,6 +480,7 @@ function paint(li,i){
 }
 let shown='';
 function menu(){
+  document.documentElement.dataset.cat=cat;
   rail();
   const L=$('#list'),bf=$('#bf');
   if(!ready()){bf.hidden=true;rows.clear();shown='';setH(L,S&&S.error?`<li class="it" style="display:block"><p class="err">Could not load today's rates. Check your internet and refresh the page.</p></li>`:[0,1,2,3].map(()=>`<li class="it sk" aria-hidden="true"><div class="im"></div><div class="tx"><h3>&nbsp;</h3><p class="ds">&nbsp;</p><p class="ds">&nbsp;</p></div></li>`).join(''));return}
@@ -661,6 +639,7 @@ async function bulkSend(){
 }
 
 $('#today').textContent=dd(new Date());
+$('#pnow').onclick=()=>$('#rates').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'});
 $('#sea').innerHTML=PF.seaNote()[0]+`<span class="te" lang="te">${PF.seaNote()[1]}</span>`;
 /* rail gets its own background only once it is stuck under the header */
 if('IntersectionObserver' in window)new IntersectionObserver(([e])=>$('#tabs').classList.toggle('stuck',!e.isIntersecting&&e.boundingClientRect.top<62),{rootMargin:'-61px 0px 0px 0px'}).observe($('#stk'));
