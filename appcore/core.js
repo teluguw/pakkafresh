@@ -99,8 +99,8 @@ const rateTxt = (id, r) => ITEM[id] && ITEM[id].sell === 'egg' ? '₹' + (+r).to
 const SLOTS = ['6:00 – 9:00 AM','9:00 AM – 12:00 PM','3:00 – 7:30 PM'];
 /* last time to order for each slot on the same day (minutes after midnight): 4 AM, 7 AM, 2 PM */
 const CUTOFF = [240, 420, 840], CUTOFF_LABEL = ['4:00 AM','7:00 AM','2:00 PM'];
-/* ON HOLD: opening time not decided, ordering stays closed. To open, replace Infinity with Date.parse('YYYY-MM-DDTHH:MM:00+05:30') here and in index.html. Deliveries start on 25 Dec. ?preview=1 opens ordering early, for a test order */
-const PREVIEW = /[?&]preview=1/.test((window.location || {}).search || ''), OPENS = PREVIEW ? 0 : Infinity, LAUNCH = Date.parse('2026-12-25T00:00:00+05:30');
+/* pre-orders open at 6:03 PM on 23 Dec 2026 (same time in index.html). Deliveries start on 25 Dec. ?preview=1 opens ordering early, for a test order */
+const PREVIEW = /[?&]preview=1/.test((window.location || {}).search || ''), OPENS = PREVIEW ? 0 : Date.parse('2026-12-23T18:03:00+05:30'), LAUNCH = Date.parse('2026-12-25T00:00:00+05:30');
 /* the two days a customer can pick: 0 = today, 1 = tomorrow. Before deliveries start, 1 is the first delivery day */
 const dayTime = d => d && now() < LAUNCH ? LAUNCH + 12*36e5 : now() + d*864e5;
 const dayName = d => { const t = new Date(dayTime(d)), n = new Date(), k = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate()))/864e5); return k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : t.toLocaleDateString('en-IN', {weekday:'long'}); };
