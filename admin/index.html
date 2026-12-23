@@ -160,11 +160,11 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261223exact"></script>
+<script src="../appcore/core.js?v=20261223nocod"></script>
 <script src="../appcore/lib/qrcode.js"></script>
 <script src="../appcore/pay.js?v=20261222upi"></script>
 <script src="../appcore/map.js?v=20261222apk"></script>
-<script src="../appcore/print.js?v=20261222b"></script>
+<script src="../appcore/print.js?v=20261223nocod"></script>
 <script>
 (() => {
 const {esc, money, clock, ago, act, NODES, ITEM, CATS, CATALOG, idx, pill} = PF;
@@ -201,7 +201,7 @@ const sum = (l, f) => l.reduce((n, x) => n + f(x), 0);
 /* money: an order counts as received only when it is paid and the payment was not a test */
 const isPaid = o => o.pay.status === 'PAID' || o.pay.status === 'COLLECTED';
 const isTest = o => !!o.pay.test;
-const payTxt = o => { const p = o.pay.status; return p === 'REFUNDED' ? pill('Refunded','mut') : p === 'DUE' ? pill('To collect','warn') : p === 'VERIFY' ? pill('Check payment','crit') : p === 'REFUND_DUE' ? pill('Refund to send','crit') : isTest(o) ? pill('Test payment','warn') : isPaid(o) ? pill('Paid','ok') : pill('Not paid','mut'); };
+const payTxt = o => { const p = o.pay.status; return p === 'REFUNDED' ? pill('Refunded','mut') : p === 'VERIFY' ? pill('Check payment','crit') : p === 'REFUND_DUE' ? pill('Refund to send','crit') : isTest(o) ? pill('Test payment','warn') : isPaid(o) ? pill('Paid','ok') : pill('Not paid','mut'); };
 /* every delivery partner the outlet can pick: the roster typed in the dashboard, plus riders registered in the delivery app */
 const partners = s => s.partners.filter(p => p.active !== false).map(p => ({pid:p.id, name:p.name, phone:p.phone, bike:p.bike}))
   .concat(s.riders.filter(r => r.approved !== false).map(r => ({pid:'r:' + r.id, name:r.name, phone:r.phone, bike:r.bike || ''})));
@@ -330,15 +330,15 @@ function nextCard(s, o) {
     ${ps.length ? `<div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">${ps.map(p => `<button class="btn sm ${d && d.name === p.name ? 'pri' : 'gh'}" data-a="assign" data-id="${o.id}" data-p="${esc(p.pid)}">${d && d.name === p.name ? '✓ ' : ''}${esc(p.name)}</button>`).join('')}</div>` : `<p style="margin-top:0">No delivery partners added yet. Add them under Delivery partners, or type a name below.</p>`}
     <div class="row" style="gap:8px;flex-wrap:wrap;align-items:stretch"><input id="dvn" data-lv="dvn" placeholder="Other partner name" style="flex:1;min-width:140px" aria-label="Other partner name"><input id="dvp" data-lv="dvp" inputmode="numeric" maxlength="10" placeholder="Mobile" style="width:130px" aria-label="Partner mobile">${b('assignTyped', 'Assign', 'gh')}</div>
     <div class="row" style="margin-top:12px">${st === 'road' ? b('keepDriver', 'Keep the current partner', 'gh') : b('askReject', 'Cancel order', 'gh')}</div></div>`;
-  if (st === 'road') return `<div class="next road"><h3>Out for delivery${d ? ' with ' + esc(d.name) : ''}</h3><p>${o.pay.status === 'DUE' ? 'Collect ' + money(o.bill.total) + ' at the door, then mark it delivered.' : 'Already paid. Mark it delivered when it is handed over.'}</p>
-    <div class="row" style="flex-wrap:wrap;gap:8px">${o.pay.status === 'DUE' ? b('delivered', 'Delivered · cash', 'pri', 'data-how="Cash"') + b('delivered', 'Delivered · UPI', 'pri', 'data-how="UPI"') : b('delivered', 'Mark delivered')}${b('unreach', 'Customer not reachable', 'gh')}${b('changeDriver', 'Change partner', 'gh')}</div></div>`;
+  if (st === 'road') return `<div class="next road"><h3>Out for delivery${d ? ' with ' + esc(d.name) : ''}</h3><p>Already paid. Mark it delivered when it is handed over.</p>
+    <div class="row" style="flex-wrap:wrap;gap:8px">${b('delivered', 'Mark delivered')}${b('unreach', 'Customer not reachable', 'gh')}${b('changeDriver', 'Change partner', 'gh')}</div></div>`;
   return `<div class="next wait"><h3>Delivered</h3><p>${d ? 'By ' + esc(d.name) + ' at ' + clock((o.timeline.find(t => t.s === 'DELIVERED') || o.timeline[o.timeline.length-1]).t) + '. ' : ''}${o.rating ? 'Customer rated ' + o.rating + ' out of 5.' : ''}</p></div>`;
 }
 function msgFor(o) { const n = o.addr.name.split(' ')[0], d = drv(o), st = stage(o);
   if (st === 'pend') return `Hello ${n}, your Pakka Fresh order ${o.id} for ${o.slot.day}, ${o.slot.label} is waiting for payment of ${money(o.bill.total)}. Please open pakkafresh.com, tap My orders and pay to confirm it.${o.pay.rejected ? ' We could not find the payment with reference ' + o.pay.rejected + '. Please check the number.' : ''}`;
   if (st === 'new') return `Hello ${n}, we have received your Pakka Fresh order ${o.id} for ${o.slot.day}, ${o.slot.label}. Items: ${itemsTxt(o)}. Total ${money(o.bill.total)}. Thank you!`;
   if (st === 'acc') return `Hello ${n}, your Pakka Fresh order ${o.id} is confirmed for ${o.slot.day}, ${o.slot.label}. Items: ${itemsTxt(o)}. Total ${money(o.bill.total)}${isPaid(o) && !isTest(o) ? ', payment received' + (o.pay.ref ? ' (ref ' + o.pay.ref + ')' : '') : ''}. The bill on your box has the same order ID. Thank you!`;
-  if (st === 'road') return `Hello ${n}, your Pakka Fresh order ${o.id} is on the way${d ? ' with ' + d.name + (d.phone ? ' (' + d.phone + ')' : '') : ''}. ${o.pay.status === 'DUE' ? 'Please keep ' + money(o.bill.total) + ' ready (cash or UPI).' : 'It is already paid.'}`;
+  if (st === 'road') return `Hello ${n}, your Pakka Fresh order ${o.id} is on the way${d ? ' with ' + d.name + (d.phone ? ' (' + d.phone + ')' : '') : ''}. It is already paid.`;
   if (st === 'done') return `Hello ${n}, your Pakka Fresh order ${o.id} is delivered. Please put it in the fridge within an hour. Thank you for ordering!`;
   return `Hello ${n}, your Pakka Fresh order ${o.id} was cancelled. Sorry for the trouble.`; }
 function detail(s) {
@@ -356,7 +356,7 @@ function detail(s) {
     ${st !== 'done' && st !== 'cx' && (o.addr.gps || o.track) ? PFMap.box(o.id) : ''}${st === 'road' && !o.riderId ? '<div class="small mut">This partner does not use the delivery app, so there is no live location.</div>' : ''}
     <div class="card stack"><div class="row between"><b>Customer</b><div class="row" style="gap:8px"><a class="btn sm" href="tel:${digits(o.addr.phone)}">Call</a><a class="btn sm pri" target="_blank" rel="noopener" href="${waLink(o.addr.phone, msgFor(o))}">WhatsApp update</a></div></div>
       <dl class="kv"><dt>Name</dt><dd>${esc(o.addr.name)}</dd><dt>Mobile</dt><dd class="num">${esc(o.addr.phone)}</dd><dt>Address</dt><dd>${esc(o.addr.line)}${NODES[o.addr.area] ? ', ' + esc(NODES[o.addr.area].name) : ''}</dd>${o.addr.landmark ? `<dt>Landmark</dt><dd>${esc(o.addr.landmark)}</dd>` : ''}${o.addr.gps ? `<dt>Location</dt><dd><a class="link" style="padding:0" href="https://www.google.com/maps?q=${o.addr.gps.lat},${o.addr.gps.lng}" target="_blank" rel="noopener">Open in Google Maps</a></dd>` : ''}<dt>Delivery slot</dt><dd>${esc(o.slot.day)}, ${esc(o.slot.label)}</dd></dl>
-      ${d && d.phone && st !== 'done' && st !== 'cx' ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(d.phone, 'Delivery ' + o.id + ': ' + o.addr.name + ', ' + o.addr.phone + '. ' + o.addr.line + (NODES[o.addr.area] ? ', ' + NODES[o.addr.area].name : '') + (o.addr.landmark ? ' (near ' + o.addr.landmark + ')' : '') + '. ' + (o.addr.gps ? 'Map: https://www.google.com/maps?q=' + o.addr.gps.lat + ',' + o.addr.gps.lng + '. ' : '') + 'Items: ' + itemsTxt(o) + '. ' + (o.pay.status === 'DUE' ? 'Collect ' + money(o.bill.total) + '.' : 'Paid already.'))}">Send address to ${esc(d.name)} on WhatsApp</a>` : ''}</div>
+      ${d && d.phone && st !== 'done' && st !== 'cx' ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(d.phone, 'Delivery ' + o.id + ': ' + o.addr.name + ', ' + o.addr.phone + '. ' + o.addr.line + (NODES[o.addr.area] ? ', ' + NODES[o.addr.area].name : '') + (o.addr.landmark ? ' (near ' + o.addr.landmark + ')' : '') + '. ' + (o.addr.gps ? 'Map: https://www.google.com/maps?q=' + o.addr.gps.lat + ',' + o.addr.gps.lng + '. ' : '') + 'Items: ' + itemsTxt(o) + '. ' + 'Paid already.')}">Send address to ${esc(d.name)} on WhatsApp</a>` : ''}</div>
     <div class="card stack"><div class="row between"><b>Bill ${o.id}</b>${o.printed ? pill('Printed ' + clock(o.printed), 'ok') : pill('Not printed', 'mut')}</div>
       <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn sm pri" data-a="print" data-id="${o.id}">${o.printed ? 'Print again' : 'Print bill'}</button>${digits(o.addr.phone) ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(o.addr.phone, PFPrint.text(o))}">Send bill on WhatsApp</a>` : ''}<button class="btn sm gh" data-a="bill" data-id="${o.id}">View bill</button></div></div>
     <div class="card stack"><b>Items</b>${o.items.map(x => `<div class="row between"><span><b>${esc(PF.lineQty(x))}</b> ${esc(x.name)}${x.rate ? ` <span class="small mut">${PF.rateTxt(x.id, x.rate)}</span>` : ''}</span><span class="num">${money(PF.lineAmt(x))}</span></div>`).join('')}
@@ -423,7 +423,7 @@ async function nwSave(s) {
   const id = await act.placeManual({cart, src, bulk:NW.bulk || src === 'bulk', note:(lv.nnote || '').trim(), enquiry:NW.enquiry,
     addr:walk ? {name:name || 'Counter customer', phone:p ? p.replace(/(\d{5})/, '$1 ') : '', area:'outlet', line:'Walk-in at the outlet', landmark:''} : {name, phone:p.replace(/(\d{5})/, '$1 '), area:lv.nar || PF.AREA_IDS.find(a => s.areas[a]), line:lv.nln.trim(), landmark:(lv.nlm || '').trim()},
     slot:walk ? {day:dayWords(iso(Date.now())), label:'At the counter', date:iso(Date.now()), i:-1} : {day:dayWords(day), label:PF.SLOTS[si], date:day, i:si},
-    method:pay, paid:pay !== 'cod', delivery:walk ? 0 : lv.ndel !== undefined && lv.ndel !== '' ? +lv.ndel : f.delivery, handling:lv.nhand !== undefined && lv.nhand !== '' ? +lv.nhand : f.handling, discount:+(lv.ndis || 0) || 0});
+    method:pay, paid:true, delivery:walk ? 0 : lv.ndel !== undefined && lv.ndel !== '' ? +lv.ndel : f.delivery, handling:lv.nhand !== undefined && lv.nhand !== '' ? +lv.nhand : f.handling, discount:+(lv.ndis || 0) || 0});
   ui.nbusy = false;
   if (!id) { ui.nerr = 'Could not save. Check your internet and try again.'; return render(); }
   if (NW.enquiry) act.closeEnquiry(NW.enquiry, 'Order ' + id);
@@ -454,14 +454,13 @@ function ratesTab(s) {
 function txns(s) { const l = [];
   s.orders.forEach(o => { const p = o.pay; if (p.status === 'PAID' || p.status === 'COLLECTED' || p.status === 'REFUNDED' || (p.status === 'REFUND_DUE' && !p.unconfirmed)) l.push({t:o.created, o, kind:'pay', amt:o.bill.total, test:isTest(o)});
     if (p.status === 'REFUNDED') l.push({t:p.refundAt || lastT(o), o, kind:'refund', amt:-o.bill.total, test:isTest(o)});
-    if (p.status === 'VERIFY' || (p.status === 'REFUND_DUE' && p.unconfirmed)) l.push({t:p.saidAt || o.created, o, kind:'check', amt:o.bill.total, test:false});
-    if (p.status === 'DUE' && o.status !== 'CANCELLED') l.push({t:o.created, o, kind:'due', amt:o.bill.total, test:false}); });
+    if (p.status === 'VERIFY' || (p.status === 'REFUND_DUE' && p.unconfirmed)) l.push({t:p.saidAt || o.created, o, kind:'check', amt:o.bill.total, test:false}); });
   return l.sort((a,b) => b.t - a.t); }
-const txnRows = s => txns(s).filter(x => inRange(x.t, ui.prange) && (ui.pst === 'all' || (ui.pst === 'ok' ? x.kind === 'pay' && !x.test : ui.pst === 'refund' ? x.kind === 'refund' : ui.pst === 'test' ? x.test : ui.pst === 'check' ? x.kind === 'check' : x.kind === 'due')));
-const txnPill = x => x.kind === 'check' ? pill('Check payment','crit') : x.kind === 'pay' && x.o.pay.status === 'REFUND_DUE' ? pill('Received · refund to send','warn') : x.kind === 'refund' ? pill(x.test ? 'Test refund' : 'Refund','mut') : x.kind === 'due' ? pill('To collect','warn') : x.test ? pill('Test · no money taken','warn') : pill('Received','ok');
+const txnRows = s => txns(s).filter(x => inRange(x.t, ui.prange) && (ui.pst === 'all' || (ui.pst === 'ok' ? x.kind === 'pay' && !x.test : ui.pst === 'refund' ? x.kind === 'refund' : ui.pst === 'test' ? x.test : x.kind === 'check')));
+const txnPill = x => x.kind === 'check' ? pill('Check payment','crit') : x.kind === 'pay' && x.o.pay.status === 'REFUND_DUE' ? pill('Received · refund to send','warn') : x.kind === 'refund' ? pill(x.test ? 'Test refund' : 'Refund','mut') : x.test ? pill('Test · no money taken','warn') : pill('Received','ok');
 function payTab(s) {
   const all = txns(s).filter(x => inRange(x.t, ui.prange)), l = txnRows(s);
-  const got = all.filter(x => x.kind === 'pay' && !x.test), ref = all.filter(x => x.kind === 'refund' && !x.test), tst = all.filter(x => x.kind === 'pay' && x.test), due = all.filter(x => x.kind === 'due'), chk = all.filter(x => x.kind === 'check'), rdue = s.orders.filter(o => o.pay.status === 'REFUND_DUE' && !o.pay.unconfirmed);
+  const got = all.filter(x => x.kind === 'pay' && !x.test), ref = all.filter(x => x.kind === 'refund' && !x.test), tst = all.filter(x => x.kind === 'pay' && x.test), chk = all.filter(x => x.kind === 'check'), rdue = s.orders.filter(o => o.pay.status === 'REFUND_DUE' && !o.pay.unconfirmed);
   const gross = sum(got, x => x.amt), refunds = -sum(ref, x => x.amt);
   const m = {}; got.forEach(x => { const k = (x.o.pay.label || 'Online').split(' ·')[0]; const r = m[k] || (m[k] = {n:0, amt:0}); r.n++; r.amt += x.amt; });
   const mL = Object.keys(m).sort((a,b) => m[b].amt - m[a].amt), mMx = Math.max(1, ...mL.map(k => m[k].amt));
@@ -469,11 +468,11 @@ function payTab(s) {
   const dL = Object.keys(dm).sort().reverse();
   return `${payOff(s)}
   <div class="tools"><div class="chips">${ranges.map(r => `<button class="${ui.prange === r[0] ? 'on' : ''}" data-a="prange" data-f="${r[0]}">${r[1]}</button>`).join('')}</div><span class="grow"></span><button class="btn sm gh" data-a="csvPay">Download CSV</button></div>
-  <div class="kpis">${kp(money(gross), 'Money received', got.length + ' payment' + (got.length === 1 ? '' : 's'), 'good')}${kp(money(refunds), 'Refunds', ref.length + ' refund' + (ref.length === 1 ? '' : 's'))}${kp(money(gross - refunds), 'Net collection', 'received minus refunds')}${kp(money(got.length ? Math.round(gross / got.length) : 0), 'Average payment')}${chk.length ? kp(money(sum(chk, x => x.amt)), 'Payments to check', chk.length + ' waiting', 'hot') : ''}${rdue.length ? kp(money(sum(rdue, o => o.bill.total)), 'Refunds to send', rdue.length + ' waiting', 'hot') : ''}${due.length ? kp(money(sum(due, x => x.amt)), 'To collect at the door', due.length + ' open', 'hot') : ''}${tst.length ? kp(money(sum(tst, x => x.amt)), 'Test payments', tst.length + ' · no money taken') : ''}</div>
+  <div class="kpis">${kp(money(gross), 'Money received', got.length + ' payment' + (got.length === 1 ? '' : 's'), 'good')}${kp(money(refunds), 'Refunds', ref.length + ' refund' + (ref.length === 1 ? '' : 's'))}${kp(money(gross - refunds), 'Net collection', 'received minus refunds')}${kp(money(got.length ? Math.round(gross / got.length) : 0), 'Average payment')}${chk.length ? kp(money(sum(chk, x => x.amt)), 'Payments to check', chk.length + ' waiting', 'hot') : ''}${rdue.length ? kp(money(sum(rdue, o => o.bill.total)), 'Refunds to send', rdue.length + ' waiting', 'hot') : ''}${tst.length ? kp(money(sum(tst, x => x.amt)), 'Test payments', tst.length + ' · no money taken') : ''}</div>
   <div class="grid" style="margin-bottom:14px">
     <div class="card c5"><h3>By payment method <small>received</small></h3>${mL.length ? `<table><tbody>${mL.map(k => `<tr><td><b>${esc(k)}</b></td><td style="width:36%"><div class="meter"><i style="width:${Math.round(m[k].amt / mMx * 100)}%"></i></div></td><td class="num r">${m[k].n}</td><td class="num r"><b>${money(m[k].amt)}</b></td></tr>`).join('')}</tbody></table>` : '<p class="mut" style="margin:0">No money received in this period.</p>'}</div>
     <div class="card c7"><h3>Day by day <small>received, refunded, net</small></h3>${dL.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th class="r">Payments</th><th class="r">Received</th><th class="r">Refunded</th><th class="r">Net</th></tr></thead><tbody>${dL.map(k => `<tr><td>${esc(dayWords(k))}</td><td class="num r">${dm[k].n}</td><td class="num r">${money(dm[k].in)}</td><td class="num r">${dm[k].out ? money(dm[k].out) : '–'}</td><td class="num r"><b>${money(dm[k].in - dm[k].out)}</b></td></tr>`).join('')}</tbody></table></div>` : '<p class="mut" style="margin:0">Nothing to show for this period.</p>'}</div></div>
-  <div class="row between" style="flex-wrap:wrap;gap:10px;margin-bottom:10px"><h2 class="sec" style="margin:0">Transactions</h2><div class="chips">${[['all','All'],['ok','Received'],['check','To check'],['refund','Refunds'],['due','To collect'],['test','Test']].map(c => `<button class="${ui.pst === c[0] ? 'on' : ''}" data-a="pst" data-f="${c[0]}">${c[1]}</button>`).join('')}</div></div>
+  <div class="row between" style="flex-wrap:wrap;gap:10px;margin-bottom:10px"><h2 class="sec" style="margin:0">Transactions</h2><div class="chips">${[['all','All'],['ok','Received'],['check','To check'],['refund','Refunds'],['test','Test']].map(c => `<button class="${ui.pst === c[0] ? 'on' : ''}" data-a="pst" data-f="${c[0]}">${c[1]}</button>`).join('')}</div></div>
   <div class="list scroll">${l.length ? `<table><thead><tr><th>Date and time</th><th>Order</th><th>Customer</th><th>Method</th><th>Reference</th><th class="r">Amount</th><th>Status</th></tr></thead><tbody>${l.map(x => `<tr class="rw" data-a="sel" data-id="${x.o.id}"><td class="num" style="white-space:nowrap">${dstamp(x.t)}</td><td><b>${x.o.id}</b></td><td>${esc(x.o.addr.name)}<div class="small mut num">${esc(x.o.addr.phone)}</div></td><td>${esc(x.o.pay.label || '–')}${x.o.pay.gateway ? `<div class="small mut">${esc(x.o.pay.gateway)}</div>` : ''}</td><td class="num">${esc(x.kind === 'refund' ? x.o.pay.refundRef || x.o.pay.ref || '–' : x.o.pay.ref || x.o.pay.txn || '–')}</td><td class="num r"><b>${money(x.amt)}</b></td><td>${txnPill(x)}</td></tr>`).join('')}</tbody></table>` : `<div class="none">No transactions in this period.</div>`}</div>`;
 }
 
@@ -728,7 +727,7 @@ app.addEventListener('click', e => {
   else if (a === 'dispatch') { const d = o && drv(o); if (!d) { ui.sel = id; toast('Assign a delivery partner first'); } else { act.sendOut(id, {name:d.name, phone:d.phone, bike:d.bike, pid:d.pid}); toast(id + ' is out for delivery with ' + d.name); } }
   else if (a === 'changeDriver') ui.chDriver = id;
   else if (a === 'keepDriver') ui.chDriver = null;
-  else if (a === 'delivered') { act.outletDeliver(id, t.dataset.how || ''); toast(id + ' delivered'); }
+  else if (a === 'delivered') { act.outletDeliver(id); toast(id + ' delivered'); }
   else if (a === 'unreach') { act.notReachable(id); toast('Marked not reachable. Call the customer.'); }
   else if (a === 'refund') { if (!confirm('Have you sent ' + money(o.bill.total) + ' back to the customer? This only records it.')) return; act.refund(id); toast('Refund recorded'); }
   else if (a === 'closeIssue') act.closeIssue(id);

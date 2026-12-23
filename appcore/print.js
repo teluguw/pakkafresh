@@ -6,7 +6,7 @@ const {esc, money} = PF, get = () => Object.assign({w:80, auto:false}, PF.local.
 const when = t => new Date(t).toLocaleString('en-IN', {day:'2-digit', month:'short', year:'numeric', hour:'numeric', minute:'2-digit'});
 /* 'Tomorrow, Wed, 23 Dec' was true when the order was placed; on paper only the date is */
 const day = o => o.slot.day.replace(/^(Today|Tomorrow), /, '');
-const paid = o => { const p = o.pay; return p.test ? 'TEST PAYMENT - NO MONEY TAKEN' : ({PAID:'PAID', COLLECTED:'PAID', DUE:'TO COLLECT ' + money(o.bill.total), REFUNDED:'REFUNDED', REFUND_DUE:'REFUND PENDING'})[p.status] || 'NOT PAID'; };
+const paid = o => { const p = o.pay; return p.test ? 'TEST PAYMENT - NO MONEY TAKEN' : ({PAID:'PAID', COLLECTED:'PAID', REFUNDED:'REFUNDED', REFUND_DUE:'REFUND PENDING'})[p.status] || 'NOT PAID'; };
 function copy(o) {
   const B = window.PF_BIZ || {}, a = PF.NODES[o.addr.area], b = o.bill, walk = o.src === 'walkin';
   return `<section><div class="c"><h1>${esc(B.legalName || 'Pakka Fresh')}</h1><div>Cut fresh. Never frozen.</div><div>${esc(B.phone || '')} | pakkafresh.com</div>${B.fssai ? `<div>FSSAI ${esc(B.fssai)}</div>` : ''}${B.gstin ? `<div>GSTIN ${esc(B.gstin)}</div>` : ''}</div>

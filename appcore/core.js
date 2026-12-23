@@ -147,7 +147,7 @@ function splitAdmins(list) { mem.team = list.filter(a => a.kind === 'team').sort
 const lget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const lset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const FEES0 = {delivery:39, freeAt:499, handling:5};
-function defaults() { const d = {items:{}, areas:{}, partners:[], settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true,cod:false}, fees:Object.assign({}, FEES0)}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
+function defaults() { const d = {items:{}, areas:{}, partners:[], settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true}, fees:Object.assign({}, FEES0)}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
 /* rates changed since the dashboard last saved (23 Dec 2026: natu kodi 570). Used until the dashboard has saved them once (settings.rateRev); after that only the dashboard decides */
 const RATE_REV = 2026122308, NEW_RATES = {'natu-curry-cut':570};
 function setShared(sh) { const d = defaults(); sh = sh || {}; const st = sh.settings || {};
@@ -156,6 +156,7 @@ function setShared(sh) { const d = defaults(); sh = sh || {}; const st = sh.sett
   if (mem.ratesUnsaved) Object.keys(NEW_RATES).forEach(k => { mem.items[k] = Object.assign({}, mem.items[k], {price:NEW_RATES[k]}); });
   /* resetAt: the dashboard only counts orders placed after this moment (set from Settings > Start fresh) */
   mem.settings = {gateway:st.gateway || d.settings.gateway, methods:Object.assign(d.settings.methods, st.methods), fees:Object.assign(d.settings.fees, st.fees), resetAt:+st.resetAt || 0, rateRev:RATE_REV, payTo:Object.assign({on:false, upi:'', name:'', bank:{}, link:''}, st.payTo)};
+  delete mem.settings.methods.cod; /* every order is prepaid: there is no cash on delivery */
   mem.partners = Array.isArray(sh.partners) ? sh.partners : []; }
 function setOrders(list) { list = list.sort((a,b) => a.created - b.created);
   /* bulk enquiries from the website live in the same collection but are not orders yet */
@@ -211,7 +212,7 @@ function seed() {
   const c = mk(1042,'Arjun Reddy','90000 00012','madhapur','Plot 18, Ayyappa Society',[['mutton-curry-cut',500]],'card','CANCELLED',150,null);
   c.timeline.push({s:'CANCELLED',t:c.created+4*m}); c.cancel = {by:'outlet',reason:'Item not available today'}; c.pay.status = 'REFUNDED'; c.pay.refundAt = c.created+4*m;
   mk(1043,'Sandeep Varma','90000 00013','gachibowli','Tower B 1204, Skyline Heights',[['chicken-boneless',500],['prawns-medium',250]],'upi','OUT_FOR_DELIVERY',38,'r2',{trip:{start:t-12e3,dur:TRIP_MS}});
-  mk(1044,'Farah Khan','90000 00014','manikonda','Villa 7, Green Meadows',[['natu-curry-cut',1000],['eggs-natu',12]],'cod','RIDER_ASSIGNED',21,'r3');
+  mk(1044,'Farah Khan','90000 00014','manikonda','Villa 7, Green Meadows',[['natu-curry-cut',1000],['eggs-natu',12]],'upi','RIDER_ASSIGNED',21,'r3');
   mk(1045,'Kiran Rao','90000 00015','jubilee','H.No 4-56, Road No. 10',[['mutton-keema',500],['chicken-curry-cut',1000]],'upi','PLACED',2,null);
   return L;
 }
@@ -280,13 +281,12 @@ function payLabel(m, app) { return m === 'upi' ? 'UPI' + (app ? ' · ' + app : '
 function build(s, cart, coupon, addr, slot, method, id, t, app, src) {
   const b = bill(s, cart, coupon), a = Object.assign({}, addr), n = NODES[a.area];
   if (!a.pin) a.pin = {x:n.x+.035, y:n.y+.03};
-  const cod = method === 'cod';
   return {id, uid:'', created:t, status:'PLACED', timeline:[{s:'PLACED',t}],
     src:src || 'app',
     items:Object.keys(cart).filter(k => cart[k] > 0 && ITEM[k]).map(k => ({id:k, name:ITEM[k].name + (isPickle(k) ? ' (deliver ' + pickleDate(t) + ')' : ''), sell:ITEM[k].sell, qty:cart[k], wt:U(k).fmt(cart[k]), rate:s.items[k].price, amt:amtOf(s, k, cart[k])})),
     bill:b, addr:a, slot, packed:false, riderId:null, offerTo:null, offerAt:0, declined:[], noRider:false,
     otp:code(4), pickup:code(3),
-    pay:{method, label:payLabel(method, app), gateway:cod ? '' : s.settings.gateway, status:cod ? 'DUE' : 'PAID', test:!cod, txn:cod ? '' : 'TXN' + code(8)}};
+    pay:{method, label:payLabel(method, app), gateway:s.settings.gateway, status:'PAID', test:true, txn:'TXN' + code(8)}};
 }
 
 /* ---------- actions (each one changes a single order, so two phones never overwrite each other) ---------- */
@@ -360,7 +360,7 @@ const act = {
   /* an order the outlet takes by WhatsApp, phone, walk-in or as a bulk order: entered in the dashboard, already accepted */
   placeManual(p) { const o = build(mem, p.cart, '', p.addr, p.slot, p.method, newId(), now(), '', p.src);
     o.uid = drv.uid(); o.bulk = !!p.bulk; o.note = p.note || ''; o.by = (mem.me && mem.me.name) || 'Outlet';
-    if (p.paid && p.method !== 'cod') { o.pay.test = false; o.pay.gateway = ''; o.pay.txn = ''; o.pay.label = p.method === 'upi' ? 'UPI (received)' : 'Cash (received)'; o.pay.status = 'COLLECTED'; }
+    if (p.paid) { o.pay.test = false; o.pay.gateway = ''; o.pay.txn = ''; o.pay.label = p.method === 'upi' ? 'UPI (received)' : 'Cash (received)'; o.pay.status = 'COLLECTED'; }
     const b = o.bill; if (p.delivery != null) b.delivery = Math.max(0, Math.round(p.delivery)); if (p.handling != null) b.handling = Math.max(0, Math.round(p.handling)); b.discount = Math.max(0, Math.round(p.discount || 0)); b.total = b.items + b.delivery + b.handling - b.discount;
     if (p.enquiry) o.fromEnquiry = p.enquiry;
     setSt(o, 'ACCEPTED');
@@ -396,13 +396,11 @@ const act = {
     setMan(o, d);
     if (o.status === 'PLACED') setSt(o, 'ACCEPTED');
     if (idx(o.status) < 6) { setSt(o, 'OUT_FOR_DELIVERY'); o.trip = {start:now(), dur:TRIP_MS}; } return 'ok'; }),
-  outletDeliver: (id, how) => ord(id, o => { if (o.status === 'CANCELLED' || idx(o.status) >= 9) return 'state';
-    if (o.pay.status === 'DUE') { o.pay.status = 'COLLECTED'; o.pay.label = 'Pay on delivery · ' + (how || 'Cash'); }
+  outletDeliver: id => ord(id, o => { if (o.status === 'CANCELLED' || idx(o.status) >= 9) return 'state';
     o.unreachable = 0; delete o.track; setSt(o, 'DELIVERED'); return 'ok'; }),
   notReachable: id => ord(id, o => { o.unreachable = (o.unreachable || 0) + 1; }),
-  deliver: (id, otp, collected) => ord(id, o => { if (o.status !== 'ARRIVED') return 'state';
-    if (o.pay.status === 'DUE' && !collected) return 'collect'; if (otp !== o.otp) return 'otp';
-    if (o.pay.status === 'DUE') { o.pay.status = 'COLLECTED'; o.pay.label = 'Pay on delivery · ' + collected; }
+  deliver: (id, otp) => ord(id, o => { if (o.status !== 'ARRIVED') return 'state';
+    if (otp !== o.otp) return 'otp';
     o.unreachable = 0; setSt(o,'DELIVERED'); return 'ok'; }),
   complete: (id, rating) => ord(id, o => { if (rating) o.rating = rating; if (o.status === 'DELIVERED') setSt(o,'COMPLETED'); }),
   cancel: id => ord(id, o => { if (idx(o.status) >= 6 || o.status === 'CANCELLED') return false; doCancel(o, 'customer', 'Cancelled by customer'); return true; }),
@@ -510,7 +508,7 @@ const clock = t => new Date(t).toLocaleTimeString('en-IN', {hour:'numeric', minu
 const ago = t => { const m = Math.round((now()-t)/60e3); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.floor(m/60) + ' h ' + (m%60) + ' min ago'; };
 const pill = (text, tone) => '<span class="pill ' + tone + '">' + esc(text) + '</span>';
 const stPill = o => pill(ST[o.status][0], ST[o.status][1]);
-const payPill = o => { const p = o.pay.status; if (p === 'PAID' && o.pay.test) return pill('Test payment · no money taken', 'warn'); return pill(p === 'PAID' ? 'Paid' : p === 'DUE' ? 'Collect ' + money(o.bill.total) : p === 'COLLECTED' ? 'Paid' : p === 'UNPAID' ? 'Not paid yet' : p === 'VERIFY' ? 'Checking payment' : p === 'REFUND_DUE' ? 'Refund in progress' : p === 'NONE' ? 'No payment' : 'Refunded', p === 'DUE' || p === 'UNPAID' || p === 'VERIFY' || p === 'REFUND_DUE' ? 'warn' : p === 'REFUNDED' || p === 'NONE' ? 'mut' : 'ok'); };
+const payPill = o => { const p = o.pay.status; if (p === 'PAID' && o.pay.test) return pill('Test payment · no money taken', 'warn'); return pill(p === 'PAID' ? 'Paid' : p === 'COLLECTED' ? 'Paid' : p === 'UNPAID' ? 'Not paid yet' : p === 'VERIFY' ? 'Checking payment' : p === 'REFUND_DUE' ? 'Refund in progress' : p === 'NONE' ? 'No payment' : 'Refunded', p === 'UNPAID' || p === 'VERIFY' || p === 'REFUND_DUE' ? 'warn' : p === 'REFUNDED' || p === 'NONE' ? 'mut' : 'ok'); };
 function paint(root, html) {
   const a = document.activeElement, id = a && a.id && root.contains(a) ? a.id : null; let ss, se;
   if (id) { try { ss = a.selectionStart; se = a.selectionEnd; } catch (e) {} }

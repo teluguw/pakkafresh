@@ -31,7 +31,7 @@ a.btn{text-decoration:none;color:var(--ink)}.sc{font-size:15px;margin:6px 0 0}.j
 <div id="app" style="display:contents"></div>
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
-<script src="../appcore/core.js?v=20261223exact"></script>
+<script src="../appcore/core.js?v=20261223nocod"></script>
 <script src="../appcore/map.js?v=20261222apk"></script>
 <script>
 (() => {
@@ -45,15 +45,14 @@ const maps = o => 'https://www.google.com/maps/dir/?api=1&destination=' + (o.add
 const key = o => (o.slot.date || '') + '-' + (o.slot.i == null ? 9 : o.slot.i);
 /* one order card: where to go, who to call, what is in the box, and the one next step */
 function card(o) {
-  const road = idx(o.status) >= 6, due = o.pay.status === 'DUE', bz = ui.busy === o.id ? 'disabled' : '';
+  const road = idx(o.status) >= 6, bz = ui.busy === o.id ? 'disabled' : '';
   return `<div class="card stack job ${road ? 'road' : ''}"><div class="row between"><div><div class="small mut">Match with the bill on the box</div><b style="font-size:22px">${o.id}</b></div>${PF.pill(road ? 'On the way' : 'Pick up at outlet', road ? 'info' : 'warn')}</div>
     <div><h2>${esc(o.addr.name)}</h2><div style="margin-top:4px">${esc(o.addr.line)}, <b>${esc(area(o))}</b></div>${o.addr.landmark ? `<div class="small mut">Landmark: ${esc(o.addr.landmark)}</div>` : ''}<div class="slot">${esc(o.slot.day)} · ${esc(o.slot.label)}</div></div>
     <div class="row"><a class="btn grow" href="tel:${esc(String(o.addr.phone).replace(/\s/g,''))}">Call</a><a class="btn grow" href="${maps(o)}" target="_blank" rel="noopener">Directions</a></div>
     <ul class="its">${o.items.map(x => `<li><b>${esc(PF.lineQty(x))}</b> ${esc(x.name)}</li>`).join('')}</ul>${o.note ? `<div class="note">${esc(o.note)}</div>` : ''}
-    <div class="row between small"><span class="mut">${due ? 'Collect at the door' : 'Already paid. Do not collect money.'}</span><b class="num">${money(o.bill.total)}</b></div>
+    <div class="row between small"><span class="mut">Already paid. Do not collect money.</span><b class="num">${money(o.bill.total)}</b></div>
     ${o.addr.gps ? (ui.open === o.id ? PFMap.box(o.id) : `<button class="btn block" data-a="map" data-id="${o.id}">See it on the map</button>`) : ''}
     ${!road ? `<button class="btn pri block big" data-a="go" data-id="${o.id}" ${bz}>Picked up, start delivery</button>`
-      : due ? `<div class="row"><button class="btn pri grow big" data-a="done" data-how="Cash" data-id="${o.id}" ${bz}>Got cash, delivered</button><button class="btn pri grow big" data-a="done" data-how="UPI" data-id="${o.id}" ${bz}>Got UPI, delivered</button></div>`
       : `<button class="btn pri block big" data-a="done" data-id="${o.id}" ${bz}>Delivered</button>`}
     ${road ? `<button class="btn red block" data-a="unreach" data-id="${o.id}">${o.unreachable ? 'Outlet has been told. Tell them again' : 'Customer is not reachable'}</button>` : ''}</div>`;
 }
@@ -82,7 +81,7 @@ app.addEventListener('click', async e => {
   if (!o || ui.busy) return;
   if (a === 'unreach') { act.notReachable(o.id); return toast('The outlet has been told'); }
   if (a === 'done' && !confirm('Handed over ' + o.id + ' to ' + o.addr.name + '?')) return;
-  ui.busy = o.id; render(); const r = a === 'go' ? await act.riderGo(o.id, s.me.uid) : await act.outletDeliver(o.id, t.dataset.how || ''); ui.busy = null; render();
+  ui.busy = o.id; render(); const r = a === 'go' ? await act.riderGo(o.id, s.me.uid) : await act.outletDeliver(o.id); ui.busy = null; render();
   if (r === 'ok') toast(a === 'go' ? 'The customer now sees your name and number' : o.id + ' delivered'); else if (r === 'state') toast('This order has changed. Check with the outlet.');
 });
 PF.start('rider', render);
