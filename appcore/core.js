@@ -53,7 +53,7 @@ const CATALOG = [
   ['chicken-wings','chicken','Chicken Wings',370,'Whole wings for lollipops, wings fry and starters.','kg','bone','చికెన్ వింగ్స్',1],
   ['chicken-keema','chicken','Chicken Keema',380,'Freshly minced. For kheema curry, cutlets and samosa.','kg','boneless','చికెన్ ఖీమా',1],
   ['chicken-liver-gizzard','chicken','Chicken Liver and Gizzard',150,'Cleaned liver and gizzard for fry and curry.','kg','boneless','చికెన్ లివర్, గిజార్డ్',1],
-  ['natu-curry-cut','natu','Natu Kodi Curry Cut, Whole Bird',649,'One full bird cut into curry pieces, skin on, singed and cleaned. Average bird: 1.5 kg live, about 950 g after cleaning.','bird','bone','నాటు కోడి కూర ముక్కలు',1],
+  ['natu-curry-cut','natu','Natu Kodi Curry Cut, Whole Bird',570,'One full bird cut into curry pieces, skin on, singed and cleaned. Average bird: 1.5 kg live, about 950 g after cleaning.','bird','bone','నాటు కోడి కూర ముక్కలు',1],
   ['mutton-curry-cut','mutton','Mutton Curry Cut',1150,'Bone-in pieces from leg and shoulder. The classic Sunday curry cut.','kg','bone','మటన్ కూర ముక్కలు',1],
   ['mutton-boneless','mutton','Mutton Boneless',1350,'Lean cubes for pepper fry, sukka and kebabs.','kg','boneless','బోన్‌లెస్ మటన్',1],
   ['mutton-biryani-cut','mutton','Mutton Biryani Cut',980,'Larger bone-in pieces for dum biryani.','kg','bone','మటన్ బిర్యానీ కట్',1],
@@ -145,13 +145,12 @@ const lget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); re
 const lset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const FEES0 = {delivery:39, freeAt:499, handling:5};
 function defaults() { const d = {items:{}, areas:{}, partners:[], settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true,cod:false}, fees:Object.assign({}, FEES0)}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
-/* chicken, natu kodi and mutton rates set by the owner on 23 Dec 2026. Used until the dashboard has saved them once (settings.rateRev); after that only the dashboard decides */
-const RATE_REV = 2026122307, NEW_RATES = {'chicken-curry-cut':260,'chicken-curry-skinless':308,'chicken-boneless':420,'chicken-drumsticks':286,'chicken-wings':370,'chicken-liver-gizzard':150,'eggs-farm':7.25,'natu-curry-cut':649,'mutton-curry-cut':1150,'mutton-boneless':1350,'mutton-head':450,'mutton-boti':330,'mutton-soup-bones':450,'mutton-keema':1300,'mutton-liver':800};
+/* rates changed since the dashboard last saved (23 Dec 2026: natu kodi 570). Used until the dashboard has saved them once (settings.rateRev); after that only the dashboard decides */
+const RATE_REV = 2026122308, NEW_RATES = {'natu-curry-cut':570};
 function setShared(sh) { const d = defaults(); sh = sh || {}; const st = sh.settings || {};
   mem.items = Object.assign(d.items, sh.items); mem.areas = Object.assign(d.areas, sh.areas && sh.areas._v === 2 ? sh.areas : {});
   mem.ratesUnsaved = (+st.rateRev || 0) < RATE_REV;
   if (mem.ratesUnsaved) Object.keys(NEW_RATES).forEach(k => { mem.items[k] = Object.assign({}, mem.items[k], {price:NEW_RATES[k]}); });
-  if (mem.ratesUnsaved) CATALOG.forEach(i => { if (i.cat === 'pickles') mem.items[i.id] = Object.assign({}, mem.items[i.id], {stock:true}); });
   /* resetAt: the dashboard only counts orders placed after this moment (set from Settings > Start fresh) */
   mem.settings = {gateway:st.gateway || d.settings.gateway, methods:Object.assign(d.settings.methods, st.methods), fees:Object.assign(d.settings.fees, st.fees), resetAt:+st.resetAt || 0, rateRev:RATE_REV, payTo:Object.assign({on:false, upi:'', name:'', bank:{}, link:''}, st.payTo)};
   mem.partners = Array.isArray(sh.partners) ? sh.partners : []; }
@@ -407,7 +406,7 @@ const act = {
   issue: (id, text) => ord(id, o => { o.issue = {text, t:now(), open:true}; }),
   refund: id => ord(id, o => { if (o.issue) o.issue.open = false; if (o.pay.status === 'PAID' || o.pay.status === 'COLLECTED') { o.pay.status = 'REFUNDED'; o.pay.refundAt = now(); } }),
   closeIssue: id => ord(id, o => { if (o.issue) o.issue.open = false; }),
-  saveRates: () => guard(drv.shared(sh => { Object.keys(NEW_RATES).forEach(k => { sh.items[k] = Object.assign({}, sh.items[k], {price:NEW_RATES[k]}); }); CATALOG.forEach(i => { if (i.cat === 'pickles') sh.items[i.id] = Object.assign({price:i.price}, sh.items[i.id], {stock:true}); }); sh.settings = Object.assign({}, sh.settings, {rateRev:RATE_REV}); })),
+  saveRates: () => guard(drv.shared(sh => { Object.keys(NEW_RATES).forEach(k => { sh.items[k] = Object.assign({}, sh.items[k], {price:NEW_RATES[k]}); }); sh.settings = Object.assign({}, sh.settings, {rateRev:RATE_REV}); })),
   setItem: (id, patch) => guard(drv.shared(sh => { sh.items[id] = Object.assign({price:ITEM[id].price, stock:!ITEM[id].soon}, sh.items[id], patch); })),
   setArea: (id, on) => guard(drv.shared(sh => { if (!sh.areas || sh.areas._v !== 2) sh.areas = defaults().areas; sh.areas[id] = on; })),
   setSettings: fn => guard(drv.shared(sh => fn(sh.settings))),
