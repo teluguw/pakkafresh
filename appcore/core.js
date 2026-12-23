@@ -73,14 +73,14 @@ const CATALOG = [
   ['prawns-small','prawns','Small Prawns',420,'Cleaned, for fry, pulusu and pickle.','kg','','చిన్న రొయ్యలు',1],
   ['eggs-farm','eggs','Farm Eggs, White',7.25,'Fresh white farm eggs, checked and packed in a tray.','egg','','ఫారం కోడి గుడ్లు',1],
   ['eggs-natu','eggs','Natu Kodi Eggs',18,'Country chicken eggs, checked and packed.','egg','','నాటు కోడి గుడ్లు',1],
-  /* pickles: rate per kg, shown per 250 g. They read "Coming soon" until the item is switched on in the dashboard */
+  /* pickles: rate per kg, shown per 250 g. On sale since 23 Dec 2026; switch an item off under stock in the dashboard */
   ['pickle-chicken-boneless','pickles','Chicken Pickle, Boneless',1480,'Boneless chicken in Andhra pickle masala.','kg','','బోన్‌లెస్ చికెన్ పచ్చడి','pickle-chicken'],
   ['pickle-chicken-gongura','pickles','Gongura Chicken Pickle',1720,'Boneless chicken with tangy gongura.','kg','','గోంగూర చికెన్ పచ్చడి',1],
   ['pickle-mutton-boneless','pickles','Mutton Pickle, Boneless',2220,'Boneless mutton in Andhra pickle masala.','kg','','బోన్‌లెస్ మటన్ పచ్చడి','pickle-mutton'],
   ['pickle-mutton-gongura','pickles','Gongura Mutton Pickle',2360,'Boneless mutton with tangy gongura.','kg','','గోంగూర మటన్ పచ్చడి',1],
   ['pickle-prawns-regular','pickles','Prawns Pickle',1780,'Prawns in Andhra pickle masala.','kg','','రొయ్యల పచ్చడి','pickle-prawns'],
   ['pickle-prawns-gongura','pickles','Gongura Prawns Pickle',2060,'Prawns with tangy gongura.','kg','','గోంగూర రొయ్యల పచ్చడి',1]
-].map(a => ({id:a[0], cat:a[1], name:a[2], price:a[3], note:a[4], sell:a[5], bone:a[6], te:a[7], img:a[8] ? '/assets/img/g-p-' + (a[8] === 1 ? a[0] : a[8]) + '.webp?v=2' : '', soon:a[1] === 'pickles', unit:a[5] === 'egg' ? 'per egg' : a[5] === 'bird' ? 'per bird' : 'per kg'}));
+].map(a => ({id:a[0], cat:a[1], name:a[2], price:a[3], note:a[4], sell:a[5], bone:a[6], te:a[7], img:a[8] ? '/assets/img/g-p-' + (a[8] === 1 ? a[0] : a[8]) + '.webp?v=2' : '', soon:false, unit:a[5] === 'egg' ? 'per egg' : a[5] === 'bird' ? 'per bird' : 'per kg'}));
 const ITEM = {}; CATALOG.forEach(i => ITEM[i.id] = i);
 /* how each item is sold: weight in grams (kg items) or a count (eggs) */
 const wt = g => g < 1000 ? g + ' g' : (g/1000) + ' kg';
@@ -147,11 +147,12 @@ const lset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 const FEES0 = {delivery:39, freeAt:499, handling:5};
 function defaults() { const d = {items:{}, areas:{}, partners:[], settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true,cod:false}, fees:Object.assign({}, FEES0)}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
 /* chicken, natu kodi and mutton rates set by the owner on 23 Dec 2026. Used until the dashboard has saved them once (settings.rateRev); after that only the dashboard decides */
-const RATE_REV = 2026122306, NEW_RATES = {'chicken-curry-cut':260,'chicken-curry-skinless':308,'chicken-boneless':420,'chicken-drumsticks':286,'chicken-wings':370,'chicken-whole':270,'chicken-liver-gizzard':150,'eggs-farm':7.25,'natu-curry-cut':649,'mutton-curry-cut':1150,'mutton-boneless':1350,'mutton-head':450,'mutton-boti':330,'mutton-soup-bones':450,'mutton-keema':1300,'mutton-liver':800};
+const RATE_REV = 2026122307, NEW_RATES = {'chicken-curry-cut':260,'chicken-curry-skinless':308,'chicken-boneless':420,'chicken-drumsticks':286,'chicken-wings':370,'chicken-whole':270,'chicken-liver-gizzard':150,'eggs-farm':7.25,'natu-curry-cut':649,'mutton-curry-cut':1150,'mutton-boneless':1350,'mutton-head':450,'mutton-boti':330,'mutton-soup-bones':450,'mutton-keema':1300,'mutton-liver':800};
 function setShared(sh) { const d = defaults(); sh = sh || {}; const st = sh.settings || {};
   mem.items = Object.assign(d.items, sh.items); mem.areas = Object.assign(d.areas, sh.areas && sh.areas._v === 2 ? sh.areas : {});
   mem.ratesUnsaved = (+st.rateRev || 0) < RATE_REV;
   if (mem.ratesUnsaved) Object.keys(NEW_RATES).forEach(k => { mem.items[k] = Object.assign({}, mem.items[k], {price:NEW_RATES[k]}); });
+  if (mem.ratesUnsaved) CATALOG.forEach(i => { if (i.cat === 'pickles') mem.items[i.id] = Object.assign({}, mem.items[i.id], {stock:true}); });
   /* resetAt: the dashboard only counts orders placed after this moment (set from Settings > Start fresh) */
   mem.settings = {gateway:st.gateway || d.settings.gateway, methods:Object.assign(d.settings.methods, st.methods), fees:Object.assign(d.settings.fees, st.fees), resetAt:+st.resetAt || 0, rateRev:RATE_REV, payTo:Object.assign({on:false, upi:'', name:'', bank:{}, link:''}, st.payTo)};
   mem.partners = Array.isArray(sh.partners) ? sh.partners : []; }
@@ -407,7 +408,7 @@ const act = {
   issue: (id, text) => ord(id, o => { o.issue = {text, t:now(), open:true}; }),
   refund: id => ord(id, o => { if (o.issue) o.issue.open = false; if (o.pay.status === 'PAID' || o.pay.status === 'COLLECTED') { o.pay.status = 'REFUNDED'; o.pay.refundAt = now(); } }),
   closeIssue: id => ord(id, o => { if (o.issue) o.issue.open = false; }),
-  saveRates: () => guard(drv.shared(sh => { Object.keys(NEW_RATES).forEach(k => { sh.items[k] = Object.assign({}, sh.items[k], {price:NEW_RATES[k]}); }); sh.settings = Object.assign({}, sh.settings, {rateRev:RATE_REV}); })),
+  saveRates: () => guard(drv.shared(sh => { Object.keys(NEW_RATES).forEach(k => { sh.items[k] = Object.assign({}, sh.items[k], {price:NEW_RATES[k]}); }); CATALOG.forEach(i => { if (i.cat === 'pickles') sh.items[i.id] = Object.assign({price:i.price}, sh.items[i.id], {stock:true}); }); sh.settings = Object.assign({}, sh.settings, {rateRev:RATE_REV}); })),
   setItem: (id, patch) => guard(drv.shared(sh => { sh.items[id] = Object.assign({price:ITEM[id].price, stock:!ITEM[id].soon}, sh.items[id], patch); })),
   setArea: (id, on) => guard(drv.shared(sh => { if (!sh.areas || sh.areas._v !== 2) sh.areas = defaults().areas; sh.areas[id] = on; })),
   setSettings: fn => guard(drv.shared(sh => fn(sh.settings))),
