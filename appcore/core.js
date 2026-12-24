@@ -52,7 +52,6 @@ const CATALOG = [
   ['chicken-drumsticks','chicken','Chicken Drumsticks',286,'Whole leg pieces for tandoori, leg fry and roast.','kg','bone','చికెన్ లెగ్ పీసెస్',1],
   ['chicken-wings','chicken','Chicken Wings',370,'Whole wings for lollipops, wings fry and starters.','kg','bone','చికెన్ వింగ్స్',1],
   ['chicken-keema','chicken','Chicken Keema',380,'Freshly minced. For kheema curry, cutlets and samosa.','kg','boneless','చికెన్ ఖీమా',1],
-  ['chicken-liver-gizzard','chicken','Chicken Liver and Gizzard',150,'Cleaned liver and gizzard for fry and curry.','kg','boneless','చికెన్ లివర్, గిజార్డ్',1],
   ['natu-curry-cut','natu','Natu Kodi Curry Cut, Whole Bird',570,'One full bird cut into curry pieces, skin on, singed and cleaned. Average bird: 1.5 kg live, about 950 g after cleaning.','bird','bone','నాటు కోడి కూర ముక్కలు',1],
   ['mutton-curry-cut','mutton','Mutton Curry Cut',1150,'Bone-in pieces from leg and shoulder. The classic Sunday curry cut.','kg','bone','మటన్ కూర ముక్కలు',1],
   ['mutton-boneless','mutton','Mutton Boneless',1350,'Lean cubes for pepper fry, sukka and kebabs.','kg','boneless','బోన్‌లెస్ మటన్',1],
