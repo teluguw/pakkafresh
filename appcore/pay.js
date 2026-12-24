@@ -48,7 +48,7 @@ function html(o) {
     : `<p class="q" style="margin-top:12px">Pay exactly ${amt} and write ${esc(o.id)} in the note.</p><a class="go" href="${esc(t.link)}" target="_blank" rel="noopener">Open the payment page</a>`;
   if (tab === 'cashfree') return wrap('', `<h3>Pay to confirm your order</h3><div class="amt">${amt}</div><p class="q">Order ${esc(o.id)}. We start on it only after your payment reaches us.</p>${PF.gwTest ? '<p class="er">Test mode: no real money is taken.</p>' : ''}
     ${tb.length > 1 ? `<div class="tb">${tb.map(k => `<button type="button" class="${k[0] === tab ? 'on' : ''}" data-pfp="tab" data-v="${k[0]}">${k[1]}</button>`).join('')}</div>` : ''}
-    ${x.err ? `<p class="er" role="alert">${esc(x.err)}</p>` : ''}<button type="button" class="go" data-pfp="cashfree" ${x.busy ? 'disabled' : ''}>${x.busy ? 'Please wait…' : 'Pay ' + amt}</button><div class="pl" role="group" aria-label="Ways to pay">${[['PhonePe','UPI app'],['Google Pay','UPI app'],['Paytm','UPI app'],['UPI ID','Type your UPI ID, or use any other UPI app'],['Cards','Credit or debit card'],['Net banking','All major banks']].map(n => `<button type="button" data-pfp="cashfree" ${x.busy ? 'disabled' : ''}><span><b>${n[0]}</b><small>${n[1]}</small></span><i aria-hidden="true">›</i></button>`).join('')}</div>
+    ${x.err ? `<p class="er" role="alert">${esc(x.err)}</p>` : ''}<button type="button" class="go" data-pfp="cashfree" ${x.busy ? 'disabled' : ''}>${x.busy ? 'Please wait…' : 'Pay ' + amt}</button><div data-cfmsg>${appNote(x)}</div><div class="pl" role="group" aria-label="Ways to pay"${phone && !wv ? ` data-cfapps="${esc(o.id)}"` : ''}>${[['PhonePe','UPI app','phonepe'],['Google Pay','UPI app','gpay'],['Paytm','UPI app','paytm'],['UPI ID','Type your UPI ID, or use any other UPI app'],['Cards','Credit or debit card'],['Net banking','All major banks']].map(n => `<button type="button" data-pfp="cashfree" ${n[2] ? `data-app="${n[2]}"` : ''} ${x.busy ? 'disabled' : ''}><span><b>${n[0]}</b><small>${n[1]}</small></span><i aria-hidden="true">›</i></button>`).join('')}</div>
     ${x.noqr ? '' : `<div class="sq"><b>Pay through QR scanner · ${amt}</b><div class="sqb"><div data-cfqr="${esc(o.id)}"></div>${phone ? `<button type="button" class="sqt" data-pfp="cashfree" aria-label="Open PhonePe, Google Pay or another UPI app"></button>` : ''}</div><p class="q">${phone ? 'Tap the QR to pay with PhonePe, Google Pay or Paytm on this phone, or scan it from another phone.' : 'Scan with PhonePe, Google Pay, Paytm or any UPI app. The amount is filled in.'}</p></div>`}<p class="q" style="text-align:center">Secured by Cashfree Payments</p>`);
   return wrap('', `<h3>Pay to confirm your order</h3><div class="amt">${amt}</div><p class="q">Order ${esc(o.id)}. We start on it only after your payment reaches us.</p>
     ${p.rejected ? `<p class="er" role="alert">We could not find a payment with reference ${esc(p.rejected)}. Check the number and send it again, or call ${esc(phoneTxt())}. Do not pay twice.</p>` : ''}
@@ -62,7 +62,7 @@ const SAY = {state:'This order has changed. Refresh the page.', min:'This order 
 const loadCf = () => window.Cashfree ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://sdk.cashfree.com/js/v3/cashfree.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 async function settled(id) { const r = await PF.gwCall('/status', id); if (r.paid) await act.sentPayment(id, 'cashfree', r.ref || id); return r; }
 async function payCf(id) {
-  const x = S(id); if (x.busy) return; x.busy = true; x.err = ''; repaint(id);
+  const x = S(id); if (x.busy) return; x.busy = true; x.err = ''; x.app = ''; x.run = null; repaint(id);
   try { const r = await PF.gwCall('/start', id);
     if (r.error) x.err = SAY[r.error] || 'Payment could not be started. Please try again, or call ' + phoneTxt() + '.';
     else { let out = {}; if (!r.paid) { await loadCf(); out = await window.Cashfree({mode:r.mode}).checkout({paymentSessionId:r.session, /* phones: a full page, so the browser is free to open PhonePe, Google Pay or Paytm; Cashfree then brings the customer back to the order */ redirectTarget:phone && !wv ? '_self' : '_modal'}) || {}; }
@@ -85,8 +85,38 @@ async function mountQr(h) {
     const out = await cf.pay({paymentMethod:q, paymentSessionId:r.session, returnUrl:location.origin + '/?paid=' + id, redirect:'if_required'}).catch(e => ({error:e}));
     const s = await settled(id); live = false; if (!s.paid && on()) { if (out && out.error) console.warn('qr', out.error); qrNote(h, 'This QR has closed. If money left your account, do not pay again: refresh this page in a minute.', true); }
   } catch (e) { console.error(e); if (on()) noQr(id); } }
-const qrScan = () => document.querySelectorAll('[data-cfqr]:not([data-on])').forEach(h => { h.dataset.on = '1'; mountQr(h); });
-new MutationObserver(qrScan).observe(document.documentElement, {childList:true, subtree:true});
+/* Phones: PhonePe, Google Pay and Paytm open straight from their own button. Cashfree's button for each app is made ready out of sight as soon as the
+   payment box shows, because a phone opens an app only right after the tap. Anything that fails falls back to Cashfree's own page. */
+/* Cashfree covers the page with its own 'check your UPI app' screen, which has no way out when the app is not on the phone. Our own note says the same, so it stays hidden
+   (cards and net banking open as a full page on phones and never use it) */
+if (phone && !wv) css.textContent += 'iframe[name^="framemodal"]{display:none!important}';
+const APPS = {phonepe:'PhonePe', gpay:'Google Pay', paytm:'Paytm'};
+const appNote = x => !x.app ? '' : `<div class="sq" role="status" style="background:#E3F0E7;border-color:#BFDCC9"><b>${x.slow ? APPS[x.app] + ' did not open?' : 'Opening ' + APPS[x.app] + '…'}</b><p class="q">${x.slow ? 'It may not be on this phone. Choose another way to pay.' : 'Finish the payment there and come back here. This page updates by itself.'} If money left your account, do not pay again.</p>${x.slow ? '<button type="button" class="go o" data-pfp="cashfree">See all ways to pay</button>' : ''}</div>`;
+const note = id => { const n = document.querySelector('.pfp[data-pay="' + id + '"] [data-cfmsg]'); if (n) { n.innerHTML = appNote(S(id)); if (n.firstChild) n.scrollIntoView({block:'nearest'}); } };
+async function prepApps(id) {
+  const x = S(id); if (x.apps) return; x.apps = {};
+  try { const r = await PF.gwCall('/start', id); if (r.error || !r.session) return; await loadCf();
+    const cf = window.Cashfree({mode:r.mode}), hold = document.createElement('div'); hold.setAttribute('aria-hidden', 'true'); hold.inert = true; hold.style.cssText = 'position:fixed;left:0;bottom:0;width:240px;height:60px;overflow:hidden;opacity:0;pointer-events:none;z-index:-1'; document.body.appendChild(hold);
+    for (const k of Object.keys(APPS)) { const d = document.createElement('div'); d.id = 'cfapp-' + k + '-' + id; hold.appendChild(d);
+      const c = cf.create('upiApp', {values:{upiApp:k, buttonText:APPS[k], buttonIcon:false}}); c.on('ready', () => { x.apps[k] = {cf, c, session:r.session}; }); c.on('loaderror', () => { delete x.apps[k]; }); c.mount('#' + d.id); }
+  } catch (e) { console.warn('upi apps', e); } }
+async function payApp(id, k) {
+  const x = S(id), t = x.apps && x.apps[k]; if (x.busy) return; if (!t) return payCf(id);
+  const run = x.run = {}; x.app = k; x.slow = false; x.err = ''; note(id); let left = false;
+  const cur = () => x.run === run, away = () => { if (document.hidden) left = true; else if (left) settled(id).catch(() => {}); };
+  document.addEventListener('visibilitychange', away); const slow = setTimeout(() => { if (cur() && !left) { x.slow = true; note(id); } }, 7000);
+  (async () => { const end = Date.now() + 10*60e3; while (cur() && Date.now() < end) { await new Promise(z => setTimeout(z, 4000)); if (!document.hidden) try { if ((await settled(id)).paid) break; } catch (e) {} } document.removeEventListener('visibilitychange', away); })();
+  const out = await t.cf.pay({paymentMethod:t.c, paymentSessionId:t.session, returnUrl:location.origin + '/?paid=' + id, redirect:'if_required'}).catch(e => ({error:e}));
+  if (!cur() || !out || !out.error) return;
+  console.warn('upi app', out.error); clearTimeout(slow);
+  if (!left) { x.app = ''; x.run = null; note(id); return payCf(id); }   /* the app never opened: use Cashfree's page */
+  let s = {}; try { s = await settled(id); } catch (e) {} if (!s.paid && cur()) { x.app = ''; x.run = null; x.err = 'The payment was not completed. If money left your account, do not pay again: refresh this page in a minute.'; repaint(id); } }
+const appScan = () => document.querySelectorAll('[data-cfapps]').forEach(h => prepApps(h.dataset.cfapps));
+const qrScan = () => document.querySelectorAll('[data-cfqr]:not([data-on])').forEach(h => { h.dataset.on = '1';
+  /* phones: the QR is drawn only when the customer scrolls to it, because Cashfree logs a payment attempt each time one is drawn */
+  if (!phone || !window.IntersectionObserver) return mountQr(h); qrNote(h, 'Loading the QR…');
+  const io = new IntersectionObserver(l => { if (l.some(e => e.isIntersecting)) { io.disconnect(); mountQr(h); } }, {threshold:.4}); io.observe(h); });
+new MutationObserver(() => { appScan(); qrScan(); }).observe(document.documentElement, {childList:true, subtree:true});
 /* the customer may come back after paying in another app or on a new page: look once per order per visit */
 function recheck(o) { const x = S(o.id); if (x.seen || !PF.gwOn(PF.get())) return; x.seen = true; if (now0 - o.created > 5000) settled(o.id); }
 const now0 = Date.now();
@@ -110,7 +140,7 @@ document.addEventListener('click', async e => {
   const a = b.dataset.pfp; if (a === 'billx') return b.closest('.pfb').remove(); if (a === 'print') return window.print();
   if (a === 'copy') return copyTxt(b); const box = b.closest('.pfp'), id = box && box.dataset.pay, x = S(id), o = PF.find(id); if (!o) return;
   if (a === 'bill') return bill(o);
-  if (a === 'cashfree') return payCf(id);
+  if (a === 'cashfree') return b.dataset.app ? payApp(id, b.dataset.app) : payCf(id);
   if (a === 'qragain') return mountQr(b.closest('[data-cfqr]'));
   if (a === 'tab') { x.tab = b.dataset.v; x.err = ''; x.ref = ''; return repaint(id); }
   if (a === 'saveqr') { const q = qr(upiUrl(PF.get().settings.payTo, o.bill.total, o.id)), n = q.getModuleCount(), c = document.createElement('canvas'), k = 12, m = 4*k; c.width = c.height = n*k + 2*m; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000'; for (let r = 0; r < n; r++) for (let i = 0; i < n; i++) if (q.isDark(r, i)) g.fillRect(m + i*k, m + r*k, k, k);

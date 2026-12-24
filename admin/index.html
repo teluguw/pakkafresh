@@ -163,9 +163,9 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261223bell"></script>
+<script src="../appcore/core.js?v=20261224apps"></script>
 <script src="../appcore/lib/qrcode.js"></script>
-<script src="../appcore/pay.js?v=20261223bell"></script>
+<script src="../appcore/pay.js?v=20261224apps"></script>
 <script src="../appcore/map.js?v=20261222apk"></script>
 <script src="../appcore/print.js?v=20261223bell"></script>
 <script>
@@ -361,7 +361,7 @@ function nextCard(s, o) {
     <div class="row" style="margin-top:12px">${st === 'road' ? b('keepDriver', 'Keep the current partner', 'gh') : b('askReject', 'Cancel order', 'gh')}</div></div>`;
   if (st === 'road') return `<div class="next road"><h3>Out for delivery${d ? ' with ' + esc(d.name) : ''}</h3><p>Already paid. Mark it delivered when it is handed over.</p>
     <div class="row" style="flex-wrap:wrap;gap:8px">${b('delivered', 'Mark delivered')}${b('unreach', 'Customer not reachable', 'gh')}${b('changeDriver', 'Change partner', 'gh')}</div></div>`;
-  return `<div class="next wait"><h3>Delivered</h3><p>${d ? 'By ' + esc(d.name) + ' at ' + clock((o.timeline.find(t => t.s === 'DELIVERED') || o.timeline[o.timeline.length-1]).t) + '. ' : ''}${o.rating ? 'Customer rated ' + o.rating + ' out of 5.' : ''}</p></div>`;
+  return `<div class="next wait"><h3>Delivered</h3><p>${d ? 'By ' + esc(d.name) + ' at ' + clock((o.timeline.find(t => t.s === 'DELIVERED') || o.timeline[o.timeline.length-1]).t) + '. ' : ''}${o.rating ? 'Customer rated ' + o.rating + ' out of 5.' : ''}</p>${o.src === 'walkin' ? '' : `<div class="row">${b('reopen', 'Not delivered yet, put it back', 'gh')}</div>`}</div>`;
 }
 function msgFor(o) { const n = o.addr.name.split(' ')[0], d = drv(o), st = stage(o);
   if (st === 'pend') return `Hello ${n}, your Pakka Fresh order ${o.id} for ${o.slot.day}, ${o.slot.label} is waiting for payment of ${money(o.bill.total)}. Please open pakkafresh.com, tap My orders and pay to confirm it.${o.pay.rejected ? ' We could not find the payment with reference ' + o.pay.rejected + '. Please check the number.' : ''}`;
@@ -757,10 +757,11 @@ app.addEventListener('click', e => {
   else if (a === 'assign') { const p = partners(s).find(x => x.pid === t.dataset.p); if (!p) return; if (o && stage(o) === 'road') { act.sendOut(id, p); ui.chDriver = null; toast(id + ' is now with ' + p.name); } else { act.setDriver(id, p); toast(id + ' assigned to ' + p.name); } }
   else if (a === 'assignTyped') { const n = (lv.dvn || '').trim(), ph = digits(lv.dvp); if (!n) { toast('Type the partner name first'); return; } if (ph && ph.length !== 10) { toast('Mobile must be 10 digits'); return; }
     const p = {name:n, phone:ph ? ph.replace(/(\d{5})/, '$1 ') : ''}; if (o && stage(o) === 'road') { act.sendOut(id, p); ui.chDriver = null; } else act.setDriver(id, p); lv.dvn = lv.dvp = ''; toast(id + ' assigned to ' + n); }
-  else if (a === 'dispatch') { const d = o && drv(o); if (!d) { ui.sel = id; toast('Assign a delivery partner first'); } else { act.sendOut(id, {name:d.name, phone:d.phone, bike:d.bike, pid:d.pid}); toast(id + ' is out for delivery with ' + d.name); } }
+  else if (a === 'dispatch') { const d = o && drv(o); if (!d) { ui.sel = id; toast('Assign a delivery partner first'); } else if (PF.early(o) && !confirm(id + ' is for ' + o.slot.day + ', ' + o.slot.label + ', not today. Send it out now anyway?')) return; else { act.sendOut(id, {name:d.name, phone:d.phone, bike:d.bike, pid:d.pid}); toast(id + ' is out for delivery with ' + d.name); } }
   else if (a === 'changeDriver') ui.chDriver = id;
   else if (a === 'keepDriver') ui.chDriver = null;
-  else if (a === 'delivered') { act.outletDeliver(id); toast(id + ' delivered'); }
+  else if (a === 'reopen') { if (confirm('Put ' + id + ' back to Accepted?\n\nIt returns to your list to send out, and the customer sees it as confirmed, not delivered.')) act.reopen(id).then(x => toast(x === 'ok' ? id + ' is back in Accepted' : 'Could not save. Try again.')); }
+  else if (a === 'delivered') { if (PF.early(o) && !confirm(id + ' is for ' + o.slot.day + ', ' + o.slot.label + ', not today. Mark it delivered anyway?')) return; act.outletDeliver(id); toast(id + ' delivered'); }
   else if (a === 'unreach') { act.notReachable(id); toast('Marked not reachable. Call the customer.'); }
   else if (a === 'refund') { if (!confirm('Have you sent ' + money(o.bill.total) + ' back to the customer? This only records it.')) return; act.refund(id); toast('Refund recorded'); }
   else if (a === 'closeIssue') act.closeIssue(id);

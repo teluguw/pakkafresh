@@ -317,6 +317,8 @@ async function gwCall(path, id, more) {
 /* can customers pay online: Cashfree is connected, or the owner has filled in a UPI ID, a bank account or a payment link, and payments are switched on */
 const payOn = s => { const t = (s.settings || {}).payTo || {}; return gwOn(s) || !!(t.on && (t.upi || (t.bank && t.bank.acc && t.bank.ifsc) || t.link)); };
 /* an unpaid order can be paid until its slot's order time passes */
+/* true while the delivery day has not come yet */
+const early = o => !!(o && o.slot && o.slot.date) && now() < Date.parse(o.slot.date + 'T00:00:00+05:30');
 const payOpen = o => !(o.slot && o.slot.date && o.slot.i >= 0) || now() < Date.parse(o.slot.date + 'T00:00:00+05:30') + CUTOFF[o.slot.i]*60e3;
 const appRider = d => d && String(d.pid || '').startsWith('r:') ? String(d.pid).slice(2) : null;
 const setMan = (o, d) => { o.riderId = appRider(d); o.offerTo = null; o.noRider = false; delete o.track; if (!o.riderId) o.rider = null; else o.rider = {name:d.name, phone:d.phone || '', bike:d.bike || ''}; };
@@ -404,6 +406,10 @@ const act = {
     if (idx(o.status) < 6) { setSt(o, 'OUT_FOR_DELIVERY'); o.trip = {start:now(), dur:TRIP_MS}; } return 'ok'; }),
   outletDeliver: id => ord(id, o => { if (o.status === 'CANCELLED' || idx(o.status) >= 9) return 'state';
     o.unreachable = 0; delete o.track; setSt(o, 'DELIVERED'); return 'ok'; }),
+  /* an order marked delivered by mistake goes back to Accepted, with the same partner. The wrong steps are kept in o.undone */
+  reopen: id => ord(id, o => { if (o.status === 'CANCELLED' || idx(o.status) < 9) return 'state';
+    const bad = o.timeline.filter(t => idx(t.s) >= 3); o.undone = (o.undone || []).concat(bad); o.timeline = o.timeline.filter(t => idx(t.s) < 3); delete o.trip; delete o.track; delete o.rating;
+    o.unreachable = 0; o.status = 'ACCEPTED'; if (!o.timeline.some(t => t.s === 'ACCEPTED')) o.timeline.push({s:'ACCEPTED', t:now()}); return 'ok'; }),
   notReachable: id => ord(id, o => { o.unreachable = (o.unreachable || 0) + 1; }),
   deliver: (id, otp) => ord(id, o => { if (o.status !== 'ARRIVED') return 'state';
     if (otp !== o.otp) return 'otp';
@@ -545,7 +551,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   act.register(p).then(r => { gateBusy = false; if (r === 'error') gateErr = 'Could not register. Check your internet and try again.'; emit(); }); });
 function beep() { try { const C = window.AudioContext || window.webkitAudioContext, c = beep.c || (beep.c = new C()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); } catch (e) {} }
 
-window.PF = {GEO, OPENS, LAUNCH, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
+window.PF = {GEO, OPENS, LAUNCH, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, get, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();

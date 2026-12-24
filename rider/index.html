@@ -31,7 +31,7 @@ a.btn{text-decoration:none;color:var(--ink)}.sc{font-size:15px;margin:6px 0 0}.j
 <div id="app" style="display:contents"></div>
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
-<script src="../appcore/core.js?v=20261223bell"></script>
+<script src="../appcore/core.js?v=20261224apps"></script>
 <script src="../appcore/map.js?v=20261222apk"></script>
 <script>
 (() => {
@@ -81,6 +81,7 @@ app.addEventListener('click', async e => {
   if (!o || ui.busy) return;
   if (a === 'unreach') { act.notReachable(o.id); return toast('The outlet has been told'); }
   if (a === 'done' && !confirm('Handed over ' + o.id + ' to ' + o.addr.name + '?')) return;
+  if (PF.early(o) && !confirm('This order is for ' + o.slot.day + ', ' + o.slot.label + ', not today. ' + (a === 'go' ? 'Start the delivery now anyway?' : 'Mark it delivered anyway?'))) return;
   ui.busy = o.id; render(); const r = a === 'go' ? await act.riderGo(o.id, s.me.uid) : await act.outletDeliver(o.id); ui.busy = null; render();
   if (r === 'ok') toast(a === 'go' ? 'The customer now sees your name and number' : o.id + ' delivered'); else if (r === 'state') toast('This order has changed. Check with the outlet.');
 });
