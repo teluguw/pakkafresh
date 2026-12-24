@@ -1,0 +1,20 @@
+/* Category pages (/chicken/, /mutton/ ...): sits on top of legal.css */
+.cat main,.cat .wrap{width:min(1080px,100% - 32px)}
+.cat h1{font-size:clamp(32px,5.4vw,50px);max-width:18em}
+.cat .te{display:block;font:600 17px/1.5 "Noto Sans Telugu",var(--body);color:var(--leaf);margin-top:2px}
+.crumb{font-size:14px;color:var(--mute);margin-bottom:14px}.crumb a{color:var(--mute)}
+.cta{display:inline-flex;align-items:center;min-height:54px;padding:0 24px;border-radius:14px;background:var(--wine);color:#fff;font-weight:700;text-decoration:none;margin-top:18px}
+.cta:hover{background:var(--wine2)}
+.items{list-style:none;padding:0;margin-top:26px;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+.items li{margin:0;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.items img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;background:#efe8dc}
+.items .b{padding:16px 18px 18px;display:flex;flex-direction:column;flex:1}
+.items h3{font:700 18px/1.3 var(--body);margin:0}.items .te{font-size:14.5px;margin:0;color:var(--mute);font-weight:500}
+.items p{font-size:15.5px;margin:8px 0 12px}.items .r{margin-top:auto;font-weight:700;font-size:18px;color:var(--wine)}
+.two{display:grid;gap:18px;margin-top:18px}.two .card{margin:0}
+@media (min-width:820px){.two{grid-template-columns:1fr 1fr}}
+.sec{margin:44px 0 0;font-size:28px}
+.more{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.more li{margin:0}
+.more a{display:block;border:1px solid var(--line);background:#fff;border-radius:99px;padding:10px 18px;font-weight:600;color:var(--ink);text-decoration:none}
+.more a:hover{border-color:var(--wine)}
+@media (max-width:560px){.items{gap:10px}.items li{flex-direction:row}.items img{width:116px;aspect-ratio:auto;height:auto;flex:none}.items .b{padding:12px 14px}.items h3{font-size:16.5px}.items p{font-size:14.5px;margin:4px 0 8px;line-height:1.45}.items .r{font-size:16.5px}.sec{margin-top:32px}}
