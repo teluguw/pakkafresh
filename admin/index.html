@@ -163,7 +163,7 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261224fee"></script>
+<script src="../appcore/core.js?v=20261224note"></script>
 <script src="../appcore/lib/qrcode.js"></script>
 <script src="../appcore/pay.js?v=20261224apps"></script>
 <script src="../appcore/map.js?v=20261222apk"></script>
@@ -243,6 +243,7 @@ function ocard(s, o) {
     <div class="t"><b>${o.id}</b><span>${st === 'done' || st === 'cx' ? clock(lastT(o)) : ago(o.created)}</span></div>
     <div class="nm">${esc(o.addr.name)} <span class="mut" style="font-weight:500">· ${esc(areaName(o))}</span></div>
     <div class="it">${esc(itemsTxt(o))}</div>
+    ${o.note ? `<div class="note" style="margin:6px 0;overflow-wrap:anywhere"><b>Note:</b> ${esc(o.note)}</div>` : ''}
     <div class="slot">${esc(o.slot.day)} · ${esc(o.slot.label)}</div>
     <div class="m"><b class="num">${money(o.bill.total)}</b><span>${st === 'cx' ? stgPill(o) : payTxt(o)}</span></div>
     ${d && st !== 'new' && st !== 'cx' ? `<div class="small mut" style="margin-top:6px">${st === 'done' ? 'Delivered by' : st === 'road' ? 'With' : 'Assigned to'} <b style="color:var(--ink)">${esc(d.name)}</b></div>` : ''}
@@ -377,7 +378,7 @@ function detail(s) {
   return `<div class="scrim" data-a="close"></div><aside class="detail" data-scroll="detail" aria-label="Order ${o.id}"><div class="stack">
     <div class="row between"><div><h2>${o.id}</h2><div class="small mut">${srcName(o)} · ${dstamp(o.created)} · ${ago(o.created)}${o.by ? ' · entered by ' + esc(o.by) : ''}</div></div><div class="row">${stgPill(o)}<button class="x" data-a="close" aria-label="Close order">×</button></div></div>
     <div class="steps ${st === 'cx' ? 'cx' : ''}">${['Placed','Accepted','Out for delivery','Delivered'].map((x,i) => `<div class="${i < n ? 'on' : ''}">${x}</div>`).join('')}</div>
-    ${o.bulk ? `<div class="flag" style="background:var(--warn-soft);color:#5E3B04">Bulk order</div>` : ''}${o.note ? `<div class="card small"><b>Note:</b> ${esc(o.note)}</div>` : ''}
+    ${o.bulk ? `<div class="flag" style="background:var(--warn-soft);color:#5E3B04">Bulk order</div>` : ''}${o.note ? `<div class="note" style="font-size:15px;overflow-wrap:anywhere"><b>Note:</b> ${esc(o.note)}</div>` : ''}
     ${o.unreachable && st !== 'done' && st !== 'cx' ? `<div class="flag">Marked not reachable ${o.unreachable} time${o.unreachable > 1 ? 's' : ''}. Call ${esc(o.addr.phone)}.</div>` : ''}
     ${o.issue && o.issue.open ? `<div class="flag stack">Customer reported: ${esc(o.issue.text)}.<div class="row"><button class="btn sm" data-a="refund" data-id="${o.id}">Mark refund of ${money(o.bill.total)}</button><button class="btn sm" data-a="closeIssue" data-id="${o.id}">Close without refund</button></div></div>` : ''}
     ${st === 'new' || st === 'pend' ? billWarn(s, o) : ''}${nextCard(s, o)}
@@ -385,7 +386,7 @@ function detail(s) {
     ${st !== 'done' && st !== 'cx' && (o.addr.gps || o.track) ? PFMap.box(o.id) : ''}${st === 'road' && !o.riderId ? '<div class="small mut">This partner does not use the delivery app, so there is no live location.</div>' : ''}
     <div class="card stack"><div class="row between"><b>Customer</b><div class="row" style="gap:8px"><a class="btn sm" href="tel:${digits(o.addr.phone)}">Call</a><a class="btn sm pri" target="_blank" rel="noopener" href="${waLink(o.addr.phone, msgFor(o))}">WhatsApp update</a></div></div>
       <dl class="kv"><dt>Name</dt><dd>${esc(o.addr.name)}</dd><dt>Mobile</dt><dd class="num">${esc(o.addr.phone)}</dd><dt>Address</dt><dd>${esc(o.addr.line)}${NODES[o.addr.area] ? ', ' + esc(NODES[o.addr.area].name) : ''}</dd>${o.addr.landmark ? `<dt>Landmark</dt><dd>${esc(o.addr.landmark)}</dd>` : ''}${o.addr.gps ? `<dt>Location</dt><dd><a class="link" style="padding:0" href="https://www.google.com/maps?q=${o.addr.gps.lat},${o.addr.gps.lng}" target="_blank" rel="noopener">Open in Google Maps</a></dd>` : ''}<dt>Delivery slot</dt><dd>${esc(o.slot.day)}, ${esc(o.slot.label)}</dd></dl>
-      ${d && d.phone && st !== 'done' && st !== 'cx' ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(d.phone, 'Delivery ' + o.id + ': ' + o.addr.name + ', ' + o.addr.phone + '. ' + o.addr.line + (NODES[o.addr.area] ? ', ' + NODES[o.addr.area].name : '') + (o.addr.landmark ? ' (near ' + o.addr.landmark + ')' : '') + '. ' + (o.addr.gps ? 'Map: https://www.google.com/maps?q=' + o.addr.gps.lat + ',' + o.addr.gps.lng + '. ' : '') + 'Items: ' + itemsTxt(o) + '. ' + 'Paid already.')}">Send address to ${esc(d.name)} on WhatsApp</a>` : ''}</div>
+      ${d && d.phone && st !== 'done' && st !== 'cx' ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(d.phone, 'Delivery ' + o.id + ': ' + o.addr.name + ', ' + o.addr.phone + '. ' + o.addr.line + (NODES[o.addr.area] ? ', ' + NODES[o.addr.area].name : '') + (o.addr.landmark ? ' (near ' + o.addr.landmark + ')' : '') + '. ' + (o.addr.gps ? 'Map: https://www.google.com/maps?q=' + o.addr.gps.lat + ',' + o.addr.gps.lng + '. ' : '') + 'Items: ' + itemsTxt(o) + '. ' + (o.note ? 'Note: ' + o.note + '. ' : '') + 'Paid already.')}">Send address to ${esc(d.name)} on WhatsApp</a>` : ''}</div>
     <div class="card stack"><div class="row between"><b>Bill ${o.id}</b>${o.printed ? pill('Printed ' + clock(o.printed), 'ok') : pill('Not printed', 'mut')}</div>
       <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn sm pri" data-a="print" data-id="${o.id}">${o.printed ? 'Print again' : 'Print bill'}</button>${digits(o.addr.phone) ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(o.addr.phone, PFPrint.text(o))}">Send bill on WhatsApp</a>` : ''}<button class="btn sm gh" data-a="bill" data-id="${o.id}">View bill</button></div></div>
     <div class="card stack"><b>Items</b>${o.items.map(x => `<div class="row between"><span><b>${esc(PF.lineQty(x))}</b> ${esc(x.name)}${x.rate ? ` <span class="small mut">${PF.rateTxt(x.id, x.rate)}</span>` : ''}</span><span class="num">${money(PF.lineAmt(x))}</span></div>`).join('')}

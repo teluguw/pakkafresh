@@ -332,12 +332,14 @@ const act = {
   saveProfile: patch => mem.me ? guard(drv.member(collName(), mem.me.uid, patch)) : Promise.resolve(),
   /* Play Store rule: a customer can delete their own account and profile from inside the app */
   async deleteMe() { if (!mem.me) return 'ok'; const r = await guard(drv.member(collName(), mem.me.uid, null)); if (r === 'error') return 'error'; if (drv.dropUser) await drv.dropUser(); return 'ok'; },
-  place(cart, coupon, addr, slot, method, app, src) {
+  place(cart, coupon, addr, slot, method, app, src, note) {
     if (now() < OPENS) return Promise.resolve(null);
     if (Object.keys(cart).some(k => cart[k] > 0 && noRate(k))) return Promise.resolve(null);
     if (Object.keys(cart).some(k => cart[k] > 0 && sunOnly(k)) && new Date(slot.date + 'T12:00:00+05:30').getUTCDay() !== 0) return Promise.resolve(null);
     if (bill(mem, cart, '').items < minOrder(mem)) return Promise.resolve(null);
     const o = build(mem, cart, coupon, addr, slot, method, newId(), now(), app, src); o.uid = mem.me ? mem.me.uid : drv.uid();
+    /* what the customer asked for: shown on the dashboard, the bill and the delivery app */
+    o.note = String(note || '').trim().slice(0, 200);
     /* the order waits for payment; it reaches the outlet once the customer has paid and sent the reference */
     o.status = 'PAYMENT_PENDING'; o.timeline = [{s:'PAYMENT_PENDING', t:o.created}]; o.pay = {method:'', label:'Online payment', gateway:'', status:'UNPAID', test:false, txn:''};
     return addNew(o); },

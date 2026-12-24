@@ -346,6 +346,9 @@ select{width:100%;padding:0 40px 0 12px;border:1.5px solid var(--line);border-ra
       <div class="fld"><label for="cName">Name</label><input id="cName" type="text" autocomplete="name" placeholder="Your name"></div>
       <div class="fld"><label for="cPhone">Mobile number</label><input id="cPhone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10-digit mobile number" aria-describedby="cErr"></div>
     </div>
+    <div class="cd"><h3><label for="cNote">Note for your order (optional)</label></h3>
+      <div class="fld" style="margin-bottom:0"><textarea id="cNote" rows="2" maxlength="200" placeholder="Example: small pieces, call before coming"></textarea></div>
+    </div>
     <div class="cd"><h3>Payment</h3><div class="opts" id="pays" style="grid-template-columns:1fr"></div></div>
     <div class="cd"><div class="bl"><span>Items</span><span id="coItems">₹0</span><span>Delivery <small class="note" id="coFree"></small></span><span id="coDel"></span></div><div class="tot"><span>Total <small class="note">incl. taxes</small></span><b id="coTot">₹0</b></div></div>
     <p class="err" id="cErr" role="alert" hidden></p>
@@ -412,7 +415,7 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 </div>
 
 <script src="/appcore/config.js?v=20261222live"></script>
-<script src="/appcore/core.js?v=20261224fee"></script>
+<script src="/appcore/core.js?v=20261224note"></script>
 <script src="/appcore/lib/qrcode.js"></script>
 <script src="/appcore/pay.js?v=20261224apps"></script>
 <script src="/appcore/map.js?v=20261222apk"></script>
@@ -584,7 +587,7 @@ function pays(){
 function payLabel(){const t=busy?'Saving your order…':short()?`Add ${inr(short())} more (minimum order ${inr(PF.minOrder(S))})`:`Continue to pay ${inr(bill().t)}`,b=$('#pay');if(b.textContent!==t)b.textContent=t;b.disabled=busy||short()>0||!PF.payOn(S)}
 function fill(){if(filled||!S.me)return;filled=true;const m=S.me;if(!$('#cName').value)$('#cName').value=m.name||'';if(!$('#cPhone').value)$('#cPhone').value=(m.phone||'').replace(/\D/g,'');}
 function wa(){const n=(window.PF_BIZ||{}).whatsapp,a=$('#waOrder');a.hidden=!n||short()>0;if(a.hidden)return;
-  const txt='Hello Pakka Fresh, I would like to order:\n'+[...cart].map(([id,q])=>'- '+qf(id,q)+' '+ITEM[id].name).join('\n')+'\nSlot: '+PF.dayName(day)+', '+SLOTS[si]+'\nArea: '+(plc?NODES[plc.area].name+'\nAddress: '+plc.line+'\nMap: https://www.google.com/maps?q='+plc.gps.lat+','+plc.gps.lng:'');
+  const txt='Hello Pakka Fresh, I would like to order:\n'+[...cart].map(([id,q])=>'- '+qf(id,q)+' '+ITEM[id].name).join('\n')+'\nSlot: '+PF.dayName(day)+', '+SLOTS[si]+'\nArea: '+(plc?NODES[plc.area].name+'\nAddress: '+plc.line+'\nMap: https://www.google.com/maps?q='+plc.gps.lat+','+plc.gps.lng:'')+($('#cNote').value.trim()?'\nNote: '+$('#cNote').value.trim():'');
   a.href='https://wa.me/'+String(n).replace(/\D/g,'')+'?text='+encodeURIComponent(txt)}
 
 /* ---------- placing the order: it lands in the dashboard at once ---------- */
@@ -604,10 +607,10 @@ async function place(){
   if(!S.me){const r=await act.register({name:nm,phone,line:ad,landmark:lm,area:ar});if(r==='error'){busy=false;payLabel();return bad('Could not reach Pakka Fresh. Check your internet and try again.')}}
   else act.saveProfile({name:nm,phone,line:ad,landmark:lm,area:ar});
   const c={};cart.forEach((q,id)=>c[id]=q);
-  const id=await act.place(c,'',Object.assign({name:nm,phone},plc),{day:PF.dayName(day)+', '+dd(D),label:SLOTS[si],date:iso(D),i:si},'upi','','website');
+  const id=await act.place(c,'',Object.assign({name:nm,phone},plc),{day:PF.dayName(day)+', '+dd(D),label:SLOTS[si],date:iso(D),i:si},'upi','','website',$('#cNote').value);
   busy=false;payLabel();
   if(!id)return bad('Could not place the order. Check your internet and try again.');
-  cart.clear();menu();show('#co',false);track(id);
+  cart.clear();$('#cNote').value='';menu();show('#co',false);track(id);
 }
 
 /* ---------- order screen: placed -> on the way (with the driver) -> delivered ---------- */
@@ -625,7 +628,7 @@ function trackPaint(){
     ${s!=='cx'&&s!=='pay'?`<div class="cd"><h3>Status</h3><ol class="tl" aria-live="polite">${step('new','Order placed',true)}${step('acc','Confirmed',PF.idx(o.status)>=2)}${step('road','On the way',s==='road'||s==='done')}${step('done','Delivered',s==='done')}</ol></div>`:''}
     ${d&&s==='road'?`<div class="cd"><h3>Your delivery partner</h3><div class="drv"><div><b>${esc(d.name)}</b>${d.bike?`<br><small class="note">${esc(d.bike)}</small>`:''}</div>${d.phone?`<a href="tel:${String(d.phone).replace(/\D/g,'')}">Call ${esc(d.phone)}</a>`:''}</div></div>`:''}
     <div class="cd"><h3>Items</h3>${o.items.map(x=>`<div class="ln" style="grid-template-columns:1fr auto"><span>${esc(PF.lineQty(x))} ${esc(x.name)}</span><b style="text-align:right">${inr(PF.lineAmt(x))}</b></div>`).join('')}</div>
-    <div class="cd"><dl class="sum"><dt>Slot</dt><dd>${esc(o.slot.day)}, ${esc(o.slot.label)}</dd><dt>Address</dt><dd>${esc(o.addr.line)}${NODES[o.addr.area]?', '+esc(NODES[o.addr.area].name):''}</dd><dt>Items</dt><dd>${inr(o.bill.items)}</dd><dt>Delivery</dt><dd>${o.bill.delivery?inr(o.bill.delivery):'Free'}</dd>${o.bill.handling?`<dt>Handling</dt><dd>${inr(o.bill.handling)}</dd>`:''}<dt>Total</dt><dd>${inr(o.bill.total)}</dd><dt>Payment</dt><dd>${esc(o.pay.label)}${o.pay.test?' (test)':''}</dd></dl></div>
+    <div class="cd"><dl class="sum"><dt>Slot</dt><dd>${esc(o.slot.day)}, ${esc(o.slot.label)}</dd><dt>Address</dt><dd>${esc(o.addr.line)}${NODES[o.addr.area]?', '+esc(NODES[o.addr.area].name):''}</dd>${o.note?`<dt>Your note</dt><dd style="overflow-wrap:anywhere">${esc(o.note)}</dd>`:''}<dt>Items</dt><dd>${inr(o.bill.items)}</dd><dt>Delivery</dt><dd>${o.bill.delivery?inr(o.bill.delivery):'Free'}</dd>${o.bill.handling?`<dt>Handling</dt><dd>${inr(o.bill.handling)}</dd>`:''}<dt>Total</dt><dd>${inr(o.bill.total)}</dd><dt>Payment</dt><dd>${esc(o.pay.label)}${o.pay.test?' (test)':''}</dd></dl></div>
     ${s==='new'||s==='pay'?`<button class="btn red" type="button" data-cancel="${esc(o.id)}">Cancel order</button>`:''}
     <button class="btn o" type="button" data-close="ok">Back to the shop</button>`;
   if(out.includes('data-cfqr')&&body._pf===out&&body.querySelector('[data-cfqr]'))return; /* keep the payment QR that is on screen */

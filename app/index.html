@@ -89,7 +89,7 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261224fee"></script>
+<script src="../appcore/core.js?v=20261224note"></script>
 <script src="../appcore/lib/qrcode.js"></script>
 <script src="../appcore/pay.js?v=20261224apps"></script>
 <script src="../appcore/map.js?v=20261222apk"></script>
@@ -99,7 +99,7 @@ const {esc, money, clock, act, NODES, ITEM, CATS, CATALOG, SLOTS, METHODS, idx} 
 const app = document.getElementById('app');
 const ui = {view:'shop', cat:'chicken', track:null, busy:false, err:''};
 let cart = PF.local.get('pf.cart', {});
-let d = Object.assign({name:'', phone:'', area:'gachibowli', line:'', landmark:'', pin:null, day:0, slot:0, coupon:''}, PF.local.get('pf.draft', {}));
+let d = Object.assign({name:'', phone:'', area:'gachibowli', line:'', landmark:'', pin:null, day:0, slot:0, coupon:'', note:''}, PF.local.get('pf.draft', {}));
 if (!(d.slot >= 0 && d.slot < PF.SLOTS.length)) d.slot = 0;
 const keep = () => { PF.local.set('pf.cart', cart); PF.local.set('pf.draft', d); };
 const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); };
@@ -153,6 +153,8 @@ function cartView(s) {
     <label class="field">Mobile number<input id="f-phone" data-f="phone" value="${esc(d.phone)}" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10 digit number"></label>
     ${plc ? `<div style="border-top:1px solid var(--line);padding-top:12px"><b>${esc(plc.flat)}, ${esc(plc.apt)}</b><div>${esc(plc.line)}</div>${plc.landmark ? `<div class="small mut">Landmark: ${esc(plc.landmark)}</div>` : ''}</div><button class="btn block" data-a="place">Change address or map pin</button>` : `<button class="btn pri block" data-a="place">Use my current location</button>`}
   </div>
+  <h2 class="sec">3. Note for your order (optional)</h2>
+  <div class="card"><label class="field">Anything we should know?<textarea id="f-note" data-f="note" rows="2" maxlength="200" placeholder="Example: small pieces, call before coming">${esc(d.note)}</textarea></label></div>
   <h2 class="sec">Bill</h2>
   <div class="card bill num"><span>Item total</span><span>${money(b.items)}</span><span>Delivery fee</span><span>${b.delivery?money(b.delivery):'Free'}</span>${b.handling?`<span>Handling</span><span>${money(b.handling)}</span>`:''}${b.discount?`<span style="color:var(--leaf)">Coupon PAKKA50</span><span style="color:var(--leaf)">−${money(b.discount)}</span>`:''}<span class="tot">To pay</span><span class="tot">${money(b.total)}</span></div>
   ${ui.err ? `<p class="note" style="background:var(--cut-soft);color:#7A1119;margin:14px 0 0" role="alert">${esc(ui.err)}</p>` : ''}
@@ -175,7 +177,7 @@ function track(s) {
     <div class="card stack"><b>Items</b>${o.items.map(x => `<div class="row between"><span>${esc(PF.lineQty(x))} ${esc(x.name)}</span><span class="num">${money(PF.lineAmt(x))}</span></div>`).join('')}
       <div class="row between" style="border-top:1px dashed var(--line);padding-top:10px"><b>Total</b><b class="num">${money(o.bill.total)}</b></div>
       <div class="row between small"><span class="mut">${esc(o.pay.label)}</span>${PF.payPill(o)}</div>
-      <div class="small mut">${esc(o.addr.line)}, ${esc(NODES[o.addr.area].name)}</div></div>
+      <div class="small mut">${esc(o.addr.line)}, ${esc(NODES[o.addr.area].name)}</div>${o.note ? `<div class="small" style="overflow-wrap:anywhere"><b>Your note:</b> ${esc(o.note)}</div>` : ''}</div>
     ${!cx && i < 6 ? `<button class="btn red block" data-a="cancel">Cancel order</button>` : ''}
   </div>`;
 }
@@ -221,10 +223,10 @@ app.addEventListener('click', e => {
     if (!ui.err) {
       const live = {}, to = plc; Object.keys(cart).forEach(k => { if (cart[k] > 0 && PF.canSell(s, k)) live[k] = cart[k]; });
       ui.busy = true;
-      act.place(live, '', Object.assign({name:d.name.trim(), phone:d.phone.replace(/(\d{5})/, '$1 ')}, to), {day:dayLabel(d.day), label:SLOTS[d.slot], date:isoDay(d.day), i:d.slot}, 'upi', '', 'app').then(id => {
+      act.place(live, '', Object.assign({name:d.name.trim(), phone:d.phone.replace(/(\d{5})/, '$1 ')}, to), {day:dayLabel(d.day), label:SLOTS[d.slot], date:isoDay(d.day), i:d.slot}, 'upi', '', 'app', d.note).then(id => {
         ui.busy = false; if (!id) return render();
         act.saveProfile({line:to.line, landmark:to.landmark, area:to.area});
-        cart = {}; keep(); ui.view = 'track'; ui.track = id; render(); });
+        cart = {}; d.note = ''; keep(); ui.view = 'track'; ui.track = id; render(); });
     }
     else setTimeout(() => { const n = app.querySelector('[role=alert]'); n && n.scrollIntoView({block:'center', behavior:'smooth'}); }, 30);
   }
