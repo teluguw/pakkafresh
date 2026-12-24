@@ -57,7 +57,7 @@ const CATALOG = [
   ['mutton-boneless','mutton','Mutton Boneless',1350,'Lean cubes for pepper fry, sukka and kebabs.','kg','boneless','బోన్‌లెస్ మటన్',1],
   ['mutton-keema','mutton','Mutton Keema',1300,'Freshly minced for kheema, haleem and shami kebab.','kg','boneless','మటన్ ఖీమా',1],
   ['mutton-liver','mutton','Mutton Liver',800,'Cleaned and sliced, ready for fry.','kg','boneless','మటన్ లివర్ (కలేజీ)',1],
-  ['mutton-head','mutton','Mutton Head (Talakaya)',450,'Singed, cleaned and cut into pieces for talakaya kura.','kg','bone','తలకాయ',1],
+  ['mutton-head','mutton','Mutton Head (Talakaya)',450,'Singed, cleaned and cut into pieces for talakaya kura. Minimum 500 g.','kg','bone','తలకాయ',1],
   ['mutton-boti','mutton','Mutton Boti',330,'Cleaned thoroughly and cut, ready for boti curry and fry.','kg','boneless','బోటి',1],
   ['mutton-soup-bones','mutton','Mutton Bones for Soup',450,'Marrow and joint bones, cut to size for bone soup.','kg','bone','సూప్ కోసం మటన్ బొక్కలు',1],
   ['fish-rohu','fish','Rohu',240,'Cleaned and cut into curry pieces or fry slices.','kg','','రోహు చేప',1],
@@ -89,7 +89,8 @@ const UNITS = {
   egg:{step:6, min:6, max:60, def:6, opts:[6,12,30], fmt:q => q + ' eggs', per:'/egg', amt:(r,q) => r*q}
 };
 UNITS.pickle = Object.assign({}, UNITS.kg, {def:250});   /* one tap on Add is one 250 g jar */
-const U = id => (ITEM[id] || {}).cat === 'pickles' ? UNITS.pickle : UNITS[(ITEM[id] || {}).sell] || UNITS.kg;
+UNITS.head = Object.assign({}, UNITS.kg, {min:500, opts:[500,750,1000]});   /* talakaya: at least 500 g */
+const U = id => id === 'mutton-head' ? UNITS.head : (ITEM[id] || {}).cat === 'pickles' ? UNITS.pickle : UNITS[(ITEM[id] || {}).sell] || UNITS.kg;
 const lineAmt = x => x.amt != null ? x.amt : (x.qty || 0) * (x.price || 0);
 const lineQty = x => x.wt || ((x.qty || 0) + ' × ' + (x.unit || ''));
 const rateTxt = (id, r) => ITEM[id] && ITEM[id].sell === 'egg' ? '₹' + (+r).toFixed(2).replace(/\.00$/,'') + '/egg' : ITEM[id] && ITEM[id].cat === 'pickles' ? money(Math.round(r/4)) + '/250 g' : money(r) + (ITEM[id] && ITEM[id].sell === 'bird' ? '/bird' : '/kg');

@@ -89,7 +89,7 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261224note"></script>
+<script src="../appcore/core.js?v=20261224head"></script>
 <script src="../appcore/lib/qrcode.js"></script>
 <script src="../appcore/pay.js?v=20261224apps"></script>
 <script src="../appcore/map.js?v=20261222apk"></script>
@@ -99,6 +99,7 @@ const {esc, money, clock, act, NODES, ITEM, CATS, CATALOG, SLOTS, METHODS, idx} 
 const app = document.getElementById('app');
 const ui = {view:'shop', cat:'chicken', track:null, busy:false, err:''};
 let cart = PF.local.get('pf.cart', {});
+Object.keys(cart).forEach(k => { if (cart[k] > 0) cart[k] = Math.max(cart[k], PF.U(k).min); });   /* a saved cart follows today's minimum quantity */
 let d = Object.assign({name:'', phone:'', area:'gachibowli', line:'', landmark:'', pin:null, day:0, slot:0, coupon:'', note:''}, PF.local.get('pf.draft', {}));
 if (!(d.slot >= 0 && d.slot < PF.SLOTS.length)) d.slot = 0;
 const keep = () => { PF.local.set('pf.cart', cart); PF.local.set('pf.draft', d); };
