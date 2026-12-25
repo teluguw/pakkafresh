@@ -52,7 +52,7 @@ const CATALOG = [
   ['chicken-drumsticks','chicken','Chicken Drumsticks',286,'Whole leg pieces for tandoori, leg fry and roast.','kg','bone','చికెన్ లెగ్ పీసెస్',1],
   ['chicken-wings','chicken','Chicken Wings',370,'Whole wings for lollipops, wings fry and starters.','kg','bone','చికెన్ వింగ్స్',1],
   ['chicken-keema','chicken','Chicken Keema',380,'Freshly minced. For kheema curry, cutlets and samosa.','kg','boneless','చికెన్ ఖీమా',1],
-  ['natu-curry-cut','natu','Natu Kodi Curry Cut, Whole Bird',570,'One full bird cut into curry pieces, skin on, singed and cleaned. Average bird: 1.5 kg live, about 950 g after cleaning.','bird','bone','నాటు కోడి కూర ముక్కలు',1],
+  ['natu-curry-cut','natu','Natu Kodi Curry Cut, Whole Bird',690,'One full bird cut into curry pieces, skin on, singed and cleaned. Average bird: 1.5 kg live, about 950 g after cleaning.','bird','bone','నాటు కోడి కూర ముక్కలు',1],
   ['mutton-curry-cut','mutton','Mutton Curry Cut',1150,'Bone-in pieces from leg and shoulder. The classic Sunday curry cut.','kg','bone','మటన్ కూర ముక్కలు',1],
   ['mutton-boneless','mutton','Mutton Boneless',1350,'Lean cubes for pepper fry, sukka and kebabs.','kg','boneless','బోన్‌లెస్ మటన్',1],
   ['mutton-keema','mutton','Mutton Keema',1300,'Freshly minced for kheema, haleem and shami kebab.','kg','boneless','మటన్ ఖీమా',1],
@@ -151,8 +151,8 @@ const NO_FREE = 99999999, FEES0 = {delivery:49, freeAt:NO_FREE, handling:0, min:
 /* smallest order: the items must come to this much before delivery. Set in the dashboard under Settings */
 const minOrder = s => { const m = ((s && s.settings && s.settings.fees) || {}).min; return m == null ? FEES0.min : +m || 0; };
 function defaults() { const d = {items:{}, areas:{}, partners:[], settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true}, fees:Object.assign({}, FEES0)}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
-/* rates changed since the dashboard last saved (23 Dec 2026: natu kodi 570). Used until the dashboard has saved them once (settings.rateRev); after that only the dashboard decides */
-const RATE_REV = 2026122308, NEW_RATES = {'natu-curry-cut':570};
+/* rates changed since the dashboard last saved (23 Dec 2026: natu kodi, now 690). Used until the dashboard has saved them once (settings.rateRev); after that only the dashboard decides */
+const RATE_REV = 2026122308, NEW_RATES = {'natu-curry-cut':690};
 function setShared(sh) { const d = defaults(); sh = sh || {}; const st = sh.settings || {};
   mem.items = Object.assign(d.items, sh.items); mem.areas = Object.assign(d.areas, sh.areas && sh.areas._v === 2 ? sh.areas : {});
   mem.ratesUnsaved = (+st.rateRev || 0) < RATE_REV;
