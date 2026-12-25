@@ -12,6 +12,7 @@ const NODES = {
   jubilee:{name:'Jubilee Hills',x:.65,y:.60},
   banjara:{name:'Banjara Hills',x:.82,y:.68},
   motinagar:{name:'Moti Nagar',x:.70,y:.36},
+  sanathnagar:{name:'Sanath Nagar',x:.77,y:.20},
   madhuranagar:{name:'Madhura Nagar',x:.90,y:.50},
   madhapur:{name:'Madhapur',x:.50,y:.50},
   hitech:{name:'HITEC City',x:.38,y:.55},
@@ -25,22 +26,24 @@ const NODES = {
   nanakramguda:{name:'Nanakramguda',x:.28,y:.84},
   manikonda:{name:'Manikonda',x:.49,y:.87}
 };
-const ROADS = [['yousufguda','madhuranagar'],['yousufguda','motinagar'],['motinagar','kphb'],['jubilee','banjara'],['yousufguda','banjara'],['madhapur','hitech'],['hitech','kondapur'],['hitech','gachibowli'],['outlet','yousufguda'],['yousufguda','jubilee'],['jubilee','madhapur'],['yousufguda','kphb'],['madhapur','kphb'],['kphb','pragathi'],['pragathi','nizampet'],['nizampet','miyapur'],['miyapur','kphb'],['miyapur','kondapur'],['kondapur','madhapur'],['kondapur','gachibowli'],['madhapur','gachibowli'],['gachibowli','findist'],['gachibowli','nanakramguda'],['findist','nanakramguda'],['nanakramguda','manikonda'],['manikonda','jubilee']];
+const ROADS = [['yousufguda','madhuranagar'],['yousufguda','motinagar'],['motinagar','kphb'],['sanathnagar','motinagar'],['outlet','sanathnagar'],['jubilee','banjara'],['yousufguda','banjara'],['madhapur','hitech'],['hitech','kondapur'],['hitech','gachibowli'],['outlet','yousufguda'],['yousufguda','jubilee'],['jubilee','madhapur'],['yousufguda','kphb'],['madhapur','kphb'],['kphb','pragathi'],['pragathi','nizampet'],['nizampet','miyapur'],['miyapur','kphb'],['miyapur','kondapur'],['kondapur','madhapur'],['kondapur','gachibowli'],['madhapur','gachibowli'],['gachibowli','findist'],['gachibowli','nanakramguda'],['findist','nanakramguda'],['nanakramguda','manikonda'],['manikonda','jubilee']];
 const AREA_IDS = Object.keys(NODES).filter(k => k !== 'outlet');
 /* approximate centre of each area, used to turn a phone's GPS fix into an area and a map pin */
-const GEO = {banjara:[17.4177,78.4399],motinagar:[17.4508,78.4222],madhuranagar:[17.4387,78.4391],madhapur:[17.4483,78.3915],hitech:[17.4474,78.3762],gachibowli:[17.4401,78.3489],kondapur:[17.4622,78.3568],manikonda:[17.4023,78.3870],nanakramguda:[17.4159,78.3426],pragathi:[17.5180,78.3960],nizampet:[17.5190,78.3830],kphb:[17.4933,78.3990],miyapur:[17.4968,78.3614],jubilee:[17.4325,78.4070],findist:[17.4120,78.3380],yousufguda:[17.4370,78.4290]};
+const GEO = {sanathnagar:[17.4543,78.4418],banjara:[17.4177,78.4399],motinagar:[17.4508,78.4222],madhuranagar:[17.4387,78.4391],madhapur:[17.4483,78.3915],hitech:[17.4474,78.3762],gachibowli:[17.4401,78.3489],kondapur:[17.4622,78.3568],manikonda:[17.4023,78.3870],nanakramguda:[17.4159,78.3426],pragathi:[17.5180,78.3960],nizampet:[17.5190,78.3830],kphb:[17.4933,78.3990],miyapur:[17.4968,78.3614],jubilee:[17.4325,78.4070],findist:[17.4120,78.3380],yousufguda:[17.4370,78.4290]};
 /* neighbours we do not serve: a pin closest to one of these is refused, not counted as the nearest live area */
 const OUTSIDE = [[17.4250,78.4500],[17.4375,78.4483],[17.4118,78.4622],[17.4030,78.4508],[17.3943,78.4343]]; /* Punjagutta, Ameerpet, Khairatabad, Masab Tank, Mehdipatnam */
+/* an area at the edge of the zone reaches only this many km, so it does not open the places beyond it (Fateh Nagar, Balanagar, Bowenpally) */
+const REACH = {sanathnagar:1};
 function fromGps(lat, lng) {
   let best = null, bd = 1e9, bx = 0, by = 0;
-  Object.keys(GEO).forEach(id => { const ky = (lat-GEO[id][0])*111, kx = (lng-GEO[id][1])*106, d = Math.hypot(kx, ky); if (d < bd) { bd = d; best = id; bx = kx; by = ky; } });
+  Object.keys(GEO).forEach(id => { const ky = (lat-GEO[id][0])*111, kx = (lng-GEO[id][1])*106, d = Math.hypot(kx, ky); if (d < bd && d <= (REACH[id] || 4)) { bd = d; best = id; bx = kx; by = ky; } });
   if (bd > 4 || OUTSIDE.some(o => Math.hypot((lng-o[1])*106, (lat-o[0])*111) < bd)) return null;
   const c = v => Math.max(-.05, Math.min(.05, v*.014));
   return {area:best, km:bd, pin:{x:NODES[best].x + c(bx), y:NODES[best].y - c(by)}};
 }
 /* live areas (Dec 2026): Pragathi Nagar and Nizampet moved to coming soon; Jubilee Hills and HITEC City added.
    areas._v marks the plan: an older saved list is replaced by this one once; admin toggles after that are kept. */
-const LIVE0 = ['banjara','motinagar','madhuranagar','madhapur','hitech','jubilee','gachibowli','kondapur','manikonda','nanakramguda'];
+const LIVE0 = ['banjara','motinagar','sanathnagar','madhuranagar','madhapur','hitech','jubilee','gachibowli','kondapur','manikonda','nanakramguda'];
 
 /* ---------- catalogue: ONE list for the website, the app and the dashboard. Rates and stock are set in the dashboard. ---------- */
 const CATS = [['chicken','Chicken','కోడి మాంసం'],['natu','Natu Kodi','నాటు కోడి'],['mutton','Mutton','మటన్'],['fish','Fish','చేపలు'],['prawns','Prawns','రొయ్యలు'],['eggs','Eggs','గుడ్లు'],['pickles','Pickles','పచ్చళ్లు']];
