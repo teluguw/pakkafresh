@@ -163,10 +163,10 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261225head"></script>
+<script src="../appcore/core.js?v=20261225pin"></script>
 <script src="../appcore/lib/qrcode.js"></script>
 <script src="../appcore/pay.js?v=20261224apps"></script>
-<script src="../appcore/map.js?v=20261222apk"></script>
+<script src="../appcore/map.js?v=20261225pin"></script>
 <script src="../appcore/print.js?v=20261223bell"></script>
 <script>
 (() => {
@@ -244,6 +244,7 @@ function ocard(s, o) {
     <div class="nm">${esc(o.addr.name)} <span class="mut" style="font-weight:500">· ${esc(areaName(o))}</span></div>
     <div class="it">${esc(itemsTxt(o))}</div>
     ${o.note ? `<div class="note" style="margin:6px 0;overflow-wrap:anywhere"><b>Note:</b> ${esc(o.note)}</div>` : ''}
+    ${(st === 'new' || st === 'acc' || st === 'road') && PFPlace.isFar(o) ? '<div class="flag" style="margin:6px 0;padding:7px 10px;font-size:13.5px">Address and map pin do not match. Open and check.</div>' : ''}
     <div class="slot">${esc(o.slot.day)} · ${esc(o.slot.label)}</div>
     <div class="m"><b class="num">${money(o.bill.total)}</b><span>${st === 'cx' ? stgPill(o) : payTxt(o)}</span></div>
     ${d && st !== 'new' && st !== 'cx' ? `<div class="small mut" style="margin-top:6px">${st === 'done' ? 'Delivered by' : st === 'road' ? 'With' : 'Assigned to'} <b style="color:var(--ink)">${esc(d.name)}</b></div>` : ''}
@@ -386,6 +387,7 @@ function detail(s) {
     ${st !== 'done' && st !== 'cx' && (o.addr.gps || o.track) ? PFMap.box(o.id) : ''}${st === 'road' && !o.riderId ? '<div class="small mut">This partner does not use the delivery app, so there is no live location.</div>' : ''}
     <div class="card stack"><div class="row between"><b>Customer</b><div class="row" style="gap:8px"><a class="btn sm" href="tel:${digits(o.addr.phone)}">Call</a><a class="btn sm pri" target="_blank" rel="noopener" href="${waLink(o.addr.phone, msgFor(o))}">WhatsApp update</a></div></div>
       <dl class="kv"><dt>Name</dt><dd>${esc(o.addr.name)}</dd><dt>Mobile</dt><dd class="num">${esc(o.addr.phone)}</dd><dt>Address</dt><dd>${esc(o.addr.line)}${NODES[o.addr.area] ? ', ' + esc(NODES[o.addr.area].name) : ''}</dd>${o.addr.landmark ? `<dt>Landmark</dt><dd>${esc(o.addr.landmark)}</dd>` : ''}${o.addr.gps ? `<dt>Location</dt><dd><a class="link" style="padding:0" href="https://www.google.com/maps?q=${o.addr.gps.lat},${o.addr.gps.lng}" target="_blank" rel="noopener">Open in Google Maps</a></dd>` : ''}<dt>Delivery slot</dt><dd>${esc(o.slot.day)}, ${esc(o.slot.label)}</dd></dl>
+      ${o.src === 'walkin' ? '' : PFPlace.note(o, st !== 'done' && st !== 'cx')}
       ${d && d.phone && st !== 'done' && st !== 'cx' ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(d.phone, 'Delivery ' + o.id + ': ' + o.addr.name + ', ' + o.addr.phone + '. ' + o.addr.line + (NODES[o.addr.area] ? ', ' + NODES[o.addr.area].name : '') + (o.addr.landmark ? ' (near ' + o.addr.landmark + ')' : '') + '. ' + (o.addr.gps ? 'Map: https://www.google.com/maps?q=' + o.addr.gps.lat + ',' + o.addr.gps.lng + '. ' : '') + 'Items: ' + itemsTxt(o) + '. ' + (o.note ? 'Note: ' + o.note + '. ' : '') + 'Paid already.')}">Send address to ${esc(d.name)} on WhatsApp</a>` : ''}</div>
     <div class="card stack"><div class="row between"><b>Bill ${o.id}</b>${o.printed ? pill('Printed ' + clock(o.printed), 'ok') : pill('Not printed', 'mut')}</div>
       <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn sm pri" data-a="print" data-id="${o.id}">${o.printed ? 'Print again' : 'Print bill'}</button>${digits(o.addr.phone) ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(o.addr.phone, PFPrint.text(o))}">Send bill on WhatsApp</a>` : ''}<button class="btn sm gh" data-a="bill" data-id="${o.id}">View bill</button></div></div>
@@ -772,6 +774,7 @@ app.addEventListener('click', e => {
   else if (a === 'prAuto') PFPrint.set({auto:!PFPrint.get().auto});
   else if (a === 'prTest') { PFPrint.print(PFPrint.sample()); return; }
   /* exports */
+  else if (a === 'fixPin') { const o = s.orders.concat(s.pending).find(x => x.id === id); if (o) PFPlace.open(o.addr, p => act.setPlace(o.id, p).then(r => toast(r === 'ok' ? 'Address and pin saved' : 'This order is closed, so the pin was not changed')), {staff:true}); return; }
   else if (a === 'csvOrders') { csv('pakkafresh-orders', ['Order','Placed','Channel','Customer','Mobile','Area','Address','Slot day','Slot','Items','Items total','Delivery','Handling','Discount','Total','Payment status','Payment method','Reference','Test payment','Delivery partner','Status'], orderRows(s).map(x => [x.id, dstamp(x.created), srcName(x), x.addr.name, x.addr.phone, areaName(x), x.addr.line, x.slot.day, x.slot.label, itemsTxt(x), x.bill.items, x.bill.delivery, x.bill.handling, x.bill.discount, x.bill.total, x.pay.status, x.pay.label, x.pay.ref || x.pay.txn || '', isTest(x) ? 'Yes' : 'No', drv(x) ? drv(x).name : '', STG[stage(x)][0]])); return; }
   else if (a === 'csvPay') { csv('pakkafresh-payments', ['Date and time','Order','Customer','Mobile','Method','Gateway','Reference','Amount','Type','Test payment'], txnRows(s).map(x => [dstamp(x.t), x.o.id, x.o.addr.name, x.o.addr.phone, x.o.pay.label, x.o.pay.gateway || '', x.kind === 'refund' ? x.o.pay.refundRef || x.o.pay.ref || '' : x.o.pay.ref || x.o.pay.txn || '', x.amt, x.kind === 'pay' ? 'Payment' : x.kind === 'check' ? 'To check' : 'Refund', x.test ? 'Yes' : 'No'])); return; }
   else if (a === 'csvCust') { csv('pakkafresh-customers', ['Customer','Mobile','Area','Orders','Cancelled','Spent','First order','Last order'], custList(s).map(c => [c.name, c.phone, c.area, c.n, c.cx, c.amt, dstamp(c.first), dstamp(c.last)])); return; }
@@ -817,6 +820,7 @@ let alAsked = false;
 /* new orders: a toast and a beep when one lands, then a ring every few seconds until it is accepted */
 let seen = null;
 let ratesSent = false;
+PFPlace.changed = render;
 PF.start('admin', raw => { if (!ratesSent && raw.ready && raw.ratesUnsaved && raw.me && raw.me.approved) { ratesSent = true; act.saveRates(); } const s = view(raw), fresh = s.orders.filter(o => o.status === 'PLACED').map(o => o.id);
   if (seen) { const n = s.orders.find(o => o.status === 'PLACED' && !seen.includes(o.id)); if (n) { toast('New order ' + n.id + ' from ' + n.addr.name); if (window.PFAndroid && PFAndroid.alert) PFAndroid.alert('New order ' + n.id, n.addr.name + ', ' + money(n.bill.total)); if (ui.sound) PF.beep(); } }
   if (!alAsked && raw.ready && raw.me && raw.me.approved) { alAsked = true; if (PF.live) alJoin(false); }

@@ -376,6 +376,8 @@ const act = {
     setSt(o, 'ACCEPTED');
     if (p.src === 'walkin') { b.delivery = 0; b.total = b.items + b.handling - b.discount; o.pay.status = 'COLLECTED'; setSt(o, 'DELIVERED'); setSt(o, 'COMPLETED'); }
     return addNew(o); },
+  /* dashboard: the outlet has checked the address with the customer and moved the pin or corrected the text */
+  setPlace: (id, p) => ord(id, o => { if (o.status === 'CANCELLED' || idx(o.status) >= 9) return 'state'; o.addr = Object.assign({}, o.addr, p, {name:o.addr.name, phone:o.addr.phone, fixedAt:now()}); return 'ok'; }),
   printed: id => ord(id, o => { o.printed = now(); }),
   /* a bulk-order request from the website: the outlet calls back with a quote */
   enquire(p) { const t = now(), e = {id:'BQ-' + String(Math.floor(t/1000) % 1000000).padStart(6,'0'), kind:'enquiry', uid:mem.me ? mem.me.uid : drv.uid(), created:t, status:'OPEN', timeline:[{s:'OPEN', t}], src:'website', bulk:true, name:p.name, phone:p.phone, area:p.area, need:p.need, when:p.when || '', items:[], bill:{items:0,delivery:0,handling:0,discount:0,total:0}, pay:{method:'', label:'', status:'NONE'}, addr:{name:p.name, phone:p.phone, area:p.area, line:''}, slot:{day:'', label:''}};
