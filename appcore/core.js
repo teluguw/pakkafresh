@@ -89,7 +89,7 @@ const UNITS = {
   egg:{step:6, min:6, max:60, def:6, opts:[6,12,30], fmt:q => q + ' eggs', per:'/egg', amt:(r,q) => r*q}
 };
 UNITS.pickle = Object.assign({}, UNITS.kg, {def:250});   /* one tap on Add is one 250 g jar */
-UNITS.head = Object.assign({}, UNITS.kg, {min:500, opts:[500,750,1000]});   /* talakaya: at least 500 g */
+UNITS.head = Object.assign({}, UNITS.kg, {step:500, min:500, opts:[500,1000]});   /* talakaya: half kg or 1 kg, then half kg steps */
 const U = id => id === 'mutton-head' ? UNITS.head : (ITEM[id] || {}).cat === 'pickles' ? UNITS.pickle : UNITS[(ITEM[id] || {}).sell] || UNITS.kg;
 const lineAmt = x => x.amt != null ? x.amt : (x.qty || 0) * (x.price || 0);
 const lineQty = x => x.wt || ((x.qty || 0) + ' × ' + (x.unit || ''));
