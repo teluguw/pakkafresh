@@ -241,6 +241,10 @@ const live = (() => {
     signOut: () => A().signOut() };
   return { uid:() => uid, reset() {}, login, token:() => A().currentUser.getIdToken(),
     dropUser: () => auth && auth.currentUser ? auth.currentUser.delete().catch(() => {}) : Promise.resolve(),
+    /* dashboard refresh: read straight from the server. The open listeners pick up whatever comes back */
+    async refresh() { const sv = {source:'server'}; let tm;
+      try { await Promise.race([Promise.all([db.collection('orders').orderBy('created','desc').limit(200).get(sv), db.collection('riders').get(sv), db.collection('admins').get(sv), db.doc('shared/main').get(sv)]),
+        new Promise((_, no) => { tm = setTimeout(() => no(new Error('timeout')), 12000); })]); } finally { clearTimeout(tm); } },
     async start() { try { const v = 'https://www.gstatic.com/firebasejs/10.14.1/';
         await load(v + 'firebase-app-compat.js'); await Promise.all([load(v + 'firebase-auth-compat.js'), load(v + 'firebase-firestore-compat.js')]);
         firebase.initializeApp(CFG); db = firebase.firestore(); auth = firebase.auth(); auth.languageCode = 'en';
@@ -574,6 +578,6 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 function beep() { try { const C = window.AudioContext || window.webkitAudioContext, c = beep.c || (beep.c = new C()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); } catch (e) {} }
 
 window.PF = {refundOf, LATE, cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
-  start, get, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
+  start, get, refresh:async () => { if (drv.refresh) await drv.refresh(); }, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();

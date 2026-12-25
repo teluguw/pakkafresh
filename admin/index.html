@@ -37,6 +37,8 @@ body{display:flex;flex-direction:column;background:#F4F6F3}
 .live i{width:8px;height:8px;border-radius:50%;background:#1E9A57;animation:pulse 1.8s ease-in-out infinite}
 .live.off{color:#5E3B04;background:var(--warn-soft)}.live.off i{background:#C98A12;animation:none}
 @keyframes pulse{50%{opacity:.35}}
+.rfb{display:inline-flex;align-items:center;gap:7px}.rfb svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rfb[aria-busy=true] svg{animation:rfspin .8s linear infinite}@keyframes rfspin{to{transform:rotate(360deg)}}
 .pane{flex:1;min-height:0;overflow-y:auto;padding:20px}
 .wrap{max-width:1400px;margin:0 auto}
 /* new order alert */
@@ -151,7 +153,7 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
   .side::-webkit-scrollbar{display:none}
   .side .brand span,.side h6,.side .foot{display:none}.side .brand{padding:0 8px 0 2px}
   .nav{flex:none;width:auto;white-space:nowrap;min-height:40px}.nav .badge,.nav .cnt{margin-left:6px}
-  .main{flex:1}.bar{padding:10px 14px;gap:8px}.bar h1{font-size:18px}.bar .sub,.bar .live{display:none}.pane{padding:14px}
+  .main{flex:1}.bar{padding:10px 14px;gap:8px}.bar h1{font-size:18px}.bar .sub,.bar .live,.rfb span{display:none}.rfb{min-width:44px;justify-content:center}.pane{padding:14px}
   .alert .btn{flex:1}
   .board{grid-template-columns:repeat(4,minmax(270px,86vw))}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi b{font-size:22px}
@@ -163,7 +165,7 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261225h2"></script>
+<script src="../appcore/core.js?v=20261225rb"></script>
 <script src="../appcore/lib/qrcode.js"></script>
 <script src="../appcore/pay.js?v=20261225rf"></script>
 <script src="../appcore/map.js?v=20261225sg"></script>
@@ -172,7 +174,7 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 (() => {
 const {esc, money, clock, ago, act, NODES, ITEM, CATS, CATALOG, idx, pill} = PF;
 const app = document.getElementById('app');
-const ui = {tEdit:null, terr:'', tab:'live', filter:'new', src:'all', day:null, chDriver:null, nerr:'', nbusy:false, sel:null, lm:'in', lerr:'', lok:'', lbusy:false, later:false,
+const ui = {rfBusy:false, tEdit:null, terr:'', tab:'live', filter:'new', src:'all', day:null, chDriver:null, nerr:'', nbusy:false, sel:null, lm:'in', lerr:'', lok:'', lbusy:false, later:false,
   rej:null, old:false, ost:'all', orange:'7', prange:'7', pst:'all', sound:PF.local.get('pf.admin.sound', true)};
 const lv = {}; /* typed values of forms and search boxes, kept across re-renders */
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.lv) lv[e.target.dataset.lv] = e.target.value; });
@@ -712,6 +714,7 @@ function render() {
     <div class="foot"><b>${esc(raw.me && raw.me.name ? raw.me.name : em ? 'Signed in' : '')}</b>${PF.live && em ? `<button class="nav" data-a="signout" style="padding:0;margin-top:6px;min-height:32px;color:#DCE6DF">Sign out</button>` : ''}</div></nav>
   <div class="main"><header class="bar"><div class="grow"><h1>${TITLE[t]}</h1><div class="sub">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${s.from && !ui.old ? ' · counting from ' + dstamp(s.from) : ''}${ui.old && s.from ? ' · including older entries' : ''}</div></div>
     <span class="live ${raw.error ? 'off' : ''}"><i></i>${raw.error ? 'Offline' : PF.live ? 'Live' : 'Demo'}</span>
+    <button class="btn sm gh rfb" data-a="refresh" aria-label="Refresh" aria-busy="${ui.rfBusy}" ${ui.rfBusy ? 'disabled' : ''} title="Get the latest orders and payments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 10-2.300 6.300M20 5v6h-6"/></svg><span>${ui.rfBusy ? 'Refreshing' : 'Refresh'}</span></button>
     <button class="btn sm gh" data-a="sound" aria-pressed="${ui.sound}" title="New order sound">${ui.sound ? 'Sound on' : 'Sound off'}</button>
     <button class="btn sm pri" data-a="newOrder">+ New order</button></header>
   <div class="pane" data-scroll="${t}"><div class="wrap">${t !== 'live' && nNew ? `<div class="alert" role="alert"><div class="grow"><b>${nNew} new order${nNew > 1 ? 's' : ''} waiting for you</b></div><button class="btn pri" data-a="tab" data-t="live">Open live orders</button></div>` : ''}${t !== 'settings' && raw.login && raw.login.anon && PF.live && !ui.later ? secureCard(s) : ''}${body}</div></div></div></div>${ui.sel ? detail(s) : ''}`);
@@ -740,6 +743,7 @@ app.addEventListener('click', e => {
   else if (a === 'pst') ui.pst = t.dataset.f;
   else if (a === 'day') ui.day = t.dataset.d;
   else if (a === 'sound') { ui.sound = !ui.sound; PF.local.set('pf.admin.sound', ui.sound); if (ui.sound) PF.beep(); }
+  else if (a === 'refresh') { refreshAll(); return; }
   else if (a === 'signout') { if (!confirm('Sign out of the dashboard on this device?')) return; PF.login.signOut().catch(() => {}).then(() => location.reload()); return; }
   else if (a === 'demoReset') { PF.reset(); ui.sel = null; toast('Demo data reset'); }
   else if (a === 'newOrder') { if (ui.sel !== '__new') nwReset(); ui.sel = '__new'; ui.nerr = ''; }
@@ -825,6 +829,13 @@ async function cfSweep() { const raw = PF.get(); if (cfBusy || !(PF.gwLive || PF
     if (l.some(said)) render();
   } finally { cfBusy = false; } }
 setInterval(cfSweep, 10000);
+/* Refresh button: latest orders, partners and rates from the server, then unpaid orders checked with Cashfree again. The open page, order and typed text stay */
+async function refreshAll() { if (ui.rfBusy) return; ui.rfBusy = true; render(); let ok = true;
+  try { await PF.refresh(); Object.keys(cfSeen).forEach(k => delete cfSeen[k]); await Promise.race([cfSweep().catch(() => {}), new Promise(r => setTimeout(r, 8000))]); }
+  catch (e) { ok = false; }
+  /* a listener that stopped with an error only comes back with a page load */
+  if (ok && PF.get().error) return location.reload();
+  ui.rfBusy = false; render(); toast(ok ? 'Updated at ' + new Date().toLocaleTimeString('en-IN', {hour:'numeric', minute:'2-digit'}) : 'Could not refresh. Check your internet and try again.'); }
 /* an alert reached this device: check that order with Cashfree now, not at the next round */
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { const id = e.data && e.data.pfPaid; if (!id) return; delete cfSeen[id]; cfSweep(); });
 let alAsked = false;
