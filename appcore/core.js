@@ -165,7 +165,7 @@ function setOrders(list) { list = list.sort((a,b) => a.created - b.created);
   /* bulk enquiries from the website live in the same collection but are not orders yet */
   mem.enquiries = list.filter(o => o.kind === 'enquiry'); list = list.filter(o => o.kind !== 'enquiry'); mem.orders = list; mem.txns = [];
   list.forEach(o => { if (o.pay.txn) mem.txns.push({id:o.pay.txn, order:o.id, amt:o.bill.total, method:o.pay.label, gateway:o.pay.gateway, status:'SUCCESS', t:o.created});
-    if (o.pay.status === 'REFUNDED') mem.txns.push({id:'RFD' + String(o.pay.txn || o.id).slice(-8), order:o.id, amt:-o.bill.total, method:o.pay.label, gateway:o.pay.gateway || 'Cash', status:'REFUND', t:o.pay.refundAt || o.created}); }); }
+    if (o.pay.status === 'REFUNDED') mem.txns.push({id:'RFD' + String(o.pay.txn || o.id).slice(-8), order:o.id, amt:-refundOf(o), method:o.pay.label, gateway:o.pay.gateway || 'Cash', status:'REFUND', t:o.pay.refundAt || o.created}); }); }
 function emit() { subs.forEach(f => { try { f(mem); } catch (e) { console.error(e); } }); }
 const get = () => mem;
 const collName = () => role === 'customer' ? 'customers' : role === 'rider' ? 'riders' : 'admins';
@@ -307,6 +307,10 @@ function cancelLeft(o) { if (!o || o.status === 'CANCELLED' || idx(o.status) >= 
   return Math.max(0, end - now()); }
 const cancelNote = o => { const l = cancelLeft(o); return l === Infinity ? '' : l > 0 ? 'Free cancellation: ' + Math.ceil(l/60e3) + ' min left' : 'This order is confirmed and can no longer be cancelled.'; };
 const CANCEL_LINE = 'Free cancellation for 15 minutes after payment, or until your slot’s order time closes if that is sooner. After that, the order is confirmed and cannot be cancelled.';
+/* a late cancellation can be refunded in part: pay.refundAmt is what goes back. KEPT: cancelled with nothing to send back */
+const refundOf = o => o.pay.refundAmt == null ? o.bill.total : o.pay.refundAmt;
+/* what the outlet refunds when a customer asks to cancel after the free 15 minutes (internal, not published) */
+const LATE = [['uncut','Not cut yet',90],['cut','Cutting has started',50],['refused','Customer refused it at the door',0],['away','Not reachable, after a second try',0]];
 function doCancel(o, by, reason) {
   o.status = 'CANCELLED'; o.timeline.push({s:'CANCELLED', t:now()}); o.cancel = {by, reason};
   o.offerTo = null; o.riderId = null; o.noRider = false; delete o.track;
@@ -401,6 +405,9 @@ const act = {
   removePartner: pid => guard(drv.shared(sh => { sh.partners = (sh.partners || []).filter(x => x.id !== pid); })),
   accept: id => ord(id, o => { if (o.status === 'PLACED') setSt(o,'ACCEPTED'); }),
   reject: (id, reason) => ord(id, o => { if (o.status !== 'CANCELLED' && idx(o.status) < 6) doCancel(o, 'outlet', reason || 'Outlet could not take this order'); }),
+  /* dashboard: the customer asked to cancel a paid order. amt goes back, the rest is kept */
+  cancelFor: (id, amt, why) => ord(id, o => { if (o.status === 'CANCELLED' || idx(o.status) < 1 || idx(o.status) >= 9 || !['PAID','COLLECTED'].includes(o.pay.status)) return 'state';
+    const a = Math.min(o.bill.total, Math.max(0, Math.round(+amt || 0))); const r = {refused:'Refused at delivery', away:'We could not reach you to deliver'}[why]; doCancel(o, r ? 'outlet' : 'customer', r || 'Cancelled at the customer’s request'); o.cancel.why = why || ''; o.pay.refundAmt = a; if (!a) { o.pay.status = 'KEPT'; delete o.pay.refundAt; } return 'ok'; }),
   startPrep: id => ord(id, (o, s) => { if (o.status === 'ACCEPTED') { setSt(o,'PREPARING'); offer(o, nextRider(s,o)); } }),
   packed: id => ord(id, o => { o.packed = true; }),
   findRider: (id, rid) => ord(id, (o, s) => { if (o.riderId) return; if (!rid) o.declined = []; offer(o, rid || nextRider(s,o)); }),
@@ -535,7 +542,7 @@ const clock = t => new Date(t).toLocaleTimeString('en-IN', {hour:'numeric', minu
 const ago = t => { const m = Math.round((now()-t)/60e3); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.floor(m/60) + ' h ' + (m%60) + ' min ago'; };
 const pill = (text, tone) => '<span class="pill ' + tone + '">' + esc(text) + '</span>';
 const stPill = o => pill(ST[o.status][0], ST[o.status][1]);
-const payPill = o => { const p = o.pay.status; if (p === 'PAID' && o.pay.test) return pill('Test payment · no money taken', 'warn'); return pill(p === 'PAID' ? 'Paid' : p === 'COLLECTED' ? 'Paid' : p === 'UNPAID' ? 'Not paid yet' : p === 'VERIFY' ? 'Checking payment' : p === 'REFUND_DUE' ? 'Refund in progress' : p === 'NONE' ? 'No payment' : 'Refunded', p === 'UNPAID' || p === 'VERIFY' || p === 'REFUND_DUE' ? 'warn' : p === 'REFUNDED' || p === 'NONE' ? 'mut' : 'ok'); };
+const payPill = o => { const p = o.pay.status; if (p === 'PAID' && o.pay.test) return pill('Test payment · no money taken', 'warn'); return pill(p === 'PAID' ? 'Paid' : p === 'COLLECTED' ? 'Paid' : p === 'UNPAID' ? 'Not paid yet' : p === 'VERIFY' ? 'Checking payment' : p === 'REFUND_DUE' ? 'Refund in progress' : p === 'NONE' ? 'No payment' : p === 'KEPT' ? 'No refund' : 'Refunded', p === 'UNPAID' || p === 'VERIFY' || p === 'REFUND_DUE' ? 'warn' : p === 'REFUNDED' || p === 'NONE' || p === 'KEPT' ? 'mut' : 'ok'); };
 function paint(root, html) {
   /* a payment QR is on screen and nothing changed: leave it alone, a repaint would throw the QR away */
   if (html.includes('data-cfqr') && root._pf === html && root.querySelector('[data-cfqr]')) return; root._pf = html;
@@ -566,7 +573,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   act.register(p).then(r => { gateBusy = false; if (r === 'error') gateErr = 'Could not register. Check your internet and try again.'; emit(); }); });
 function beep() { try { const C = window.AudioContext || window.webkitAudioContext, c = beep.c || (beep.c = new C()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); } catch (e) {} }
 
-window.PF = {cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
+window.PF = {refundOf, LATE, cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, get, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();

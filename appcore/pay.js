@@ -33,8 +33,9 @@ function html(o) {
   const p = o.pay, x = S(o.id), wrap = (c, h) => `<div class="pfp ${c}" data-pay="${esc(o.id)}">${h}</div>`, amt = money(o.bill.total);
   if (p.status === 'VERIFY' && p.method === 'cashfree') return wrap('wt', `<h3>Confirming your payment</h3><p>We are confirming ${amt} with Cashfree. You do not need to do anything, and please do not pay again. This page updates by itself.</p>`);
   if (p.status === 'VERIFY') return wrap('wt', `<h3>Checking your payment</h3><p>We are matching ${amt} (reference <b>${esc(p.ref)}</b>) with our account. Your order is confirmed as soon as we find it, and this page updates by itself.</p>`);
-  if (p.status === 'REFUND_DUE') return wrap('wt', `<h3>Refund in progress</h3><p>${p.unconfirmed ? 'We are checking your payment of ' + amt + '. If it reached us, we send it back.' : 'We are sending ' + amt + ' back to you.'} Questions? Call ${esc(phoneTxt())}.</p>`);
-  if (p.status === 'REFUNDED' && !p.test) return wrap('ok', `<h3>Refund sent</h3><p>${amt} was sent back to you.${p.refundRef ? ' Reference <b>' + esc(p.refundRef) + '</b>.' : ''}</p>`);
+  if (p.status === 'REFUND_DUE') return wrap('wt', `<h3>Refund in progress</h3><p>${p.unconfirmed ? 'We are checking your payment of ' + amt + '. If it reached us, we send it back.' : 'We are sending ' + money(PF.refundOf(o)) + ' back to you' + (PF.refundOf(o) < o.bill.total ? ', out of ' + amt + ' paid.' : '.')} Questions? Call ${esc(phoneTxt())}.</p>`);
+  if (p.status === 'KEPT') return wrap('wt', `<h3>No refund on this order</h3><p>No refund applies under our cancellation policy. Questions? Call ${esc(phoneTxt())}.</p>`);
+  if (p.status === 'REFUNDED' && !p.test) return wrap('ok', `<h3>Refund sent</h3><p>${money(PF.refundOf(o))} was sent back to you.${p.refundRef ? ' Reference <b>' + esc(p.refundRef) + '</b>.' : ''}</p>`);
   if ((p.status === 'PAID' || p.status === 'COLLECTED') && !p.test) return o.status === 'CANCELLED' ? '' : wrap('ok', `<h3>Payment received · ${amt}</h3><p>${esc(p.label)}${p.ref ? ' · ' + esc(p.ref) : ''}</p><button type="button" class="go o" data-pfp="bill">View your bill</button>`);
   if (o.status !== 'PAYMENT_PENDING') return '';
   const t = PF.get().settings.payTo || {};
@@ -125,7 +126,7 @@ const idCard = o => `<div class="pfp" style="padding:14px 18px"><div class="rw" 
 const repaint = id => { const n = document.querySelector('.pfp[data-pay="' + id + '"]'), o = PF.find(id); if (n && o) n.outerHTML = html(o); };
 function bill(o) {
   const old = document.querySelector('.pfb'); if (old) old.remove(); const p = o.pay, B = window.PF_BIZ || {}, area = PF.NODES[o.addr.area];
-  const paid = p.status === 'REFUNDED' ? 'Refunded' : p.status === 'REFUND_DUE' ? 'Refund in progress' : p.test ? 'Test payment (no money taken)' : p.status === 'PAID' || p.status === 'COLLECTED' ? 'PAID' : 'Not paid';
+  const paid = p.status === 'KEPT' ? 'Cancelled, no refund' : p.status === 'REFUNDED' ? 'Refunded' + (PF.refundOf(o) < o.bill.total ? ' ' + PF.money(PF.refundOf(o)) : '') : p.status === 'REFUND_DUE' ? 'Refund in progress' : p.test ? 'Test payment (no money taken)' : p.status === 'PAID' || p.status === 'COLLECTED' ? 'PAID' : 'Not paid';
   const d = document.createElement('div'); d.className = 'pfb'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Bill ' + o.id);
   d.innerHTML = `<div><h2>${esc(B.legalName || 'Pakka Fresh')}</h2><div class="m">Cut fresh. Never frozen. · pakkafresh.com · ${esc(phoneTxt())}</div>${B.fssai ? `<div class="m">FSSAI ${esc(B.fssai)}</div>` : ''}${B.gstin ? `<div class="m">GSTIN ${esc(B.gstin)}</div>` : ''}<hr>
   <b>Bill for order ${esc(o.id)}</b><div class="m">${new Date(o.created).toLocaleString('en-IN', {day:'numeric', month:'short', year:'numeric', hour:'numeric', minute:'2-digit'})}</div><div style="margin-top:8px">${esc(o.addr.name)} · ${esc(o.addr.phone)}</div><div class="m">${esc(o.addr.line)}${area ? ', ' + esc(area.name) : ''}</div><div class="m">Delivery: ${esc(o.slot.day)}, ${esc(o.slot.label)}</div>
