@@ -298,19 +298,19 @@ const setSt = (o, st) => { o.status = st; o.timeline.push({s:st, t:now()}); };
 const busy = (s, rid) => s.orders.some(o => (o.riderId === rid && idx(o.status) >= 4 && idx(o.status) <= 8) || (o.offerTo === rid && !o.riderId && o.status !== 'CANCELLED'));
 function nextRider(s, o) { const r = s.riders.find(r => r.online && r.approved !== false && !o.declined.includes(r.id) && !busy(s, r.id)); return r ? r.id : null; }
 function offer(o, rid) { o.offerTo = rid || null; o.offerAt = now(); o.noRider = !rid; }
-/* customers can cancel for 15 minutes after paying, or until the slot's order cut-off if that is sooner. An unpaid order can always be cancelled.
+/* customers can cancel free for 2 hours after paying, or until the slot's order cut-off if that is sooner. After that the outlet cancels it for them with a 50% refund, until it goes out for delivery. An unpaid order can always be cancelled.
    Orders placed before this rule (25 Dec 2026) keep the old one: until they leave the outlet */
-const CANCEL_MS = 15*60e3, CANCEL_FROM = 1798179405393;
+const CANCEL_MS = 120*60e3, CANCEL_FROM = 1798179405393;
 function cancelLeft(o) { if (!o || o.status === 'CANCELLED' || idx(o.status) >= 6) return 0; if (o.status === 'PAYMENT_PENDING' || o.created < CANCEL_FROM) return Infinity;
   const p = o.timeline.filter(t => t.s === 'PLACED').pop(); let end = (p ? p.t : o.created) + CANCEL_MS;
   if (o.slot && o.slot.date && o.slot.i >= 0) end = Math.min(end, Date.parse(o.slot.date + 'T00:00:00+05:30') + CUTOFF[o.slot.i]*60e3);
   return Math.max(0, end - now()); }
-const cancelNote = o => { const l = cancelLeft(o); return l === Infinity ? '' : l > 0 ? 'Free cancellation: ' + Math.ceil(l/60e3) + ' min left' : 'This order is confirmed and can no longer be cancelled.'; };
-const CANCEL_LINE = 'Free cancellation for 15 minutes after payment, or until your slot’s order time closes if that is sooner. After that, the order is confirmed and cannot be cancelled.';
+const cancelNote = o => { const l = cancelLeft(o); return l === Infinity ? '' : l > 0 ? 'Free cancellation: ' + (m => m >= 60 ? Math.floor(m/60) + ' h ' + m%60 + ' min' : m + ' min')(Math.ceil(l/60e3)) + ' left' : idx(o.status) >= 6 ? '' : 'The free cancellation time is over. If you cancel now, 50% is refunded. Call us on 90597 99938.'; };
+const CANCEL_LINE = 'Free cancellation within 2 hours of payment, or until your slot’s order time closes if that is sooner. After that, 50% is refunded. No refund once it is out for delivery.';
 /* a late cancellation can be refunded in part: pay.refundAmt is what goes back. KEPT: cancelled with nothing to send back */
 const refundOf = o => o.pay.refundAmt == null ? o.bill.total : o.pay.refundAmt;
-/* what the outlet refunds when a customer asks to cancel after the free 15 minutes (internal, not published) */
-const LATE = [['uncut','Not cut yet',90],['cut','Cutting has started',50],['refused','Customer refused it at the door',0],['away','Not reachable, after a second try',0]];
+/* what the outlet refunds when a customer asks to cancel after the free 2 hours */
+const LATE = [['late','After the free 2 hours',50],['refused','Customer refused it at the door',0],['away','Not reachable, after a second try',0]];
 function doCancel(o, by, reason) {
   o.status = 'CANCELLED'; o.timeline.push({s:'CANCELLED', t:now()}); o.cancel = {by, reason};
   o.offerTo = null; o.riderId = null; o.noRider = false; delete o.track;

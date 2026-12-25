@@ -89,7 +89,7 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261225rf"></script>
+<script src="../appcore/core.js?v=20261225h2"></script>
 <script src="../appcore/lib/qrcode.js"></script>
 <script src="../appcore/pay.js?v=20261225rf"></script>
 <script src="../appcore/map.js?v=20261225pin3"></script>
@@ -234,7 +234,7 @@ app.addEventListener('click', e => {
   else if (a === 'open') { ui.view = 'track'; ui.track = t.dataset.id; }
   else if (a === 'delacct') { if (!confirm('Delete your Pakka Fresh account?\n\nYour name, phone number and saved address will be removed from this app. Past order records are kept only as long as the law needs them for billing. This cannot be undone.')) return;
     act.deleteMe().then(r => { if (r === 'error') return toast('Could not delete right now. Email info@pakkafresh.com and we will delete it within 7 days.'); try { localStorage.clear(); } catch (x) {} toast('Your account is deleted'); setTimeout(() => location.reload(), 1200); }); return; }
-  else if (a === 'cancel') act.cancel(ui.track).then(ok => toast(ok === true ? 'Order cancelled' : 'This order can no longer be cancelled'));
+  else if (a === 'cancel') act.cancel(ui.track).then(ok => toast(ok === true ? 'Order cancelled' : 'The free cancellation time is over. Please call us to cancel.'));
   else if (a === 'rate') act.complete(ui.track, +t.dataset.n);
   else if (a === 'issue') { act.issue(ui.track, 'Wrong or missing item'); toast('Reported. Our team will check and refund if needed.'); }
   keep(); render();

@@ -354,7 +354,7 @@ select{width:100%;padding:0 40px 0 12px;border:1.5px solid var(--line);border-ra
     <p class="err" id="cErr" role="alert" hidden></p>
     <button class="btn" type="button" id="pay">Place order</button>
     <a class="btn o" id="waOrder" hidden target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Order on WhatsApp instead</a>
-    <p class="note"><b>Free cancellation for 15 minutes after payment</b>, or until your slot’s order time closes if that is sooner. After that, the order is confirmed and cannot be cancelled.</p>
+    <p class="note"><b>Free cancellation within 2 hours of payment</b>, or until your slot’s order time closes if that is sooner. After that, 50% is refunded. No refund once it is out for delivery.</p>
     <p class="note">By placing this order you agree to our <a href="/terms/">Terms</a>, <a href="/refunds/">Cancellation and refund policy</a> and <a href="/privacy/">Privacy policy</a>. Weights and looks vary a little with every cut; see the <a href="/disclaimer/">Disclaimer</a>.</p>
   </div>
 </div>
@@ -416,7 +416,7 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 </div>
 
 <script src="/appcore/config.js?v=20261222live"></script>
-<script src="/appcore/core.js?v=20261225rf"></script>
+<script src="/appcore/core.js?v=20261225h2"></script>
 <script src="/appcore/lib/qrcode.js"></script>
 <script src="/appcore/pay.js?v=20261225rf"></script>
 <script src="/appcore/map.js?v=20261225pin3"></script>
@@ -671,7 +671,7 @@ document.addEventListener('click',e=>{
   else if(i)change(i.dataset.inc,U(i.dataset.inc).step);else if(d)change(d.dataset.dec,-U(d.dataset.dec).step);
   const w=e.target.closest('[data-set]');if(w)change(w.dataset.set,+w.dataset.g-(cart.get(w.dataset.set)||0));
   const t=e.target.closest('[data-track]');if(t){show('#mine',false);track(t.dataset.track)}
-  const c=e.target.closest('[data-cancel]');if(c&&confirm('Cancel order '+c.dataset.cancel+'?'))act.cancel(c.dataset.cancel).then(r=>{if(r===false){toast('This order is confirmed and can no longer be cancelled.');trackPaint()}});
+  const c=e.target.closest('[data-cancel]');if(c&&confirm('Cancel order '+c.dataset.cancel+'?'))act.cancel(c.dataset.cancel).then(r=>{if(r===false){toast('The free cancellation time is over. Please call us to cancel.');trackPaint()}});
   const x=e.target.closest('[data-close]');if(x)show('#'+x.dataset.close,false);
 });
 $('#days').addEventListener('change',e=>{day=+e.target.value;slots();wa()});$('#slots').addEventListener('change',e=>{si=+e.target.value;wa()});
