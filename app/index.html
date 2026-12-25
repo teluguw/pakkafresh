@@ -89,7 +89,7 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261225natu"></script>
+<script src="../appcore/core.js?v=20261225c15"></script>
 <script src="../appcore/lib/qrcode.js"></script>
 <script src="../appcore/pay.js?v=20261224apps"></script>
 <script src="../appcore/map.js?v=20261225pin3"></script>
@@ -159,7 +159,7 @@ function cartView(s) {
   <h2 class="sec">Bill</h2>
   <div class="card bill num"><span>Item total</span><span>${money(b.items)}</span><span>Delivery fee</span><span>${b.delivery?money(b.delivery):'Free'}</span>${b.handling?`<span>Handling</span><span>${money(b.handling)}</span>`:''}${b.discount?`<span style="color:var(--leaf)">Coupon PAKKA50</span><span style="color:var(--leaf)">−${money(b.discount)}</span>`:''}<span class="tot">To pay</span><span class="tot">${money(b.total)}</span></div>
   ${ui.err ? `<p class="note" style="background:var(--cut-soft);color:#7A1119;margin:14px 0 0" role="alert">${esc(ui.err)}</p>` : ''}
-  <button class="btn pri block" style="margin-top:16px;min-height:56px;font-size:17px" data-a="checkout" ${ui.busy || need || !PF.payOn(s) ? 'disabled' : ''}>${ui.busy ? 'Saving your order…' : need ? 'Add ' + money(need) + ' more (minimum ' + money(PF.minOrder(s)) + ')' : 'Continue to pay ' + money(b.total)}</button>${PF.payOn(s) ? '' : '<p class="note" style="margin-top:12px">Online payment is not open yet. Please try again a little later, or call us on 90597 99938.</p>'}`;
+  <button class="btn pri block" style="margin-top:16px;min-height:56px;font-size:17px" data-a="checkout" ${ui.busy || need || !PF.payOn(s) ? 'disabled' : ''}>${ui.busy ? 'Saving your order…' : need ? 'Add ' + money(need) + ' more (minimum ' + money(PF.minOrder(s)) + ')' : 'Continue to pay ' + money(b.total)}</button>${PF.payOn(s) ? '' : '<p class="note" style="margin-top:12px">Online payment is not open yet. Please try again a little later, or call us on 90597 99938.</p>'}<p class="small mut" style="margin-top:12px">${PF.CANCEL_LINE}</p>`;
 }
 const PAYH = ['Payment pending','Pay to confirm this order.'], NEWH = ['Order placed','We are checking your payment.'], CNFH = ['Confirmed','Booked for your slot. We will bring it on time.'], ROADH = ['On the way',''], DONEH = ['Delivered','Thank you for ordering from Pakka Fresh.'];
 const HEAD = {PAYMENT_PENDING:PAYH, PLACED:NEWH, ACCEPTED:CNFH, PREPARING:CNFH, RIDER_ASSIGNED:CNFH, RIDER_ARRIVED:CNFH, PICKED_UP:ROADH, OUT_FOR_DELIVERY:ROADH, ARRIVED:ROADH, DELIVERED:DONEH, COMPLETED:DONEH, CANCELLED:['Cancelled','']};
@@ -179,7 +179,7 @@ function track(s) {
       <div class="row between" style="border-top:1px dashed var(--line);padding-top:10px"><b>Total</b><b class="num">${money(o.bill.total)}</b></div>
       <div class="row between small"><span class="mut">${esc(o.pay.label)}</span>${PF.payPill(o)}</div>
       <div class="small mut">${esc(o.addr.line)}, ${esc(NODES[o.addr.area].name)}</div>${o.note ? `<div class="small" style="overflow-wrap:anywhere"><b>Your note:</b> ${esc(o.note)}</div>` : ''}</div>
-    ${!cx && i < 6 ? `<button class="btn red block" data-a="cancel">Cancel order</button>` : ''}
+    ${PF.cancelLeft(o) > 0 ? `<button class="btn red block" data-a="cancel">Cancel order</button>` : ''}${!cx && i < 6 && PF.cancelNote(o) ? `<p class="small mut" style="text-align:center;margin:0">${PF.cancelNote(o)}</p>` : ''}
   </div>`;
 }
 function orders(s) {
@@ -242,6 +242,7 @@ app.addEventListener('click', e => {
 const sp = document.querySelector('.splash'); if (sp) { sp.addEventListener('animationend', e => { if (e.animationName === 'out') sp.remove(); }); setTimeout(() => sp.remove(), 2200); }
 window.pfBack = () => { const pl = document.querySelector('.pfl [data-x=close]'); if (pl) { pl.click(); return true; } const pb = document.querySelector('.pfb'); if (pb) { pb.remove(); return true; } const to = {cart:'shop', track:'orders', orders:'shop'}[ui.view]; if (to) { ui.view = to; render(); return true; } return false; };
 PF.start('customer', render);
+setInterval(() => { if (ui.view === 'track') render(); }, 15000);
 PF.run(() => null);
 })();
 </script>

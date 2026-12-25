@@ -298,6 +298,15 @@ const setSt = (o, st) => { o.status = st; o.timeline.push({s:st, t:now()}); };
 const busy = (s, rid) => s.orders.some(o => (o.riderId === rid && idx(o.status) >= 4 && idx(o.status) <= 8) || (o.offerTo === rid && !o.riderId && o.status !== 'CANCELLED'));
 function nextRider(s, o) { const r = s.riders.find(r => r.online && r.approved !== false && !o.declined.includes(r.id) && !busy(s, r.id)); return r ? r.id : null; }
 function offer(o, rid) { o.offerTo = rid || null; o.offerAt = now(); o.noRider = !rid; }
+/* customers can cancel for 15 minutes after paying, or until the slot's order cut-off if that is sooner. An unpaid order can always be cancelled.
+   Orders placed before this rule (25 Dec 2026) keep the old one: until they leave the outlet */
+const CANCEL_MS = 15*60e3, CANCEL_FROM = 1798179405393;
+function cancelLeft(o) { if (!o || o.status === 'CANCELLED' || idx(o.status) >= 6) return 0; if (o.status === 'PAYMENT_PENDING' || o.created < CANCEL_FROM) return Infinity;
+  const p = o.timeline.filter(t => t.s === 'PLACED').pop(); let end = (p ? p.t : o.created) + CANCEL_MS;
+  if (o.slot && o.slot.date && o.slot.i >= 0) end = Math.min(end, Date.parse(o.slot.date + 'T00:00:00+05:30') + CUTOFF[o.slot.i]*60e3);
+  return Math.max(0, end - now()); }
+const cancelNote = o => { const l = cancelLeft(o); return l === Infinity ? '' : l > 0 ? 'Free cancellation: ' + Math.ceil(l/60e3) + ' min left' : 'This order is confirmed and can no longer be cancelled.'; };
+const CANCEL_LINE = 'Free cancellation for 15 minutes after payment, or until your slot’s order time closes if that is sooner. After that, the order is confirmed and cannot be cancelled.';
 function doCancel(o, by, reason) {
   o.status = 'CANCELLED'; o.timeline.push({s:'CANCELLED', t:now()}); o.cancel = {by, reason};
   o.offerTo = null; o.riderId = null; o.noRider = false; delete o.track;
@@ -419,7 +428,9 @@ const act = {
     if (otp !== o.otp) return 'otp';
     o.unreachable = 0; setSt(o,'DELIVERED'); return 'ok'; }),
   complete: (id, rating) => ord(id, o => { if (rating) o.rating = rating; if (o.status === 'DELIVERED') setSt(o,'COMPLETED'); }),
-  cancel: id => ord(id, o => { if (idx(o.status) >= 6 || o.status === 'CANCELLED') return false; doCancel(o, 'customer', 'Cancelled by customer'); return true; }),
+  /* dashboard: move an order once to another open slot */
+  moveSlot: (id, sl) => ord(id, o => { if (o.status === 'CANCELLED' || idx(o.status) >= 6 || idx(o.status) < 1 || o.movedFrom) return 'state'; o.movedFrom = o.slot; o.slot = sl; return 'ok'; }),
+  cancel: id => ord(id, o => { if (!(cancelLeft(o) > 0)) return false; doCancel(o, 'customer', 'Cancelled by customer'); return true; }),
   issue: (id, text) => ord(id, o => { o.issue = {text, t:now(), open:true}; }),
   refund: id => ord(id, o => { if (o.issue) o.issue.open = false; if (o.pay.status === 'PAID' || o.pay.status === 'COLLECTED') { o.pay.status = 'REFUNDED'; o.pay.refundAt = now(); } }),
   closeIssue: id => ord(id, o => { if (o.issue) o.issue.open = false; }),
@@ -555,7 +566,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   act.register(p).then(r => { gateBusy = false; if (r === 'error') gateErr = 'Could not register. Check your internet and try again.'; emit(); }); });
 function beep() { try { const C = window.AudioContext || window.webkitAudioContext, c = beep.c || (beep.c = new C()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); } catch (e) {} }
 
-window.PF = {GEO, OPENS, LAUNCH, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
+window.PF = {cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, get, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();

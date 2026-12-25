@@ -354,6 +354,7 @@ select{width:100%;padding:0 40px 0 12px;border:1.5px solid var(--line);border-ra
     <p class="err" id="cErr" role="alert" hidden></p>
     <button class="btn" type="button" id="pay">Place order</button>
     <a class="btn o" id="waOrder" hidden target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Order on WhatsApp instead</a>
+    <p class="note"><b>Free cancellation for 15 minutes after payment</b>, or until your slot’s order time closes if that is sooner. After that, the order is confirmed and cannot be cancelled.</p>
     <p class="note">By placing this order you agree to our <a href="/terms/">Terms</a>, <a href="/refunds/">Cancellation and refund policy</a> and <a href="/privacy/">Privacy policy</a>. Weights and looks vary a little with every cut; see the <a href="/disclaimer/">Disclaimer</a>.</p>
   </div>
 </div>
@@ -415,7 +416,7 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 </div>
 
 <script src="/appcore/config.js?v=20261222live"></script>
-<script src="/appcore/core.js?v=20261225natu"></script>
+<script src="/appcore/core.js?v=20261225c15"></script>
 <script src="/appcore/lib/qrcode.js"></script>
 <script src="/appcore/pay.js?v=20261224apps"></script>
 <script src="/appcore/map.js?v=20261225pin3"></script>
@@ -629,7 +630,7 @@ function trackPaint(){
     ${d&&s==='road'?`<div class="cd"><h3>Your delivery partner</h3><div class="drv"><div><b>${esc(d.name)}</b>${d.bike?`<br><small class="note">${esc(d.bike)}</small>`:''}</div>${d.phone?`<a href="tel:${String(d.phone).replace(/\D/g,'')}">Call ${esc(d.phone)}</a>`:''}</div></div>`:''}
     <div class="cd"><h3>Items</h3>${o.items.map(x=>`<div class="ln" style="grid-template-columns:1fr auto"><span>${esc(PF.lineQty(x))} ${esc(x.name)}</span><b style="text-align:right">${inr(PF.lineAmt(x))}</b></div>`).join('')}</div>
     <div class="cd"><dl class="sum"><dt>Slot</dt><dd>${esc(o.slot.day)}, ${esc(o.slot.label)}</dd><dt>Address</dt><dd>${esc(o.addr.line)}${NODES[o.addr.area]?', '+esc(NODES[o.addr.area].name):''}</dd>${o.note?`<dt>Your note</dt><dd style="overflow-wrap:anywhere">${esc(o.note)}</dd>`:''}<dt>Items</dt><dd>${inr(o.bill.items)}</dd><dt>Delivery</dt><dd>${o.bill.delivery?inr(o.bill.delivery):'Free'}</dd>${o.bill.handling?`<dt>Handling</dt><dd>${inr(o.bill.handling)}</dd>`:''}<dt>Total</dt><dd>${inr(o.bill.total)}</dd><dt>Payment</dt><dd>${esc(o.pay.label)}${o.pay.test?' (test)':''}</dd></dl></div>
-    ${s==='new'||s==='pay'?`<button class="btn red" type="button" data-cancel="${esc(o.id)}">Cancel order</button>`:''}
+    ${(s==='new'||s==='pay')&&PF.cancelLeft(o)>0?`<button class="btn red" type="button" data-cancel="${esc(o.id)}">Cancel order</button>`:''}${s==='new'&&PF.cancelNote(o)?`<p class="note" style="text-align:center">${PF.cancelNote(o)}</p>`:''}
     <button class="btn o" type="button" data-close="ok">Back to the shop</button>`;
   if(out.includes('data-cfqr')&&body._pf===out&&body.querySelector('[data-cfqr]'))return; /* keep the payment QR that is on screen */
   body._pf=out;body.innerHTML=out;
@@ -670,7 +671,7 @@ document.addEventListener('click',e=>{
   else if(i)change(i.dataset.inc,U(i.dataset.inc).step);else if(d)change(d.dataset.dec,-U(d.dataset.dec).step);
   const w=e.target.closest('[data-set]');if(w)change(w.dataset.set,+w.dataset.g-(cart.get(w.dataset.set)||0));
   const t=e.target.closest('[data-track]');if(t){show('#mine',false);track(t.dataset.track)}
-  const c=e.target.closest('[data-cancel]');if(c&&confirm('Cancel order '+c.dataset.cancel+'?'))act.cancel(c.dataset.cancel).then(r=>{if(r===false)toast('It is already on the way. Please call us.')});
+  const c=e.target.closest('[data-cancel]');if(c&&confirm('Cancel order '+c.dataset.cancel+'?'))act.cancel(c.dataset.cancel).then(r=>{if(r===false){toast('This order is confirmed and can no longer be cancelled.');trackPaint()}});
   const x=e.target.closest('[data-close]');if(x)show('#'+x.dataset.close,false);
 });
 $('#days').addEventListener('change',e=>{day=+e.target.value;slots();wa()});$('#slots').addEventListener('change',e=>{si=+e.target.value;wa()});
@@ -687,6 +688,7 @@ if(hashCat())requestAnimationFrame(()=>$('#rates').scrollIntoView({block:'start'
 addEventListener('hashchange',()=>{const c=hashCat();if(c&&c!==cat){cat=c;bone='all';menu()}});
 /* back from a bank or UPI page: open that order */
 let backTo=(/[?&]paid=(PF-\d+)/.exec(location.search)||[])[1];if(backTo)history.replaceState(null,'','/');
+setInterval(()=>{if(S)trackPaint()},15000);
 PF.start('customer',st=>{S=st;if(backTo&&st.ready&&PF.find(backTo)){const b=backTo;backTo='';track(b)}menu();box();if(!$('#co').hidden){fill();areas();pays()}trackPaint();minePaint()});
 })();
 </script>
