@@ -205,6 +205,12 @@ const drv = o => o.driver && o.driver.name ? o.driver : o.rider && o.rider.name 
 const doneT = o => (o.timeline.find(t => t.s === 'DELIVERED') || {t:lastT(o)}).t;
 const lastT = o => o.timeline[o.timeline.length - 1].t;
 const digits = p => String(p || '').replace(/\D/g,'').slice(-10);
+/* customer's name for WhatsApp, with respect: "M Kiran Reddy" -> "Kiran Garu". Initials and Mr/Mrs are skipped. */
+const garu = name => { const w = String(name || '').replace(/\./g, ' ').split(/\s+/).filter(x => /\p{L}/u.test(x) && !/^(mr|mrs|ms|dr|smt|garu)$/i.test(x));
+  let i = w.findIndex(x => x.length > 2); if (i < 0) i = 0; if (!w[i]) return 'Customer Garu';
+  const cap = x => /^[a-z]+$|^[A-Z]+$/.test(x) ? x[0].toUpperCase() + x.slice(1).toLowerCase() : x;
+  return (/^(sri|sree|shri)$/i.test(w[i]) && w[i+1] ? cap(w[i]) + ' ' + cap(w[i+1]) : cap(w[i])) + ' Garu'; };
+const garuFull = name => { const n = String(name || '').trim(); return !n ? 'Customer Garu' : /garu$/i.test(n) ? n : n + ' Garu'; };
 const waLink = (phone, text) => 'https://wa.me/91' + digits(phone) + '?text=' + encodeURIComponent(text);
 const iso = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0'); };
 const dayWords = date => { const t = iso(Date.now()), m = iso(Date.now() + 864e5), d = new Date(date + 'T12:00:00'); const w = d.toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'}); return (date === t ? 'Today, ' : date === m ? 'Tomorrow, ' : '') + w; };
@@ -388,7 +394,7 @@ function bulkList(s) {
   if (!l.length) return `<div class="card none">No bulk requests yet. They come from the Bulk orders form on the website.</div>`;
   return `<div class="stack">${l.map(e => `<div class="card stack"><div class="row between"><b>${esc(e.name)} · ${esc(e.id)}</b>${e.status === 'OPEN' ? pill('Waiting for your call','crit') : pill(e.closeNote ? e.closeNote : 'Closed','mut')}</div>
     <div class="small mut">${ago(e.created)} · ${esc(e.area || '')}${e.when ? ' · needed ' + esc(e.when) : ''}</div><div>${esc(e.need)}</div>
-    <div class="row" style="flex-wrap:wrap;gap:8px"><a class="btn sm" href="tel:${digits(e.phone)}">Call ${esc(e.phone)}</a><a class="btn sm" target="_blank" rel="noopener" href="${waLink(e.phone, 'Hello ' + e.name + ', this is Pakka Fresh about your bulk order request (' + e.id + ').')}">WhatsApp</a>
+    <div class="row" style="flex-wrap:wrap;gap:8px"><a class="btn sm" href="tel:${digits(e.phone)}">Call ${esc(e.phone)}</a><a class="btn sm" target="_blank" rel="noopener" href="${waLink(e.phone, 'Hello ' + garuFull(e.name) + ', this is Pakka Fresh about your bulk order request (' + e.id + ').')}">WhatsApp</a>
     ${e.status === 'OPEN' ? `<button class="btn sm pri" data-a="enqOrder" data-id="${e.id}">Make an order from this</button><button class="btn sm red" data-a="enqClose" data-id="${e.id}">Close request</button>` : ''}</div></div>`).join('')}</div>`;
 }
 
@@ -418,7 +424,7 @@ function nextCard(s, o) {
     <div class="row" style="flex-wrap:wrap;gap:8px">${b('delivered', 'Mark delivered')}${b('unreach', 'Customer not reachable', 'gh')}${isPaid(o) ? b('askReject', 'Cancel order', 'gh') : ''}${b('changeDriver', 'Change partner', 'gh')}</div></div>`;
   return `<div class="next wait"><h3>Delivered</h3><p>${d ? 'By ' + esc(d.name) + ' at ' + clock((o.timeline.find(t => t.s === 'DELIVERED') || o.timeline[o.timeline.length-1]).t) + '. ' : ''}${o.rating ? 'Customer rated ' + o.rating + ' out of 5.' : ''}</p>${o.src === 'walkin' ? '' : `<div class="row">${b('reopen', 'Not delivered yet, put it back', 'gh')}</div>`}</div>`;
 }
-function msgFor(o) { const n = o.addr.name.split(' ')[0], d = drv(o), st = stage(o);
+function msgFor(o) { const n = garu(o.addr.name), d = drv(o), st = stage(o);
   if (st === 'pend') return `Hello ${n}, your Pakka Fresh order ${o.id} for ${o.slot.day}, ${o.slot.label} is waiting for payment of ${money(o.bill.total)}. Please open pakkafresh.com, tap My orders and pay to confirm it.${o.pay.rejected ? ' We could not find the payment with reference ' + o.pay.rejected + '. Please check the number.' : ''}`;
   if (st === 'new') return `Hello ${n}, we have received your Pakka Fresh order ${o.id} for ${o.slot.day}, ${o.slot.label}. Items: ${itemsTxt(o)}. Total ${money(o.bill.total)}. Thank you!`;
   if (st === 'acc') return `Hello ${n}, your Pakka Fresh order ${o.id} is confirmed for ${o.slot.day}, ${o.slot.label}. Items: ${itemsTxt(o)}. Total ${money(o.bill.total)}${isPaid(o) && !isTest(o) ? ', payment received' + (o.pay.ref ? ' (ref ' + o.pay.ref + ')' : '') : ''}. The bill on your box has the same order ID. Thank you!`;
@@ -594,7 +600,7 @@ function customersTab(s) {
   const rep = all.filter(c => c.n > 1).length, newT = all.filter(c => today(c.first)).length;
   return `<div class="kpis">${kp(all.length, 'Customers')}${kp(rep, 'Repeat customers', all.length ? Math.round(rep / all.length * 100) + '% of all' : '')}${kp(newT, 'New today')}${kp(money(all.length ? Math.round(sum(all, c => c.amt) / all.length) : 0), 'Average spend per customer')}</div>
   <div class="tools"><input class="q" id="qc" data-lv="qc" data-live="1" type="search" placeholder="Search name, mobile or area" aria-label="Search customers"><span class="grow"></span><button class="btn sm gh" data-a="csvCust">Download CSV</button></div>
-  <div class="list scroll">${l.length ? `<table><thead><tr><th>Customer</th><th>Area</th><th class="r">Orders</th><th class="r">Spent</th><th>Last order</th><th></th></tr></thead><tbody>${l.map(c => `<tr><td><b>${esc(c.name)}</b> ${c.n > 1 ? pill('Repeat','ok') : ''}<div class="small mut num">${esc(c.phone)}</div></td><td>${esc(c.area)}</td><td class="num r">${c.n}${c.cx ? `<div class="small mut">${c.cx} cancelled</div>` : ''}</td><td class="num r"><b>${money(c.amt)}</b></td><td class="num" style="white-space:nowrap">${dstamp(c.last)}</td><td class="r" style="white-space:nowrap">${digits(c.phone) ? `<a class="btn sm gh" href="tel:${digits(c.phone)}">Call</a> <a class="btn sm gh" target="_blank" rel="noopener" href="${waLink(c.phone, 'Hello ' + c.name.split(' ')[0] + ', this is Pakka Fresh.')}">WhatsApp</a>` : ''}</td></tr>`).join('')}</tbody></table>` : `<div class="none">${all.length ? 'No customer matches that search.' : 'Customers appear here after their first order.'}</div>`}</div>`;
+  <div class="list scroll">${l.length ? `<table><thead><tr><th>Customer</th><th>Area</th><th class="r">Orders</th><th class="r">Spent</th><th>Last order</th><th></th></tr></thead><tbody>${l.map(c => `<tr><td><b>${esc(c.name)}</b> ${c.n > 1 ? pill('Repeat','ok') : ''}<div class="small mut num">${esc(c.phone)}</div></td><td>${esc(c.area)}</td><td class="num r">${c.n}${c.cx ? `<div class="small mut">${c.cx} cancelled</div>` : ''}</td><td class="num r"><b>${money(c.amt)}</b></td><td class="num" style="white-space:nowrap">${dstamp(c.last)}</td><td class="r" style="white-space:nowrap">${digits(c.phone) ? `<a class="btn sm gh" href="tel:${digits(c.phone)}">Call</a> <a class="btn sm gh" target="_blank" rel="noopener" href="${waLink(c.phone, 'Hello ' + garu(c.name) + ', this is Pakka Fresh.')}">WhatsApp</a>` : ''}</td></tr>`).join('')}</tbody></table>` : `<div class="none">${all.length ? 'No customer matches that search.' : 'Customers appear here after their first order.'}</div>`}</div>`;
 }
 
 /* ---------- Team: everyone who works at Pakka Fresh, with their details. Private: only admins can read these ---------- */
