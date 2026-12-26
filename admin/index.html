@@ -172,9 +172,9 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <script src="../assets/biz.js"></script>
 <script src="../appcore/core.js?v=20261226fast"></script>
 <script src="../appcore/lib/qrcode.js"></script>
-<script src="../appcore/pay.js?v=20261225rf"></script>
+<script src="../appcore/pay.js?v=20261226bill"></script>
 <script src="../appcore/map.js?v=20261226fast"></script>
-<script src="../appcore/print.js?v=20261225rf"></script>
+<script src="../appcore/print.js?v=20261226bill"></script>
 <script>
 (() => {
 const {esc, money, clock, ago, act, NODES, ITEM, CATS, CATALOG, idx, pill} = PF;
@@ -394,7 +394,7 @@ function msgFor(o) { const n = o.addr.name.split(' ')[0], d = drv(o), st = stage
   if (st === 'new') return `Hello ${n}, we have received your Pakka Fresh order ${o.id} for ${o.slot.day}, ${o.slot.label}. Items: ${itemsTxt(o)}. Total ${money(o.bill.total)}. Thank you!`;
   if (st === 'acc') return `Hello ${n}, your Pakka Fresh order ${o.id} is confirmed for ${o.slot.day}, ${o.slot.label}. Items: ${itemsTxt(o)}. Total ${money(o.bill.total)}${isPaid(o) && !isTest(o) ? ', payment received' + (o.pay.ref ? ' (ref ' + o.pay.ref + ')' : '') : ''}. The bill on your box has the same order ID. Thank you!`;
   if (st === 'road') return `Hello ${n}, your Pakka Fresh order ${o.id} is on the way${d ? ' with ' + d.name + (d.phone ? ' (' + d.phone + ')' : '') : ''}. It is already paid.`;
-  if (st === 'done') return `Hello ${n}, your Pakka Fresh order ${o.id} is delivered. Please put it in the fridge within an hour. Thank you for ordering!`;
+  if (st === 'done') return `Hello ${n}, your Pakka Fresh order ${o.id} is delivered. Thank you for ordering!`;
   const rs = o.pay.status; return `Hello ${n}, your Pakka Fresh order ${o.id} was cancelled${o.cancel && o.cancel.by === 'customer' ? ' at your request' : ''}.${rs === 'REFUND_DUE' && !o.pay.unconfirmed ? ' We are sending ' + money(PF.refundOf(o)) + ' back to you.' : rs === 'REFUNDED' && !isTest(o) ? ' We have refunded ' + money(PF.refundOf(o)) + '.' : ''}${rs === 'KEPT' ? ' ' + o.cancel.reason + '. As per our cancellation policy, no refund applies. Please call us if you have questions.' : o.cancel && o.cancel.by === 'customer' ? '' : ' Sorry for the trouble.'}`; }
 function detail(s) {
   if (ui.sel === '__new') return '<div class="scrim" data-a="close"></div>' + newOrderForm(s);
