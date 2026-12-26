@@ -61,8 +61,8 @@ a.btn{text-decoration:none;color:var(--ink)}
 <div id="app" style="display:contents"></div>
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
-<script src="../appcore/core.js?v=20261226drv"></script>
-<script src="../appcore/map.js?v=20261226drv"></script>
+<script src="../appcore/core.js?v=20261226eta"></script>
+<script src="../appcore/map.js?v=20261226eta"></script>
 <script>
 (() => {
 const {esc, money, act, NODES, idx, clock} = PF;
@@ -76,6 +76,7 @@ const W = {
   next:['Next stop','తర్వాతి స్టాప్'], of:['of','/'], nav:['Start navigation','దారి చూపించు'], call:['Call','కాల్'], wa:['WhatsApp','వాట్సాప్'],
   landmark:['Landmark','ల్యాండ్‌మార్క్'], note:['Customer note','కస్టమర్ నోట్'], inbox:['In the box','బాక్స్‌లో ఉన్నవి'], paid:['Already paid. Do not collect money.','డబ్బు చెల్లించారు. డబ్బు తీసుకోవద్దు.'],
   reached:['I have reached','నేను చేరుకున్నాను'], slide:['Slide after handing over','ఇచ్చాక పక్కకు జరపండి'], unreach:['Customer not answering','కస్టమర్ స్పందించడం లేదు'], told:['Outlet has been told. Tell them again','ఔట్‌లెట్‌కు చెప్పాం. మళ్లీ చెప్పండి'],
+  atpin:['You are at the customer’s pin. Tap “I have reached”.','మీరు కస్టమర్ పిన్ దగ్గర ఉన్నారు. “నేను చేరుకున్నాను” నొక్కండి.'],
   after:['After this','దీని తర్వాత'], first:['Go here first','ముందు ఇక్కడికి'], allmap:['Open all stops in Google Maps','అన్ని స్టాప్‌లు గూగుల్ మ్యాప్స్‌లో'],
   match:['Tick each box after you match its number with the bill.','బిల్లు నంబర్ సరిచూసి ప్రతి బాక్స్‌ను టిక్ చేయండి.'], start:['Start delivery','డెలివరీ మొదలుపెట్టు'], box1:['box','బాక్స్'], boxn:['boxes','బాక్స్‌లు'], tick:['Tick the boxes you are taking','తీసుకెళ్లే బాక్స్‌లను టిక్ చేయండి'], later:['Later orders','తర్వాతి ఆర్డర్లు'],
   none:['No deliveries right now','ఇప్పుడు డెలివరీలు లేవు'], noneOn:['A new order shows here with a sound. Keep this app open.','కొత్త ఆర్డర్ వస్తే ఇక్కడ సౌండ్‌తో కనిపిస్తుంది. యాప్ తెరిచి ఉంచండి.'], noneOff:['You are offline. Go online when you start work.','మీరు ఆఫ్‌లైన్‌లో ఉన్నారు. పని మొదలుపెట్టినప్పుడు ఆన్‌లైన్ చేయండి.'], goOn:['Go online','ఆన్‌లైన్ అవ్వండి'],
@@ -100,6 +101,8 @@ const bySlot = (a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : a.created 
 const self = () => PFMap.self && Date.now() - PFMap.self.t < 5*60e3 ? PFMap.self : null;
 const away = o => self() && o.addr.gps ? PFMap.km(self(), o.addr.gps) : null;
 const dist = k => k == null ? '' : k < 1 ? Math.max(10, Math.round(k*100)*10) + ' m' : k.toFixed(1) + ' km';
+/* by road with minutes when the road is known, else the straight distance */
+const far = o => { const r = PFMap.road(o.id); return r ? dist(r.k) + ' · ' + r.m + (te ? ' నిమి' : ' min') : dist(away(o)); };
 const items = o => `<ul>${o.items.map(x => `<li><b>${esc(PF.lineQty(x))}</b> ${esc(x.name)}</li>`).join('')}</ul>`;
 const pin = o => `${esc(o.addr.line)}, <b>${esc(area(o))}</b>`;
 
@@ -119,14 +122,14 @@ function goTab(road, pick) {
     : `<div class="empty"><h1>${w('none')}</h1><p class="mut">${PF.get().me.online ? w('noneOn') : w('noneOff')}</p>${PF.get().me.online ? '' : `<button class="btn pri" data-a="duty">${w('goOn')}</button>`}</div>`;
   const o = road[0], rest = road.slice(1), st = PF.riderStats(PF.get().me.uid).done;
   return `<div class="hero">${o.addr.gps ? PFMap.box(o.id) : `<div class="nopin">${w('nopin')}</div>`}</div><div class="pad">
-    <div class="meta"><span>${w('next')} · ${st + 1} ${w('of')} ${st + road.length}</span><b>${dist(away(o))}</b></div>
+    <div class="meta"><span>${w('next')} · ${st + 1} ${w('of')} ${st + road.length}</span><b>${far(o)}</b></div>
     <div><h1 class="who">${esc(o.addr.name)}</h1><p class="addr">${pin(o)}</p>${o.addr.landmark ? `<div class="mut">${w('landmark')}: ${esc(o.addr.landmark)}</div>` : ''}</div>
-    ${PFPlace.riderNote(o)}${o.note ? `<div class="cnote"><div class="small">${w('note')}</div>${esc(o.note)}</div>` : ''}
+    ${away(o) != null && away(o) < .12 && !(o.trip && o.trip.reached) ? `<div class="bar" style="border-radius:12px">${w('atpin')}</div>` : ''}${PFPlace.riderNote(o)}${o.note ? `<div class="cnote"><div class="small">${w('note')}</div>${esc(o.note)}</div>` : ''}
     <a class="btn nav block" href="${esc(maps(o))}" target="_blank" rel="noopener">${w('nav')}</a>
     <div class="row"><a class="btn grow" href="tel:${tel(o)}">${w('call')}</a><a class="btn grow" href="${esc(wa(o))}" target="_blank" rel="noopener">${w('wa')}</a></div>
     <div class="box"><div class="row between"><b>${o.id}</b><span class="small" style="font-weight:700">${by(o)}</span></div>${items(o)}<div class="small mut" style="margin-top:6px">${w('paid')}</div></div>
     <button class="btn red block" data-a="unreach" data-id="${o.id}">${o.unreachable ? w('told') : w('unreach')}</button>
-    ${rest.length ? `<div style="margin-top:8px"><h2 style="font-size:19px;margin-bottom:8px">${w('after')}</h2>${rest.map((x, i) => `<div class="stop"><b class="num">${st + i + 2}</b><div class="grow"><div class="nm">${esc(x.addr.name)}</div><div class="small mut">${esc(area(x))}${away(x) == null ? '' : ' · ' + dist(away(x))}<br>${by(x)}</div></div><button class="btn sm" data-a="first" data-id="${x.id}">${w('first')}</button></div>`).join('')}<a class="btn block" style="margin-top:4px" target="_blank" rel="noopener" href="${esc(mapsAll(road))}">${w('allmap')}</a></div>` : ''}</div>`; }
+    ${rest.length ? `<div style="margin-top:8px"><h2 style="font-size:19px;margin-bottom:8px">${w('after')}</h2>${rest.map((x, i) => `<div class="stop"><b class="num">${st + i + 2}</b><div class="grow"><div class="nm">${esc(x.addr.name)}</div><div class="small mut">${esc(area(x))}${far(x) ? ' · ' + far(x) : ''}<br>${by(x)}</div></div><button class="btn sm" data-a="first" data-id="${x.id}">${w('first')}</button></div>`).join('')}<a class="btn block" style="margin-top:4px" target="_blank" rel="noopener" href="${esc(mapsAll(road))}">${w('allmap')}</a></div>` : ''}</div>`; }
 const actBar = o => `<div class="act">${o.trip && o.trip.reached ? `<button class="slide" id="slide" data-id="${o.id}" aria-disabled="${ui.busy}"><i><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i><span>${w('slide')}</span></button>` : `<button class="btn pri block" data-a="reached" data-id="${o.id}" ${ui.busy ? 'disabled' : ''}>${w('reached')}</button>`}</div>`;
 function pickTab(pick) { const now = pick.filter(o => !PF.early(o)), later = pick.filter(PF.early);
   const row = o => `<button class="pk" role="checkbox" aria-checked="${!!ui.off[o.id]}" data-a="tick" data-id="${o.id}"><i><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span class="grow"><strong class="num">${o.id}</strong><br><b>${esc(o.addr.name)}</b>, ${esc(area(o))}<br><span class="small mut">${esc(o.slot.day)} · ${esc(o.slot.label)}</span><span style="display:block;margin-top:5px">${o.items.map(x => '<b>' + esc(PF.lineQty(x)) + '</b> ' + esc(x.name)).join('<br>')}</span></span></button>`;

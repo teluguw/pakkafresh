@@ -132,7 +132,7 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 .tl{list-style:none;margin:0;padding:0;font-size:14.5px}.tl li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}.tl li:first-child{border:0}
 /* delivery partners */
 .dgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}
-.dstat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.dstat{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin-top:12px}
 .dstat div{background:#F4F6F3;border-radius:10px;padding:8px 10px}.dstat b{display:block;font-family:var(--fd);font-size:20px}.dstat span{font-size:12px;color:var(--mut);font-weight:600}
 /* login, team (kept from the earlier dashboard) */
 .login{width:100%;text-align:left}.login .row{justify-content:space-between}
@@ -166,10 +166,10 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261226drv"></script>
+<script src="../appcore/core.js?v=20261226eta"></script>
 <script src="../appcore/lib/qrcode.js"></script>
 <script src="../appcore/pay.js?v=20261225rf"></script>
-<script src="../appcore/map.js?v=20261226drv"></script>
+<script src="../appcore/map.js?v=20261226eta"></script>
 <script src="../appcore/print.js?v=20261225rf"></script>
 <script>
 (() => {
@@ -196,6 +196,7 @@ const neverPaid = o => stage(o) === 'pend' || (stage(o) === 'cx' && o.pay.status
 const STG = {pend:['Waiting for payment','mut'], new:['New order','crit'], acc:['Accepted','warn'], road:['Out for delivery','info'], done:['Delivered','ok'], cx:['Cancelled','mut']};
 const stgPill = o => pill(STG[stage(o)][0], STG[stage(o)][1]);
 const drv = o => o.driver && o.driver.name ? o.driver : o.rider && o.rider.name ? o.rider : null;
+const doneT = o => (o.timeline.find(t => t.s === 'DELIVERED') || {t:lastT(o)}).t;
 const lastT = o => o.timeline[o.timeline.length - 1].t;
 const digits = p => String(p || '').replace(/\D/g,'').slice(-10);
 const waLink = (phone, text) => 'https://wa.me/91' + digits(phone) + '?text=' + encodeURIComponent(text);
@@ -216,13 +217,13 @@ const payTxt = o => { const p = o.pay.status; return p === 'KEPT' ? pill('No ref
 const partners = s => s.partners.filter(p => p.active !== false).map(p => ({pid:p.id, name:p.name, phone:p.phone, bike:p.bike}))
   .concat(s.riders.filter(r => r.approved !== false).map(r => ({pid:'r:' + r.id, name:r.name, phone:r.phone, bike:r.bike || '', off:!r.online})));
 /* where an order on the road is now: [words, tone]. crit = the owner should call the partner */
-function roadInfo(o) { const t = o.track, h = o.addr.gps, end = PF.slotEnd(o), late = end && Date.now() > end, out = (o.timeline.find(x => idx(x.s) >= 6) || {t:Date.now()}).t;
+function roadInfo(o) { const t = o.track, h = o.addr.gps, end = PF.slotEnd(o), late = end && Date.now() > end, e = PFMap.eta(o), will = !late && end && e != null && Date.now() + e*60e3 > end, out = (o.timeline.find(x => idx(x.s) >= 6) || {t:Date.now()}).t;
   if (o.trip && o.trip.reached) return ['At the customer’s place since ' + clock(o.trip.reached), Date.now() - o.trip.reached > 15*60e3 ? 'crit' : 'ok'];
   if (!o.riderId) return [late ? 'Slot time is over. No live location, call the partner' : 'No live location, he does not use the delivery app', late ? 'crit' : 'mut'];
   if (!t) return Date.now() - out < 2*60e3 ? ['Waiting for his location', 'mut'] : ['No location from his phone. Call him to switch on GPS', 'crit'];
-  const d = h ? (PFMap.km(t, h)*1.35).toFixed(1) + ' km away' : 'On the way', q = t.q ? ' · ' + t.q + (t.q > 1 ? ' stops' : ' stop') + ' before this' : '';
+  const d = h ? PFMap.roadKm(o).toFixed(1) + ' km away' : 'On the way', q = t.q ? ' · ' + t.q + (t.q > 1 ? ' stops' : ' stop') + ' before this' : '';
   if (!PFMap.fresh(t)) return [d + ' · location stopped at ' + clock(t.t), 'crit'];
-  return [d + q + (late ? ' · slot time is over' : ''), late ? 'crit' : 'info']; }
+  return [d + (e != null ? ' · reaches around ' + clock(Date.now() + e*60e3) : '') + q + (late ? ' · slot time is over' : will ? ' · will miss the slot' : ''), late || will ? 'crit' : 'info']; }
 function roadPanel(rd) { if (!rd.length) return ''; const bad = rd.filter(o => roadInfo(o)[1] === 'crit').length;
   return `<div class="roadp"><div class="card" style="padding:0;overflow:hidden">${PFMap.box('all', true)}</div><div class="card"><div class="row between"><b>On the road now</b>${bad ? pill(bad + ' need a call', 'crit') : pill('No problems', 'ok')}</div><ul class="feed" style="margin-top:8px">${rd.slice().sort((a, b) => ((a.track || {}).q || 0) - ((b.track || {}).q || 0)).map(o => { const d = drv(o) || {name:'Partner'}, i = roadInfo(o); return `<li style="flex-wrap:wrap"><button class="link" style="padding:0" data-a="sel" data-id="${o.id}">${o.id}</button><span class="small grow">${esc(d.name)} to ${esc(o.addr.name)}, ${esc(areaName(o))}</span>${d.phone ? `<a class="btn sm" href="tel:${digits(d.phone)}">Call ${esc(d.name.split(' ')[0])}</a>` : ''}<span class="small rdi ${i[1]}" style="flex-basis:100%">${esc(i[0])}</span></li>`; }).join('')}</ul></div></div>`; }
 /* what the dashboard shows: everything placed after "Start fresh" (Settings), unless the older entries are switched back on */
@@ -532,12 +533,12 @@ function payTab(s) {
 function ridersTab(s) {
   const pr = s.riders.filter(r => r.approved === false), os = s.orders;
   const stat = name => { const l = os.filter(o => drv(o) && drv(o).name === name), done = l.filter(o => stage(o) === 'done'), td = done.filter(o => today(lastT(o)));
-    return {acc:l.filter(o => stage(o) === 'acc'), road:l.filter(o => stage(o) === 'road'), td:td.length, tdAmt:sum(td, o => o.bill.total), all:done.length}; };
+    return {acc:l.filter(o => stage(o) === 'acc'), road:l.filter(o => stage(o) === 'road'), td:td.length, ot:done.filter(o => PF.slotEnd(o) && doneT(o) <= PF.slotEnd(o)).length, od:done.filter(o => PF.slotEnd(o)).length, tdAmt:sum(td, o => o.bill.total), all:done.length}; };
   const card = (p, app) => { const st = stat(p.name), on = app ? !!p.online : p.active !== false, busy = st.road.length;
     return `<div class="card" style="${on ? '' : 'opacity:.66'}"><div class="row between" style="align-items:flex-start"><div class="row" style="gap:12px;min-width:0"><span class="av" aria-hidden="true">${esc((p.name || '?').trim().split(/\s+/).map(w => w[0]).slice(0,2).join('').toUpperCase())}</span><div style="min-width:0"><b style="font-size:16px">${esc(p.name)}</b><div class="small mut num">${esc(p.phone)}${p.bike ? ' · ' + esc(p.bike) : ''}</div></div></div>
       <button class="sw ${on ? 'on' : ''}" data-a="${app ? 'online' : 'partnerOn'}" data-id="${p.id}" role="switch" aria-checked="${on}" aria-label="${esc(p.name)} working today"></button></div>
       <div style="margin-top:10px">${!on ? pill('Off today','mut') : busy ? pill('On delivery · ' + busy,'info') : st.acc.length ? pill('Assigned · ' + st.acc.length + ' to pick up','warn') : pill('Free','ok')}${app ? ' <span class="small mut">delivery app</span>' : ''}</div>
-      <div class="dstat"><div><b class="num">${st.road.length + st.acc.length}</b><span>Active now</span></div><div><b class="num">${st.td}</b><span>Delivered today</span></div><div><b class="num">${st.all}</b><span>All deliveries</span></div></div>
+      <div class="dstat"><div><b class="num">${st.road.length + st.acc.length}</b><span>Active now</span></div><div><b class="num">${st.td}</b><span>Delivered today</span></div><div><b class="num">${st.all}</b><span>All deliveries</span></div><div><b class="num">${st.od ? st.ot + ' of ' + st.od : '–'}</b><span>On time</span></div></div>
       ${st.road.concat(st.acc).length ? `<ul class="feed" style="margin-top:10px">${st.road.concat(st.acc).map(o => `<li><button class="link" style="padding:0" data-a="sel" data-id="${o.id}">${o.id}</button><span class="small mut">${esc(areaName(o))} · ${esc(o.slot.label)}</span>${stgPill(o)}</li>`).join('')}</ul>` : ''}
       <div class="row between" style="margin-top:12px"><span class="small mut">Order value delivered today: <b class="num" style="color:var(--ink)">${money(st.tdAmt)}</b></span><div class="row" style="gap:8px">${p.phone ? `<a class="btn sm gh" href="tel:${digits(p.phone)}">Call</a>` : ''}${app ? (PF.live ? `<button class="btn sm red" data-a="deny" data-k="riders" data-id="${p.id}">Remove</button>` : '') : `<button class="btn sm red" data-a="partnerDel" data-id="${p.id}">Remove</button>`}</div></div></div>`; };
   const ok = s.riders.filter(r => r.approved !== false), free = os.filter(o => stage(o) === 'acc' && !drv(o)).length;

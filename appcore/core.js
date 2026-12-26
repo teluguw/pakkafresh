@@ -389,7 +389,7 @@ const act = {
   riderGo: (id, rid) => ord(id, o => { if (o.riderId !== rid || idx(o.status) < 2 || idx(o.status) > 5) return 'state'; o.packed = true; setSt(o, 'OUT_FOR_DELIVERY'); o.trip = {start:now(), dur:TRIP_MS}; return 'ok'; }),
   /* delivery app: where the partner is now. Kept on the order only while it is on the way */
   /* q = how many deliveries he makes before this one, so the customer is not given a wrong time */
-  riderAt: (id, p, q) => drv.patch(id, {track:{lat:p.lat, lng:p.lng, t:p.t, q:q || 0}}).catch(e => console.error(e)),
+  riderAt: (id, p, q, rd) => drv.patch(id, {track:Object.assign({lat:p.lat, lng:p.lng, t:p.t, q:q || 0}, rd)}).catch(e => console.error(e)),
   /* delivery app: he is at the customer's place */
   riderReached: (id, rid) => ord(id, o => { if (o.riderId !== rid || idx(o.status) < 6 || idx(o.status) > 8) return 'state'; o.trip = Object.assign({}, o.trip, {reached:now()}); return 'ok'; }),
   /* delivery app: handed over. at = the phone's position, off = metres from the customer's pin. Kept as proof of delivery */
