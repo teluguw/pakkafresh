@@ -89,7 +89,7 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261226eta"></script>
+<script src="../appcore/core.js?v=20261226otw"></script>
 <script src="../appcore/lib/qrcode.js"></script>
 <script src="../appcore/pay.js?v=20261225rf"></script>
 <script src="../appcore/map.js?v=20261226eta"></script>
@@ -173,7 +173,7 @@ function track(s) {
   return `<div class="stack">
     <div class="hero" style="${cx?'background:#3A4640':''}"><div class="small" style="color:#CFE5D7">${o.id} · ${esc(o.slot.day)}, ${esc(o.slot.label)}</div><h1>${i >= 6 && i < 9 && !cx ? (o.trip && o.trip.reached ? 'At your door' : PFMap.eta(o) != null ? 'Arriving in ' + PFMap.eta(o) + ' min' : h[0]) : h[0]}</h1><p>${sub}</p></div>
     ${PFPay.idCard(o)}${PFPay.html(o)}${PFMap.track(o)}
-    ${r && !cx && i < 9 ? `<div class="card row between"><div><b>${esc(r.name)}</b><div class="small mut">Your delivery partner${r.bike ? ' · ' + esc(r.bike) : ''}</div></div>${r.phone ? `<a class="tel num" href="tel:${esc(String(r.phone).replace(/\s/g,''))}">Call ${esc(r.phone)}</a>` : ''}</div>` : ''}
+    ${i >= 2 && i < 6 && !cx ? '<div class="card small mut">Live tracking starts when your order is on the way.</div>' : ''}${r && !cx && i >= 6 && i < 9 ? `<div class="card row between"><div><b>${esc(r.name)}</b><div class="small mut">Your delivery partner${r.bike ? ' · ' + esc(r.bike) : ''}</div></div>${r.phone ? `<a class="tel num" href="tel:${esc(String(r.phone).replace(/\s/g,''))}">Call ${esc(r.phone)}</a>` : ''}</div>` : ''}
     ${steps}${rate}
     <div class="card stack"><b>Items</b>${o.items.map(x => `<div class="row between"><span>${esc(PF.lineQty(x))} ${esc(x.name)}</span><span class="num">${money(PF.lineAmt(x))}</span></div>`).join('')}
       <div class="row between" style="border-top:1px dashed var(--line);padding-top:10px"><b>Total</b><b class="num">${money(o.bill.total)}</b></div>

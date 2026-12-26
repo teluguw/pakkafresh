@@ -416,7 +416,7 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 </div>
 
 <script src="/appcore/config.js?v=20261222live"></script>
-<script src="/appcore/core.js?v=20261226eta"></script>
+<script src="/appcore/core.js?v=20261226otw"></script>
 <script src="/appcore/lib/qrcode.js"></script>
 <script src="/appcore/pay.js?v=20261225rf"></script>
 <script src="/appcore/map.js?v=20261226eta"></script>
@@ -625,7 +625,7 @@ function trackPaint(){
   const step=(k,n,on)=>`<li class="${on?'d':''}"><span>${n}</span>${on?at(k):''}</li>`;
   const head=s==='cx'?['Order cancelled',esc(o.cancel&&o.cancel.reason||'')]:s==='done'?['Delivered','Thank you for ordering from Pakka Fresh.']:s==='road'?[o.trip&&o.trip.reached?'At your door':PFMap.eta(o)!=null?`Arriving in ${PFMap.eta(o)} min`:'On the way',d?`With ${esc(d.name)}.`:'']:s==='pay'?['Payment pending',`For ${esc(o.slot.day)}, ${esc(o.slot.label)}.`]:PF.idx(o.status)>=2?['Order confirmed',`Booked for ${esc(o.slot.day)}, ${esc(o.slot.label)}.`]:['Order placed',`For ${esc(o.slot.day)}, ${esc(o.slot.label)}.`];
   const out=`<div class="okh"><div class="ck ${s==='cx'?'cx':''}" aria-hidden="true">${s==='cx'?'×':s==='pay'?'₹':'✓'}</div><div><h2 id="okT">${head[0]}</h2><p class="note">Order <b>${esc(o.id)}</b> · ${head[1]}</p></div></div>
-    ${PFPay.idCard(o)}${PFPay.html(o)}${s==='road'?PFMap.track(o):''}
+    ${PFPay.idCard(o)}${PFPay.html(o)}${s==='road'?PFMap.track(o):s==='new'&&PF.idx(o.status)>=2?'<p class="note" style="text-align:center">Live tracking starts when your order is on the way.</p>':''}
     ${s!=='cx'&&s!=='pay'?`<div class="cd"><h3>Status</h3><ol class="tl" aria-live="polite">${step('new','Order placed',true)}${step('acc','Confirmed',PF.idx(o.status)>=2)}${step('road','On the way',s==='road'||s==='done')}${step('done','Delivered',s==='done')}</ol></div>`:''}
     ${d&&s==='road'?`<div class="cd"><h3>Your delivery partner</h3><div class="drv"><div><b>${esc(d.name)}</b>${d.bike?`<br><small class="note">${esc(d.bike)}</small>`:''}</div>${d.phone?`<a href="tel:${String(d.phone).replace(/\D/g,'')}">Call ${esc(d.phone)}</a>`:''}</div></div>`:''}
     <div class="cd"><h3>Items</h3>${o.items.map(x=>`<div class="ln" style="grid-template-columns:1fr auto"><span>${esc(PF.lineQty(x))} ${esc(x.name)}</span><b style="text-align:right">${inr(PF.lineAmt(x))}</b></div>`).join('')}</div>
