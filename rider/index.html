@@ -146,6 +146,8 @@ function render() {
   const id = s.me.uid, mine = s.orders.filter(o => o.riderId === id), my = mine.filter(o => idx(o.status) >= 2 && idx(o.status) <= 8);
   const road = plan(my.filter(o => idx(o.status) >= 6)), pick = my.filter(o => idx(o.status) < 6).sort(bySlot), done = mine.filter(o => idx(o.status) >= 9 && new Date(doneAt(o)).toDateString() === new Date().toDateString()).sort((a, b) => doneAt(b) - doneAt(a));
   cur = road;
+  /* the dashboard shows whether he uses the Android app (tracks in the background) or only the browser */
+  const via = window.PFAndroid && PFAndroid.share ? 'app' : 'web'; if (s.me.via !== via && !ui.via) { ui.via = 1; act.setRider(id, {via}); }
   if (known && my.some(o => !known.includes(o.id))) { toast(w('tNew')); if (window.PFAndroid && PFAndroid.alert) PFAndroid.alert('New delivery', 'Open the app to see the address'); PF.beep(); setTimeout(PF.beep, 300); if (!road.length) ui.tab = 'pick'; }
   known = my.map(o => o.id);
   if (window.PFAndroid && PFAndroid.online) PFAndroid.online(!!s.me.online);
