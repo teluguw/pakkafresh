@@ -24,7 +24,6 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/favicon-64.png">
-<link rel="preload" as="image" href="/assets/brand/logo-row-320.webp">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -283,14 +282,21 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 .btn.red{background:#fff;color:var(--wine);border:1.5px solid #e7c3c8}
 #intro{position:fixed;inset:0;z-index:30;background:var(--paper);display:grid;place-items:center;transition:opacity .55s ease,visibility .55s;cursor:pointer}
 #intro.out{opacity:0;visibility:hidden;pointer-events:none}
-#intro img{height:clamp(170px,34vh,300px);width:auto;max-width:78vw;opacity:0;transform:translateY(10px) scale(.97);transition:opacity .8s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
-#intro.in img{opacity:1;transform:none}
+#intro img{height:clamp(170px,34vh,300px);width:auto;max-width:78vw;animation:introIn .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes introIn{from{opacity:.2;transform:translateY(10px) scale(.97)}}
 /* room kept for parts that the script fills, so the page does not jump while it loads */
 :root{--tabh:83px}@media(min-width:860px){:root{--tabh:87px}}
 #bf:empty{min-height:62px}#list:empty{min-height:900px}
 </style>
 </head>
 <body>
+<!-- ============ INTRO: first in the page, so the logo paints with the first bytes and never waits for the shop's scripts ============ -->
+<div id="intro" hidden aria-label="Pakka Fresh. Cut fresh, never frozen. Tap to skip.">
+  <img src="/assets/brand/logo-360.webp" width="360" height="495" alt="Pakka Fresh. Cut fresh, never frozen." fetchpriority="high" decoding="sync">
+</div>
+<script>/* once per visit. If the shop's scripts never arrive, the intro still leaves after 5 seconds */
+(function(){var e=document.getElementById('intro'),seen=false;try{seen=sessionStorage.getItem('pf-intro')==='1';sessionStorage.setItem('pf-intro','1')}catch(x){}
+if(seen)return;e.hidden=false;window.PF_INTRO=Date.now();setTimeout(function(){if(window.PF_INTRO)e.classList.add('out')},5000)})()</script>
 <div id="page">
 
 <!-- ============ HEADER ============ -->
@@ -397,10 +403,6 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
   </div>
 </div>
 
-<!-- ============ INTRO ============ -->
-<div id="intro" hidden aria-label="Pakka Fresh. Cut fresh, never frozen. Tap to skip.">
-  <img src="/assets/brand/logo-520s.webp" width="520" height="714" alt="Pakka Fresh. Cut fresh, never frozen.">
-</div>
 
 <script src="/appcore/config.js?v=20261222live"></script>
 <script src="/appcore/core.js?v=20261226fast"></script>
@@ -419,16 +421,15 @@ const layers=['#co','#ok','#mine','#bulk'],anyOpen=()=>layers.some(id=>!$(id).hi
 const toast=m=>{let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=m;t.className='on';clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',2600)};
 
 /* ---------- intro: the logo fades in, holds, then the menu shows. Once per visit; a tap skips it ---------- */
-function intro(){
-  const el=$('#intro');let done=false;
-  el.hidden=false;el.classList.remove('out','in');lock(true);
+function intro(from){
+  const el=$('#intro'),t0=window.PF_INTRO||0;let done=false;window.PF_INTRO=0;
+  el.hidden=false;el.classList.remove('out');lock(true);
   const end=()=>{if(done)return;done=true;el.classList.add('out');setTimeout(()=>{el.hidden=true;if(!anyOpen())lock(false)},560)};
   el.onclick=end;
-  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('in')));
-  setTimeout(end,RM?700:1300);
+  /* the first time, the wait counts from when the logo appeared, not from when this script ran */
+  setTimeout(end,Math.max(150,(RM?700:1300)-(from===1&&t0?Date.now()-t0:0)));
 }
-let seen=false;try{seen=sessionStorage.getItem('pf-intro')==='1';sessionStorage.setItem('pf-intro','1')}catch(e){}
-if(!seen)intro();
+if(window.PF_INTRO)intro(1);
 
 /* ---------- everything below comes from the dashboard: menu, rates, stock, areas, fees, payment methods ---------- */
 const LAUNCH=window.PF_LAUNCH||0,OPENS=window.PF_ORDERS||0;let pre=Date.now()<OPENS;
