@@ -216,10 +216,10 @@ window.PFPlace = {local, places, guess, open, saved, line:lineOf, find, check, i
 
 /* ---------- live delivery map ---------- */
 const fresh = t => t && Date.now() - t.t < 4*60e3;
-function status(o) { const t = o.track, h = o.addr.gps; if (!t) return 'The live location shows here when the delivery partner shares it.';
+function status(o) { const t = o.track, h = o.addr.gps; if (o.trip && o.trip.reached) return '<b>Your delivery partner has reached</b><br><span style="color:#5b665f">Please keep your phone with you.</span>'; if (!t) return 'The live location shows here when the delivery partner shares it.';
   const secs = Math.round((Date.now() - t.t)/1000), when = secs < 60 ? 'just now' : Math.round(secs/60) < 60 ? Math.round(secs/60) + ' min ago' : 'at ' + PF.clock(t.t);
   if (!h) return 'Updated ' + when; const d = km(t, h)*1.35;
-  return (d < .2 ? '<b>Almost there</b>' : '<b>' + d.toFixed(1) + ' km away</b>' + (fresh(t) ? ' · about ' + Math.max(2, Math.ceil(d/20*60) + 1) + ' min' : '')) + '<br><span style="color:#5b665f">' + (fresh(t) ? 'Updated ' : 'Last seen ') + when + '</span>'; }
+  return (d < .2 && !t.q ? '<b>Almost there</b>' : '<b>' + d.toFixed(1) + ' km away</b>' + (t.q ? ' · ' + t.q + (t.q > 1 ? ' deliveries' : ' delivery') + ' before yours' : fresh(t) ? ' · about ' + Math.max(2, Math.ceil(d/20*60) + 1) + ' min' : '')) + '<br><span style="color:#5b665f">' + (fresh(t) ? 'Updated ' : 'Last seen ') + when + '</span>'; }
 const nodes = {};
 /* html for a map box; the real map is kept aside and put back after every repaint, so it never flickers or resets */
 const box = (key, tall) => `<div class="pfm ${tall ? 'tall' : ''}" data-pfm="${esc(key)}"></div>`;
@@ -234,6 +234,9 @@ function data(key) { const s = PF.get(), idx = PF.idx, pts = [];
 function draw(n) { const d = data(n.key), ids = {}; let sig = '';
   d.pts.forEach(x => { ids[x.id] = 1; sig += x.id + x.p.lat.toFixed(4) + x.p.lng.toFixed(4); const m = n.mk[x.id]; if (m) { m.setLatLng([x.p.lat, x.p.lng]); if (m._c !== x.c) { m.setIcon(icon(x.c, x.t)); m._c = x.c; } } else { const k = n.mk[x.id] = L.marker([x.p.lat, x.p.lng], {icon:icon(x.c, x.t), zIndexOffset:x.c[0] === 'r' ? 500 : 0}).addTo(n.map).bindPopup(esc(x.t)); k._c = x.c; } });
   Object.keys(n.mk).forEach(k => { if (!ids[k]) { n.mk[k].remove(); delete n.mk[k]; } });
+  /* one order: a dashed line from the partner to the door. It shows the direction, not the road */
+  const h = d.o && d.pts.find(x => x.c === 'h'), r = d.o && d.pts.find(x => x.c[0] === 'r');
+  if (h && r) { const ll = [[r.p.lat, r.p.lng], [h.p.lat, h.p.lng]]; if (n.ln) n.ln.setLatLngs(ll); else n.ln = L.polyline(ll, {color:'#14633B', weight:4, opacity:.75, dashArray:'2 9', interactive:false}).addTo(n.map); } else if (n.ln) { n.ln.remove(); n.ln = null; }
   if (sig !== n.sig && !n.held) { n.sig = sig; if (d.pts.length > 1) n.map.fitBounds(d.pts.map(x => [x.p.lat, x.p.lng]), {padding:[46,46], maxZoom:16, animate:false}); else if (d.pts.length) n.map.setView([d.pts[0].p.lat, d.pts[0].p.lng], 16, {animate:false}); else if (d.o && GEO[d.o.addr.area]) n.map.setView(GEO[d.o.addr.area], 14, {animate:false}); }
   if (n.cap) { const h = d.o ? (n.key !== 'all' && PF.idx(d.o.status) >= 6 && PF.idx(d.o.status) <= 8 && !PFMap.self ? status(d.o) : '') : ''; if (n.cap.innerHTML !== h) n.cap.innerHTML = h; n.cap.hidden = !h; } }
 let mounting = false;
@@ -251,7 +254,9 @@ const track = o => PF.idx(o.status) >= 6 && PF.idx(o.status) <= 8 && (o.riderId 
 /* ---------- the delivery partner's phone: share its position while an order is on the way ---------- */
 const share = {on:false, err:'', id:null, last:null, lock:null};
 function got(lat, lng) { const c = {lat:+lat.toFixed(5), lng:+lng.toFixed(5), t:Date.now()}, was = share.on; PFMap.self = c; share.on = true; share.err = '';
-  const l = share.last, list = share.ids().slice(0, 8), key = list.join(); if (list.length && (!l || l.key !== key || c.t - l.t > 120e3 || (c.t - l.t > 25e3 && km(l, c) > .05))) { share.last = Object.assign({key}, c); list.forEach(id => PF.act.riderAt(id, c)); } if (!was && share.changed) share.changed(); }
+  /* the next stop hears from him about every 15 s while he moves, the later stops every 60 s, which keeps the database use low */
+  const l = share.last, list = share.ids().slice(0, 8), key = list.join(), all = !l || l.key !== key || c.t - l.all > 60e3;
+  if (list.length && (all || (c.t - l.t > 14e3 && km(l, c) > .03))) { share.last = Object.assign({key}, c, {all:all ? c.t : l.all}); (all ? list : list.slice(0, 1)).forEach((id, i) => PF.act.riderAt(id, c, i)); } if (!was && share.changed) share.changed(); }
 /* the Android delivery app finds the position itself, so tracking goes on while Google Maps is open or the screen is off */
 const app = window.PFAndroid && window.PFAndroid.share ? window.PFAndroid : null;
 window.PFNative = {at:(lat, lng) => { if (share.ids && share.ids().length) got(lat, lng); }, err:m => { share.on = false; share.err = m; if (share.changed) share.changed(); }};
@@ -264,5 +269,5 @@ function shareWith(getIds) {
   share.id = navigator.geolocation.watchPosition(p => got(p.coords.latitude, p.coords.longitude),
     e => { share.on = false; share.err = e.code === 1 ? 'Location is blocked. Allow location for this app in your phone settings, so the customer can track you.' : 'GPS is off or weak. Switch on location.'; if (e.code === 1) { navigator.geolocation.clearWatch(share.id); share.id = null; } if (share.changed) share.changed(); }, {enableHighAccuracy:true, maximumAge:10000, timeout:30000});
 }
-window.PFMap = {box, track, status, share, shareWith, self:null, km};
+window.PFMap = {box, track, status, fresh, share, shareWith, self:null, km};
 })();

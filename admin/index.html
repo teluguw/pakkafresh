@@ -48,6 +48,7 @@ body{display:flex;flex-direction:column;background:#F4F6F3}
 .alert b{font-family:var(--fd);font-size:18px}.alert span{color:#FAD7DA;font-size:14px}
 .alert .btn{border-color:transparent}.alert .btn.pri{background:#fff;color:#8F1820}.alert .btn.gh{background:transparent;border-color:rgba(255,255,255,.5);color:#fff}
 /* KPI tiles */
+.roadp{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;margin-bottom:16px;align-items:start}@media(max-width:900px){.roadp{grid-template-columns:minmax(0,1fr)}}.rdi{font-weight:700}.rdi.crit{color:#A01620}.rdi.ok{color:var(--leaf2)}.rdi.info{color:var(--info)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
 .kpi span{display:block;font-size:12.5px;color:var(--mut);font-weight:700;letter-spacing:.02em}
@@ -165,10 +166,10 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261226c10"></script>
+<script src="../appcore/core.js?v=20261226drv"></script>
 <script src="../appcore/lib/qrcode.js"></script>
 <script src="../appcore/pay.js?v=20261225rf"></script>
-<script src="../appcore/map.js?v=20261225sg"></script>
+<script src="../appcore/map.js?v=20261226drv"></script>
 <script src="../appcore/print.js?v=20261225rf"></script>
 <script>
 (() => {
@@ -213,7 +214,17 @@ const isTest = o => !!o.pay.test;
 const payTxt = o => { const p = o.pay.status; return p === 'KEPT' ? pill('No refund due','mut') : p === 'REFUNDED' ? pill(PF.refundOf(o) < o.bill.total ? 'Refunded ' + money(PF.refundOf(o)) : 'Refunded','mut') : p === 'VERIFY' ? pill('Check payment','crit') : p === 'REFUND_DUE' ? pill('Refund to send','crit') : isTest(o) ? pill('Test payment','warn') : isPaid(o) ? pill('Paid','ok') : pill('Not paid','mut'); };
 /* every delivery partner the outlet can pick: the roster typed in the dashboard, plus riders registered in the delivery app */
 const partners = s => s.partners.filter(p => p.active !== false).map(p => ({pid:p.id, name:p.name, phone:p.phone, bike:p.bike}))
-  .concat(s.riders.filter(r => r.approved !== false).map(r => ({pid:'r:' + r.id, name:r.name, phone:r.phone, bike:r.bike || ''})));
+  .concat(s.riders.filter(r => r.approved !== false).map(r => ({pid:'r:' + r.id, name:r.name, phone:r.phone, bike:r.bike || '', off:!r.online})));
+/* where an order on the road is now: [words, tone]. crit = the owner should call the partner */
+function roadInfo(o) { const t = o.track, h = o.addr.gps, end = PF.slotEnd(o), late = end && Date.now() > end, out = (o.timeline.find(x => idx(x.s) >= 6) || {t:Date.now()}).t;
+  if (o.trip && o.trip.reached) return ['At the customer’s place since ' + clock(o.trip.reached), Date.now() - o.trip.reached > 15*60e3 ? 'crit' : 'ok'];
+  if (!o.riderId) return [late ? 'Slot time is over. No live location, call the partner' : 'No live location, he does not use the delivery app', late ? 'crit' : 'mut'];
+  if (!t) return Date.now() - out < 2*60e3 ? ['Waiting for his location', 'mut'] : ['No location from his phone. Call him to switch on GPS', 'crit'];
+  const d = h ? (PFMap.km(t, h)*1.35).toFixed(1) + ' km away' : 'On the way', q = t.q ? ' · ' + t.q + (t.q > 1 ? ' stops' : ' stop') + ' before this' : '';
+  if (!PFMap.fresh(t)) return [d + ' · location stopped at ' + clock(t.t), 'crit'];
+  return [d + q + (late ? ' · slot time is over' : ''), late ? 'crit' : 'info']; }
+function roadPanel(rd) { if (!rd.length) return ''; const bad = rd.filter(o => roadInfo(o)[1] === 'crit').length;
+  return `<div class="roadp"><div class="card" style="padding:0;overflow:hidden">${PFMap.box('all', true)}</div><div class="card"><div class="row between"><b>On the road now</b>${bad ? pill(bad + ' need a call', 'crit') : pill('No problems', 'ok')}</div><ul class="feed" style="margin-top:8px">${rd.slice().sort((a, b) => ((a.track || {}).q || 0) - ((b.track || {}).q || 0)).map(o => { const d = drv(o) || {name:'Partner'}, i = roadInfo(o); return `<li style="flex-wrap:wrap"><button class="link" style="padding:0" data-a="sel" data-id="${o.id}">${o.id}</button><span class="small grow">${esc(d.name)} to ${esc(o.addr.name)}, ${esc(areaName(o))}</span>${d.phone ? `<a class="btn sm" href="tel:${digits(d.phone)}">Call ${esc(d.name.split(' ')[0])}</a>` : ''}<span class="small rdi ${i[1]}" style="flex-basis:100%">${esc(i[0])}</span></li>`; }).join('')}</ul></div></div>`; }
 /* what the dashboard shows: everything placed after "Start fresh" (Settings), unless the older entries are switched back on */
 function view(raw) { const s = Object.assign({}, raw), from = ui.old ? 0 : (raw.settings.resetAt || 0);
   s.orders = raw.orders.filter(o => o.created >= from); s.enquiries = raw.enquiries.filter(e => e.created >= from); s.hidden = raw.orders.length - s.orders.length;
@@ -239,7 +250,7 @@ const inRange = (t, r) => r === 'all' ? true : r === '0' ? t >= dayStart(0) : r 
 function ocard(s, o) {
   const st = stage(o), d = drv(o), ps = partners(s);
   const acts = st === 'new' && o.pay.status === 'VERIFY' ? `<button class="btn pri" data-a="sel" data-id="${o.id}">Check payment and accept</button>` : st === 'new' ? `<button class="btn pri" data-a="accept" data-id="${o.id}">Accept</button><button class="btn red" data-a="askReject" data-id="${o.id}">Reject</button>`
-    : st === 'acc' ? (d ? `<button class="btn blue" data-a="dispatch" data-id="${o.id}">Send out with ${esc(d.name.split(' ')[0])}</button>` : ps.length ? `<select data-assign="${o.id}" aria-label="Assign a delivery partner to ${o.id}"><option value="">Assign delivery partner…</option>${ps.map(p => `<option value="${esc(p.pid)}">${esc(p.name)}</option>`).join('')}</select>` : `<button class="btn gh" data-a="sel" data-id="${o.id}">Assign delivery partner</button>`)
+    : st === 'acc' ? (d ? `<button class="btn blue" data-a="dispatch" data-id="${o.id}">Send out with ${esc(d.name.split(' ')[0])}</button>` : ps.length ? `<select data-assign="${o.id}" aria-label="Assign a delivery partner to ${o.id}"><option value="">Assign delivery partner…</option>${ps.map(p => `<option value="${esc(p.pid)}">${esc(p.name)}${p.off ? ' (offline)' : ''}</option>`).join('')}</select>` : `<button class="btn gh" data-a="sel" data-id="${o.id}">Assign delivery partner</button>`)
     : st === 'road' ? `<button class="btn pri" data-a="delivered" data-id="${o.id}">Mark delivered</button>` : '';
   return `<div class="oc ${ui.sel === o.id ? 'sel' : ''}" data-a="sel" data-id="${o.id}">
     <div class="t"><b>${o.id}</b><span>${st === 'done' || st === 'cx' ? clock(lastT(o)) : ago(o.created)}</span></div>
@@ -250,6 +261,7 @@ function ocard(s, o) {
     <div class="slot">${esc(o.slot.day)} · ${esc(o.slot.label)}</div>
     <div class="m"><b class="num">${money(o.bill.total)}</b><span>${st === 'cx' ? stgPill(o) : payTxt(o)}</span></div>
     ${d && st !== 'new' && st !== 'cx' ? `<div class="small mut" style="margin-top:6px">${st === 'done' ? 'Delivered by' : st === 'road' ? 'With' : 'Assigned to'} <b style="color:var(--ink)">${esc(d.name)}</b></div>` : ''}
+    ${st === 'road' ? `<div class="small rdi ${roadInfo(o)[1]}" style="margin-top:6px">${esc(roadInfo(o)[0])}</div>` : ''}
     ${acts ? `<div class="acts" data-stop="1">${acts}</div>` : ''}</div>`;
 }
 /* ---------- order alerts on this device, also when the dashboard is closed (web push through the payment server) ---------- */
@@ -283,7 +295,7 @@ function liveTab(s) {
   return `${alBar()}${payOff(s)}${nw.length ? `<div class="alert" role="alert"><div class="grow"><b>${nw.length} new order${nw.length > 1 ? 's' : ''} waiting for you</b><br><span>${esc(nw[0].id)} · ${esc(nw[0].addr.name)} · ${money(nw[0].bill.total)} · ${esc(nw[0].slot.day)}, ${esc(nw[0].slot.label)}</span></div>${nw[0].pay.status === 'VERIFY' ? `<button class="btn pri" data-a="sel" data-id="${nw[0].id}">Check payment and accept</button>` : `<button class="btn pri" data-a="accept" data-id="${nw[0].id}">Accept ${esc(nw[0].id)}</button><button class="btn gh" data-a="sel" data-id="${nw[0].id}">View order</button>`}</div>` : ''}
   <div class="kpis">${kp(nw.length, 'Waiting to accept', nw.length ? 'oldest ' + ago(nw[0].created) : 'nothing pending', nw.length ? 'hot' : '')}${kp(ac.length, 'Accepted, to send out', ac.filter(o => !drv(o)).length + ' without a partner')}${kp(rd.length, 'Out for delivery')}${kp(dn.filter(o => stage(o) === 'done').length, 'Delivered today')}${kp(money(sum(tod, o => o.bill.total)), 'Order value today', tod.length + ' orders')}</div>
   ${open ? `<div class="card row between" style="margin-bottom:16px;flex-wrap:wrap"><span><b>${open} bulk request${open > 1 ? 's' : ''}</b> from the website waiting for your call.</span><button class="btn sm" data-a="bulkreq">See bulk requests</button></div>` : ''}
-  <div class="board">${col('c-new', 'New orders', nw, 'No new orders. They appear here once a customer pays.')}${col('c-acc', 'Accepted · assign and send', ac, 'Nothing to pack right now.')}${col('c-road', 'Out for delivery', rd, 'No order is on the road.')}${col('c-done', 'Closed today', dn, 'Nothing delivered yet today.')}</div>
+  ${roadPanel(rd)}<div class="board">${col('c-new', 'New orders', nw, 'No new orders. They appear here once a customer pays.')}${col('c-acc', 'Accepted · assign and send', ac, 'Nothing to pack right now.')}${col('c-road', 'Out for delivery', rd, 'No order is on the road.')}${col('c-done', 'Closed today', dn, 'Nothing delivered yet today.')}</div>
   ${s.pending.some(o => o.follow) ? `<h2 class="sec">Collect payment · not paid yet</h2><div class="list">${s.pending.filter(o => o.follow).map(o => `<button class="orow" data-a="sel" data-id="${o.id}"><span><b>${o.id}</b> · ${esc(o.addr.name)}</span><span class="r"><b class="num">${money(o.bill.total)}</b> ${pill('Not paid','crit')}</span><span class="small mut">${esc(o.slot.day)}, ${esc(o.slot.label)} · ${esc(o.addr.phone)}</span><span class="r small mut">Open to enter the payment ID</span></button>`).join('')}</div>` : ''}
   ${rf.length ? `<h2 class="sec">Refunds to send</h2><div class="list">${rf.map(o => `<button class="orow" data-a="sel" data-id="${o.id}"><span><b>${o.id}</b> · ${esc(o.addr.name)}</span><span class="r"><b class="num">${money(PF.refundOf(o))}</b></span><span class="small mut">${o.pay.unconfirmed ? 'Payment was never confirmed. Check your account first' : 'Paid, then cancelled'}</span></button>`).join('')}</div>` : ''}`;
 }
@@ -391,7 +403,7 @@ function detail(s) {
     ${o.issue && o.issue.open ? `<div class="flag stack">Customer reported: ${esc(o.issue.text)}.<div class="row"><button class="btn sm" data-a="refund" data-id="${o.id}">Mark refund of ${money(o.bill.total)}</button><button class="btn sm" data-a="closeIssue" data-id="${o.id}">Close without refund</button></div></div>` : ''}
     ${st === 'new' || st === 'pend' ? billWarn(s, o) : ''}${nextCard(s, o)}
     ${d && st !== 'new' ? `<div class="card row between"><div><b>${esc(d.name)}</b><div class="small mut">Delivery partner${d.bike ? ' · ' + esc(d.bike) : ''}</div></div>${d.phone ? `<a class="tel num" href="tel:${digits(d.phone)}">${esc(d.phone)}</a>` : ''}</div>` : ''}
-    ${st !== 'done' && st !== 'cx' && (o.addr.gps || o.track) ? PFMap.box(o.id) : ''}${st === 'road' && !o.riderId ? '<div class="small mut">This partner does not use the delivery app, so there is no live location.</div>' : ''}
+    ${st !== 'done' && st !== 'cx' && (o.addr.gps || o.track) ? PFMap.box(o.id) : ''}${st === 'road' && !o.riderId ? '<div class="small mut">This partner does not use the delivery app, so there is no live location.</div>' : ''}${st === 'done' && o.trip && o.trip.end ? `<div class="${o.trip.end.off > 300 ? 'flag' : 'card small'}">${o.trip.end.lat ? (o.trip.end.off == null ? 'Delivered at ' : 'Marked delivered ' + (o.trip.end.off > 999 ? (o.trip.end.off/1000).toFixed(1) + ' km' : o.trip.end.off + ' m') + ' from the customer’s pin, at ') : 'His phone gave no location at delivery, '}${clock(o.trip.end.t)}. ${o.trip.end.lat ? `<a class="link" style="padding:0" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${o.trip.end.lat},${o.trip.end.lng}">See the spot</a>` : ''}</div>` : ''}
     <div class="card stack"><div class="row between"><b>Customer</b><div class="row" style="gap:8px"><a class="btn sm" href="tel:${digits(o.addr.phone)}">Call</a><a class="btn sm pri" target="_blank" rel="noopener" href="${waLink(o.addr.phone, msgFor(o))}">WhatsApp update</a></div></div>
       <dl class="kv"><dt>Name</dt><dd>${esc(o.addr.name)}</dd><dt>Mobile</dt><dd class="num">${esc(o.addr.phone)}</dd><dt>Address</dt><dd>${esc(o.addr.line)}${NODES[o.addr.area] ? ', ' + esc(NODES[o.addr.area].name) : ''}</dd>${o.addr.landmark ? `<dt>Landmark</dt><dd>${esc(o.addr.landmark)}</dd>` : ''}${o.addr.gps ? `<dt>Location</dt><dd><a class="link" style="padding:0" href="https://www.google.com/maps?q=${o.addr.gps.lat},${o.addr.gps.lng}" target="_blank" rel="noopener">Open in Google Maps</a></dd>` : ''}<dt>Delivery slot</dt><dd>${esc(o.slot.day)}, ${esc(o.slot.label)}</dd></dl>
       ${(st === 'new' || st === 'acc') && o.src !== 'walkin' ? (o.movedFrom ? '<div class="small mut">The slot was already moved once.</div>' : `<label class="field">Move to another slot<select data-move="${o.id}"><option value="">Choose a slot…</option>${[0,1].flatMap(y => PF.SLOTS.map((l, i) => { const dt = iso(PF.dayTime(y)); return PF.slotOpen(y, i) && !(o.slot.date === dt && o.slot.i === i) ? `<option value="${dt}|${i}">${esc(dayWords(dt))}, ${esc(l)}</option>` : ''; })).join('')}</select></label>`) : ''}

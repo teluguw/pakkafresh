@@ -338,10 +338,12 @@ async function gwCall(path, id, more) {
 const payOn = s => { const t = (s.settings || {}).payTo || {}; return gwOn(s) || !!(t.on && (t.upi || (t.bank && t.bank.acc && t.bank.ifsc) || t.link)); };
 /* an unpaid order can be paid until its slot's order time passes */
 /* true while the delivery day has not come yet */
+/* when the delivery slot ends, in ms. 0 when the order has no dated slot */
+const slotEnd = o => { const m = o && o.slot && o.slot.date && /(\d+):(\d+)\s*(AM|PM)\s*$/i.exec(o.slot.label || ''); return m ? Date.parse(o.slot.date + 'T00:00:00+05:30') + ((+m[1] % 12 + (/pm/i.test(m[3]) ? 12 : 0))*60 + +m[2])*60e3 : 0; };
 const early = o => !!(o && o.slot && o.slot.date) && now() < Date.parse(o.slot.date + 'T00:00:00+05:30');
 const payOpen = o => !(o.slot && o.slot.date && o.slot.i >= 0) || now() < Date.parse(o.slot.date + 'T00:00:00+05:30') + CUTOFF[o.slot.i]*60e3;
 const appRider = d => d && String(d.pid || '').startsWith('r:') ? String(d.pid).slice(2) : null;
-const setMan = (o, d) => { o.riderId = appRider(d); o.offerTo = null; o.noRider = false; delete o.track; if (!o.riderId) o.rider = null; else o.rider = {name:d.name, phone:d.phone || '', bike:d.bike || ''}; };
+const setMan = (o, d) => { o.riderId = appRider(d); o.offerTo = null; o.noRider = false; delete o.track; if (o.trip) delete o.trip.reached; if (!o.riderId) o.rider = null; else o.rider = {name:d.name, phone:d.phone || '', bike:d.bike || ''}; };
 const guard = p => Promise.resolve(p).catch(e => { console.error(e); try { window.dispatchEvent(new CustomEvent('pf-error', {detail:e && e.code === 'permission-denied' ? 'You do not have permission for that.' : 'Could not save. Check your internet and try again.'})); } catch (x) {} return 'error'; });
 const ord = (id, fn) => guard(drv.order(id, fn));
 /* order ID: PF- then day, month and 4 digits (PF-24124821). The customer sees it, and the same number is on the printed bill.
@@ -386,7 +388,13 @@ const act = {
   /* delivery app: the partner has the box and is leaving the outlet */
   riderGo: (id, rid) => ord(id, o => { if (o.riderId !== rid || idx(o.status) < 2 || idx(o.status) > 5) return 'state'; o.packed = true; setSt(o, 'OUT_FOR_DELIVERY'); o.trip = {start:now(), dur:TRIP_MS}; return 'ok'; }),
   /* delivery app: where the partner is now. Kept on the order only while it is on the way */
-  riderAt: (id, p) => drv.patch(id, {track:{lat:p.lat, lng:p.lng, t:p.t}}).catch(e => console.error(e)),
+  /* q = how many deliveries he makes before this one, so the customer is not given a wrong time */
+  riderAt: (id, p, q) => drv.patch(id, {track:{lat:p.lat, lng:p.lng, t:p.t, q:q || 0}}).catch(e => console.error(e)),
+  /* delivery app: he is at the customer's place */
+  riderReached: (id, rid) => ord(id, o => { if (o.riderId !== rid || idx(o.status) < 6 || idx(o.status) > 8) return 'state'; o.trip = Object.assign({}, o.trip, {reached:now()}); return 'ok'; }),
+  /* delivery app: handed over. at = the phone's position, off = metres from the customer's pin. Kept as proof of delivery */
+  riderDone: (id, rid, at, off) => ord(id, o => { if (o.riderId !== rid || idx(o.status) < 6 || idx(o.status) > 8) return 'state';
+    o.unreachable = 0; delete o.track; o.trip = Object.assign({}, o.trip, {end:at ? {t:now(), lat:at.lat, lng:at.lng, off:off == null ? null : off} : {t:now()}}); setSt(o, 'DELIVERED'); return 'ok'; }),
   /* an order the outlet takes by WhatsApp, phone, walk-in or as a bulk order: entered in the dashboard, already accepted */
   placeManual(p) { const o = build(mem, p.cart, '', p.addr, p.slot, p.method, newId(), now(), '', p.src);
     o.uid = drv.uid(); o.bulk = !!p.bulk; o.note = p.note || ''; o.by = (mem.me && mem.me.name) || 'Outlet';
@@ -580,7 +588,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   act.register(p).then(r => { gateBusy = false; if (r === 'error') gateErr = 'Could not register. Check your internet and try again.'; emit(); }); });
 function beep() { try { const C = window.AudioContext || window.webkitAudioContext, c = beep.c || (beep.c = new C()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); } catch (e) {} }
 
-window.PF = {refundOf, LATE, cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
+window.PF = {refundOf, LATE, cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, slotEnd, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, get, refresh:async () => { if (drv.refresh) await drv.refresh(); }, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();

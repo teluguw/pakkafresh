@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#11201A">
 <meta name="robots" content="noindex">
 <title>Pakka Fresh Delivery App</title>
@@ -12,79 +12,179 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="stylesheet" href="../appcore/core.css">
 <style>
-body{display:flex;flex-direction:column;max-width:520px;margin:0 auto}
-.top{background:var(--ink);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px}
-.top .lg-chip{display:inline-block}.top .lg{height:28px}
-.top select{min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:#22332B;color:#fff;padding:0 8px;font-weight:700;max-width:150px}
-.duty{min-height:40px;padding:0 14px;border-radius:99px;border:0;font-weight:800;background:#3A4640;color:#C9D4CC}
-.duty.on{background:#2FA866;color:#fff}
-main{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
-.big{min-height:60px;font-size:18px;border-radius:14px}
-a.btn{text-decoration:none;color:var(--ink)}.sc{font-size:15px;margin:6px 0 0}.job{border-left:4px solid #C98A12}.job.road{border-left-color:var(--info)}.job h2{font-size:21px}.slot{display:inline-block;margin-top:8px;background:var(--bg);border-radius:8px;padding:3px 9px;font-size:13.5px;font-weight:700}.its{list-style:none;margin:0;padding:10px 0 0;border-top:1px dashed var(--line)}.its li{padding:2px 0}
-.stat{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stat .card b{display:block;font-family:var(--fd);font-size:28px;line-height:1.1}
-.err{background:var(--cut-soft);color:#7A1119;border-radius:10px;padding:10px 12px;font-weight:600;font-size:14.5px}
-.hint{font-size:13px;color:var(--mut);text-align:center}
+body{display:flex;flex-direction:column;max-width:520px;margin:0 auto;background:var(--bg)}
+.top{background:var(--ink);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:8px}
+.top .lg-chip{display:inline-block}.top .lg{height:26px}
+.top select{min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:#22332B;color:#fff;padding:0 6px;font-weight:700;max-width:112px}
+.lang{min-height:44px;min-width:44px;border:0;background:none;color:#C9D4CC;font-weight:700}
+.duty{min-height:44px;padding:0 14px;border-radius:99px;border:0;font-weight:700;background:#3A4640;color:#fff}
+.duty.on{background:#1F8450}
+main{flex:1;overflow-y:auto;min-height:0}
+.pad{padding:16px;display:flex;flex-direction:column;gap:12px}
+.bar{padding:9px 16px;font-size:14px;font-weight:600;background:var(--leaf-soft);color:var(--leaf2)}
+.bar.bad{background:var(--cut-soft);color:#7A1119;display:flex;align-items:center;gap:10px;justify-content:space-between}
+.hero .pfm{border:0;border-radius:0}.hero .pfm .m{height:32vh;min-height:190px}.hero .pfm p{display:none}
+.nopin{padding:26px 20px;background:var(--warn-soft);color:#5E3B04;font-weight:600}
+.meta{display:flex;justify-content:space-between;align-items:baseline;gap:10px;color:var(--mut);font-size:14.5px;font-weight:600}
+.meta b{color:var(--ink);font-size:17px;white-space:nowrap}
+.who{font-size:25px;line-height:1.15;overflow-wrap:anywhere}
+.addr{font-size:17px;line-height:1.4;margin:6px 0 0;overflow-wrap:anywhere}
+.late{color:#A01620!important}
+.cnote{background:var(--warn-soft);color:#5E3B04;border-radius:12px;padding:11px 13px;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.nav{min-height:58px;font-size:18px;border-radius:14px;background:var(--info);border-color:var(--info);color:#fff!important}
+a.btn{text-decoration:none;color:var(--ink)}
+.box{border-top:1px solid var(--line);padding-top:12px}.box ul{list-style:none;margin:6px 0 0;padding:0}.box li{padding:2px 0}
+.act{background:#fff;border-top:1px solid var(--line);padding:12px 16px}
+.act .btn{min-height:58px;font-size:18px;border-radius:14px}
+.slide{position:relative;height:62px;border-radius:16px;background:var(--leaf);color:#fff;font-weight:700;font-size:17px;display:grid;place-items:center;user-select:none;touch-action:none;overflow:hidden;width:100%;border:0;padding:0 16px 0 66px}
+.slide i{position:absolute;left:5px;top:5px;width:52px;height:52px;border-radius:12px;background:#fff;display:grid;place-items:center}
+.slide svg{width:24px;height:24px;fill:none;stroke:var(--leaf);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.slide[aria-disabled=true]{opacity:.6}
+.stop{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.stop>b{flex:none;width:30px;height:30px;border-radius:50%;background:#E8ECE6;display:grid;place-items:center;font-size:14.5px}
+.stop .nm{font-weight:700;overflow-wrap:anywhere}
+.pk{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+.pk[aria-checked=true]{border-color:var(--leaf);background:#F4FAF6}
+.pk i{flex:none;width:32px;height:32px;border-radius:9px;border:2px solid #9AA89F;display:grid;place-items:center;margin-top:1px}
+.pk svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
+.pk[aria-checked=true] i{background:var(--leaf);border-color:var(--leaf)}.pk[aria-checked=true] svg{visibility:visible}
+.pk strong{font-size:20px;font-family:var(--fd)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
+.tabs button{min-height:56px;border:0;background:none;color:var(--mut);font-weight:700;font-size:15px;border-top:3px solid transparent}
+.tabs button[aria-current=page]{color:var(--leaf2);border-top-color:var(--leaf)}
+.empty{text-align:center;padding:44px 22px}.empty h1{font-size:23px}
+.toast{bottom:auto;top:74px}
+@media(max-height:700px){.hero .pfm .m{height:22vh;min-height:130px}.pad{gap:9px;padding-top:12px}}
 </style>
 </head>
 <body>
 <div id="app" style="display:contents"></div>
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
-<script src="../appcore/core.js?v=20261226c10"></script>
-<script src="../appcore/map.js?v=20261225sg"></script>
+<script src="../appcore/core.js?v=20261226drv"></script>
+<script src="../appcore/map.js?v=20261226drv"></script>
 <script>
 (() => {
-const {esc, money, act, NODES, idx} = PF;
+const {esc, money, act, NODES, idx, clock} = PF;
 const app = document.getElementById('app');
-const ui = {open:null, busy:null};
-const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); };
+const ui = {tab:'', busy:false, off:{}, drag:false, later:false};
+const LS = PF.local;
+let te = LS.get('pf.rlang', 'en') === 'te';
+/* every word the partner sees, in English and Telugu */
+const W = {
+  on:['Online','ఆన్‌లైన్'], offl:['Offline','ఆఫ్‌లైన్'], go:['Deliver','డెలివరీ'], pick:['Pick up','పికప్'], done:['Done','పూర్తి'],
+  next:['Next stop','తర్వాతి స్టాప్'], of:['of','/'], nav:['Start navigation','దారి చూపించు'], call:['Call','కాల్'], wa:['WhatsApp','వాట్సాప్'],
+  landmark:['Landmark','ల్యాండ్‌మార్క్'], note:['Customer note','కస్టమర్ నోట్'], inbox:['In the box','బాక్స్‌లో ఉన్నవి'], paid:['Already paid. Do not collect money.','డబ్బు చెల్లించారు. డబ్బు తీసుకోవద్దు.'],
+  reached:['I have reached','నేను చేరుకున్నాను'], slide:['Slide after handing over','ఇచ్చాక పక్కకు జరపండి'], unreach:['Customer not answering','కస్టమర్ స్పందించడం లేదు'], told:['Outlet has been told. Tell them again','ఔట్‌లెట్‌కు చెప్పాం. మళ్లీ చెప్పండి'],
+  after:['After this','దీని తర్వాత'], first:['Go here first','ముందు ఇక్కడికి'], allmap:['Open all stops in Google Maps','అన్ని స్టాప్‌లు గూగుల్ మ్యాప్స్‌లో'],
+  match:['Tick each box after you match its number with the bill.','బిల్లు నంబర్ సరిచూసి ప్రతి బాక్స్‌ను టిక్ చేయండి.'], start:['Start delivery','డెలివరీ మొదలుపెట్టు'], box1:['box','బాక్స్'], boxn:['boxes','బాక్స్‌లు'], tick:['Tick the boxes you are taking','తీసుకెళ్లే బాక్స్‌లను టిక్ చేయండి'], later:['Later orders','తర్వాతి ఆర్డర్లు'],
+  none:['No deliveries right now','ఇప్పుడు డెలివరీలు లేవు'], noneOn:['A new order shows here with a sound. Keep this app open.','కొత్త ఆర్డర్ వస్తే ఇక్కడ సౌండ్‌తో కనిపిస్తుంది. యాప్ తెరిచి ఉంచండి.'], noneOff:['You are offline. Go online when you start work.','మీరు ఆఫ్‌లైన్‌లో ఉన్నారు. పని మొదలుపెట్టినప్పుడు ఆన్‌లైన్ చేయండి.'], goOn:['Go online','ఆన్‌లైన్ అవ్వండి'],
+  toPick:['Boxes to pick up','పికప్ చేయాల్సిన బాక్స్‌లు'], see:['See them','చూడండి'], nopick:['Nothing to pick up','పికప్‌కు ఏమీ లేదు'], nodone:['Nothing delivered yet today','ఈరోజు ఇంకా డెలివరీ కాలేదు'], today:['Delivered today','ఈరోజు డెలివరీ అయినవి'],
+  gpsOn:['The customer can see where you are.','మీరు ఎక్కడ ఉన్నారో కస్టమర్‌కు కనిపిస్తోంది.'], keep:['Keep this app open while you ride.','ప్రయాణంలో ఈ యాప్ తెరిచి ఉంచండి.'], gpsWait:['Finding your location…','మీ లొకేషన్ వెతుకుతోంది…'], retry:['Try again','మళ్లీ ప్రయత్నించు'], gpsOff:['Location is off. Switch it on so the customer can track you.','లొకేషన్ ఆఫ్‌లో ఉంది. కస్టమర్ చూడగలిగేలా ఆన్ చేయండి.'],
+  net:['No internet. The address stays here. Mark delivered when it is back.','ఇంటర్నెట్ లేదు. అడ్రస్ ఇక్కడే ఉంటుంది. నెట్ వచ్చాక డెలివరీ అని నొక్కండి.'], by:['Deliver by','లోపు ఇవ్వాలి:'], over:['Slot time is over','స్లాట్ సమయం అయిపోయింది'], nopin:['No map pin on this order. Follow the address or call the customer.','ఈ ఆర్డర్‌కు మ్యాప్ పిన్ లేదు. అడ్రస్ చూడండి లేదా కస్టమర్‌కు కాల్ చేయండి.'],
+  far:['You are {d} from the customer’s pin. Mark it delivered anyway?','మీరు కస్టమర్ పిన్ నుంచి {d} దూరంలో ఉన్నారు. అయినా డెలివరీ అయిందని నమోదు చేయాలా?'], early:['{id} is for {day}, not today. Take it now anyway?','{id} ఆర్డర్ {day} కోసం, ఈరోజు కాదు. అయినా ఇప్పుడు తీసుకెళ్తారా?'], offq:['You still have deliveries. Go offline anyway?','మీకు ఇంకా డెలివరీలు ఉన్నాయి. అయినా ఆఫ్‌లైన్ అవుతారా?'],
+  tNew:['New delivery for you','మీకు కొత్త డెలివరీ'], tGo:['Customers can now see your name and number','కస్టమర్లకు మీ పేరు, నంబర్ కనిపిస్తాయి'], tDone:['Delivered','డెలివరీ అయింది'], tState:['This order has changed. Check with the outlet.','ఈ ఆర్డర్ మారింది. ఔట్‌లెట్‌ను అడగండి.'], tTold:['The outlet has been told','ఔట్‌లెట్‌కు చెప్పాం'], tReach:['The customer sees that you have reached','మీరు చేరుకున్నారని కస్టమర్‌కు కనిపిస్తుంది']
+};
+const w = (k, v) => { let t = W[k][te ? 1 : 0]; if (v) Object.keys(v).forEach(x => { t = t.replace('{' + x + '}', v[x]); }); return t; };
+const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2800); };
 window.addEventListener('pf-error', e => toast(e.detail));
 const area = o => (NODES[o.addr.area] || {name:''}).name;
-const maps = o => 'https://www.google.com/maps/dir/?api=1&destination=' + (o.addr.gps ? o.addr.gps.lat + ',' + o.addr.gps.lng : encodeURIComponent(o.addr.line + ', ' + area(o) + ', Hyderabad'));
+const spot = o => o.addr.gps ? o.addr.gps.lat + ',' + o.addr.gps.lng : o.addr.line + ', ' + area(o) + ', Hyderabad';
+const maps = o => 'https://www.google.com/maps/dir/?api=1&travelmode=two-wheeler&dir_action=navigate&destination=' + encodeURIComponent(spot(o));
+/* all stops in one Google Maps trip; Maps on a phone takes three stops in between */
+const mapsAll = l => { const x = l.slice(0, 4), z = x[x.length - 1]; return 'https://www.google.com/maps/dir/?api=1&travelmode=two-wheeler&destination=' + encodeURIComponent(spot(z)) + '&waypoints=' + encodeURIComponent(x.slice(0, -1).map(spot).join('|')); };
+const tel = o => String(o.addr.phone).replace(/\D/g, '').slice(-10);
+const wa = o => 'https://wa.me/91' + tel(o) + '?text=' + encodeURIComponent('Hello, this is ' + PF.get().me.name + ' from Pakka Fresh. I am bringing your order ' + o.id + '. You can see me on the map in your order page on pakkafresh.com.');
 const key = o => (o.slot.date || '') + '-' + (o.slot.i == null ? 9 : o.slot.i);
-/* one order card: where to go, who to call, what is in the box, and the one next step */
-function card(o) {
-  const road = idx(o.status) >= 6, bz = ui.busy === o.id ? 'disabled' : '';
-  return `<div class="card stack job ${road ? 'road' : ''}"><div class="row between"><div><div class="small mut">Match with the bill on the box</div><b style="font-size:22px">${o.id}</b></div>${PF.pill(road ? 'On the way' : 'Pick up at outlet', road ? 'info' : 'warn')}</div>
-    <div><h2>${esc(o.addr.name)}</h2><div style="margin-top:4px">${esc(o.addr.line)}, <b>${esc(area(o))}</b></div>${o.addr.landmark ? `<div class="small mut">Landmark: ${esc(o.addr.landmark)}</div>` : ''}${PFPlace.riderNote(o)}<div class="slot">${esc(o.slot.day)} · ${esc(o.slot.label)}</div></div>
-    <div class="row"><a class="btn grow" href="tel:${esc(String(o.addr.phone).replace(/\s/g,''))}">Call</a><a class="btn grow" href="${maps(o)}" target="_blank" rel="noopener">Directions</a></div>
-    <ul class="its">${o.items.map(x => `<li><b>${esc(PF.lineQty(x))}</b> ${esc(x.name)}</li>`).join('')}</ul>${o.note ? `<div class="note">${esc(o.note)}</div>` : ''}
-    <div class="row between small"><span class="mut">Already paid. Do not collect money.</span><b class="num">${money(o.bill.total)}</b></div>
-    ${o.addr.gps ? (ui.open === o.id ? PFMap.box(o.id) : `<button class="btn block" data-a="map" data-id="${o.id}">See it on the map</button>`) : ''}
-    ${!road ? `<button class="btn pri block big" data-a="go" data-id="${o.id}" ${bz}>Picked up, start delivery</button>`
-      : `<button class="btn pri block big" data-a="done" data-id="${o.id}" ${bz}>Delivered</button>`}
-    ${road ? `<button class="btn red block" data-a="unreach" data-id="${o.id}">${o.unreachable ? 'Outlet has been told. Tell them again' : 'Customer is not reachable'}</button>` : ''}</div>`;
-}
-let known = null;
+const bySlot = (a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : a.created - b.created;
+const self = () => PFMap.self && Date.now() - PFMap.self.t < 5*60e3 ? PFMap.self : null;
+const away = o => self() && o.addr.gps ? PFMap.km(self(), o.addr.gps) : null;
+const dist = k => k == null ? '' : k < 1 ? Math.max(10, Math.round(k*100)*10) + ' m' : k.toFixed(1) + ' km';
+const items = o => `<ul>${o.items.map(x => `<li><b>${esc(PF.lineQty(x))}</b> ${esc(x.name)}</li>`).join('')}</ul>`;
+const pin = o => `${esc(o.addr.line)}, <b>${esc(area(o))}</b>`;
+
+/* the order of the stops: earlier slot first, then always the nearest one next. It is worked out again only when
+   a new box is added or the first GPS fix comes, so the next stop never jumps around while he rides */
+function plan(l) { const p = LS.get('pf.route', null) || {ids:[]}, known = l.filter(o => p.ids.includes(o.id)), me = self();
+  if (l.length && known.length === l.length && (p.gps || p.hand || !me)) return l.slice().sort((a, b) => p.ids.indexOf(a.id) - p.ids.indexOf(b.id));
+  const out = [], rest = l.slice().sort(bySlot); let at = me;
+  while (rest.length) { const k = key(rest[0]), g = rest.filter(o => key(o) === k); let n = g[0];
+    if (at) g.forEach(o => { if (o.addr.gps && (!n.addr.gps || PFMap.km(at, o.addr.gps) < PFMap.km(at, n.addr.gps))) n = o; });
+    out.push(n); rest.splice(rest.indexOf(n), 1); if (n.addr.gps) at = n.addr.gps; }
+  LS.set('pf.route', {ids:out.map(o => o.id), gps:!!me}); return out; }
+
+const by = o => { const e = PF.slotEnd(o); return !e ? esc(o.slot.label) : Date.now() > e ? `<span class="late">${w('over')} · ${clock(e)}</span>` : w('by') + ' ' + clock(e); };
+function goTab(road, pick) {
+  if (!road.length) return pick.length ? `<div class="empty"><h1>${w('toPick')} · ${pick.length}</h1><p><button class="btn pri" data-a="tab" data-t="pick">${w('see')}</button></p></div>`
+    : `<div class="empty"><h1>${w('none')}</h1><p class="mut">${PF.get().me.online ? w('noneOn') : w('noneOff')}</p>${PF.get().me.online ? '' : `<button class="btn pri" data-a="duty">${w('goOn')}</button>`}</div>`;
+  const o = road[0], rest = road.slice(1), st = PF.riderStats(PF.get().me.uid).done;
+  return `<div class="hero">${o.addr.gps ? PFMap.box(o.id) : `<div class="nopin">${w('nopin')}</div>`}</div><div class="pad">
+    <div class="meta"><span>${w('next')} · ${st + 1} ${w('of')} ${st + road.length}</span><b>${dist(away(o))}</b></div>
+    <div><h1 class="who">${esc(o.addr.name)}</h1><p class="addr">${pin(o)}</p>${o.addr.landmark ? `<div class="mut">${w('landmark')}: ${esc(o.addr.landmark)}</div>` : ''}</div>
+    ${PFPlace.riderNote(o)}${o.note ? `<div class="cnote"><div class="small">${w('note')}</div>${esc(o.note)}</div>` : ''}
+    <a class="btn nav block" href="${esc(maps(o))}" target="_blank" rel="noopener">${w('nav')}</a>
+    <div class="row"><a class="btn grow" href="tel:${tel(o)}">${w('call')}</a><a class="btn grow" href="${esc(wa(o))}" target="_blank" rel="noopener">${w('wa')}</a></div>
+    <div class="box"><div class="row between"><b>${o.id}</b><span class="small" style="font-weight:700">${by(o)}</span></div>${items(o)}<div class="small mut" style="margin-top:6px">${w('paid')}</div></div>
+    <button class="btn red block" data-a="unreach" data-id="${o.id}">${o.unreachable ? w('told') : w('unreach')}</button>
+    ${rest.length ? `<div style="margin-top:8px"><h2 style="font-size:19px;margin-bottom:8px">${w('after')}</h2>${rest.map((x, i) => `<div class="stop"><b class="num">${st + i + 2}</b><div class="grow"><div class="nm">${esc(x.addr.name)}</div><div class="small mut">${esc(area(x))}${away(x) == null ? '' : ' · ' + dist(away(x))}<br>${by(x)}</div></div><button class="btn sm" data-a="first" data-id="${x.id}">${w('first')}</button></div>`).join('')}<a class="btn block" style="margin-top:4px" target="_blank" rel="noopener" href="${esc(mapsAll(road))}">${w('allmap')}</a></div>` : ''}</div>`; }
+const actBar = o => `<div class="act">${o.trip && o.trip.reached ? `<button class="slide" id="slide" data-id="${o.id}" aria-disabled="${ui.busy}"><i><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i><span>${w('slide')}</span></button>` : `<button class="btn pri block" data-a="reached" data-id="${o.id}" ${ui.busy ? 'disabled' : ''}>${w('reached')}</button>`}</div>`;
+function pickTab(pick) { const now = pick.filter(o => !PF.early(o)), later = pick.filter(PF.early);
+  const row = o => `<button class="pk" role="checkbox" aria-checked="${!!ui.off[o.id]}" data-a="tick" data-id="${o.id}"><i><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span class="grow"><strong class="num">${o.id}</strong><br><b>${esc(o.addr.name)}</b>, ${esc(area(o))}<br><span class="small mut">${esc(o.slot.day)} · ${esc(o.slot.label)}</span><span style="display:block;margin-top:5px">${o.items.map(x => '<b>' + esc(PF.lineQty(x)) + '</b> ' + esc(x.name)).join('<br>')}</span></span></button>`;
+  if (!pick.length) return `<div class="empty"><h1>${w('nopick')}</h1></div>`;
+  return `<div class="pad">${now.length ? `<p style="margin:0">${w('match')}</p>${now.map(row).join('')}` : ''}${later.length ? `<h2 style="font-size:19px;margin-top:8px">${w('later')}</h2>${later.map(row).join('')}` : ''}</div>`; }
+function doneTab(l) { return l.length ? `<div class="pad"><h1 style="font-size:23px">${w('today')} · ${l.length}</h1><div class="card" style="padding:2px 16px">${l.map((o, i) => `<div class="stop" ${i ? '' : 'style="border-top:0"'}><div class="grow"><div class="nm">${esc(o.addr.name)}</div><div class="small mut">${o.id} · ${esc(area(o))}</div></div><span class="num small">${clock(doneAt(o))}</span></div>`).join('')}</div></div>` : `<div class="empty"><h1>${w('nodone')}</h1></div>`; }
+const doneAt = o => (o.timeline.find(t => t.s === 'DELIVERED') || {t:0}).t;
+
+let known = null, cur = [];
 function render() {
+  if (ui.drag) return;
   const s = PF.get();
   if (PF.gate(app, {approval:true, title:'Register as a delivery partner', sub:'Pakka Fresh approves your account before you get deliveries.', cta:'Register', pending:'Pakka Fresh will approve your account soon. Keep this app installed.', fields:[{k:'name',label:'Your name',ph:'Full name'},{k:'phone',label:'Mobile number',ph:'10 digit number'},{k:'bike',label:'Bike number',ph:'TS 07 AB 1234'}]})) return;
-  const id = s.me.uid, my = s.orders.filter(o => o.riderId === id && idx(o.status) >= 2 && idx(o.status) <= 8).sort((a,b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : a.created - b.created);
-  const road = my.filter(o => idx(o.status) >= 6), pick = my.filter(o => idx(o.status) < 6), st = PF.riderStats(id);
-  if (known && my.some(o => !known.includes(o.id))) { toast('New delivery for you'); if (window.PFAndroid && PFAndroid.alert) PFAndroid.alert('New delivery', 'Open the app to see the address'); PF.beep(); setTimeout(PF.beep, 300); } known = my.map(o => o.id);
-  const roadIds = () => PF.get().orders.filter(o => PF.get().me && o.riderId === PF.get().me.uid && idx(o.status) >= 6 && idx(o.status) <= 8).map(o => o.id);
+  const id = s.me.uid, mine = s.orders.filter(o => o.riderId === id), my = mine.filter(o => idx(o.status) >= 2 && idx(o.status) <= 8);
+  const road = plan(my.filter(o => idx(o.status) >= 6)), pick = my.filter(o => idx(o.status) < 6).sort(bySlot), done = mine.filter(o => idx(o.status) >= 9 && new Date(doneAt(o)).toDateString() === new Date().toDateString()).sort((a, b) => doneAt(b) - doneAt(a));
+  cur = road;
+  if (known && my.some(o => !known.includes(o.id))) { toast(w('tNew')); if (window.PFAndroid && PFAndroid.alert) PFAndroid.alert('New delivery', 'Open the app to see the address'); PF.beep(); setTimeout(PF.beep, 300); if (!road.length) ui.tab = 'pick'; }
+  known = my.map(o => o.id);
   if (window.PFAndroid && PFAndroid.online) PFAndroid.online(!!s.me.online);
-  PFMap.shareWith(roadIds); PFMap.share.changed = render;
-  const sh = PFMap.share, gps = road.length ? (sh.err ? `<div class="err">${esc(sh.err)}<button class="btn sm" data-a="gps" style="margin-top:8px">Try again</button></div>` : `<div class="note">${sh.on ? 'The customer can see where you are. ' + (window.PFAndroid ? 'You can use Google Maps, it keeps sharing.' : 'Keep this app open while you ride.') : 'Finding your location…'}</div>`) : '';
-  const body = `${gps}<div class="stat"><div class="card"><b class="num">${my.length}</b><span class="mut small">To deliver</span></div><div class="card"><b class="num">${st.done}</b><span class="mut small">Delivered today</span></div></div>
-    ${road.length ? `<h3 class="sc">On the way · ${road.length}</h3>${road.map(card).join('')}` : ''}${pick.length ? `<h3 class="sc">Pick up at the outlet · ${pick.length}</h3>${pick.map(card).join('')}` : ''}
-    ${my.length ? '' : `<div class="card" style="text-align:center;padding:28px 16px"><h1 style="font-size:23px">No deliveries right now</h1><p class="mut" style="margin:8px 0 0">${s.me.online ? 'When Pakka Fresh assigns an order to you, it shows here with a sound. Keep this app open.' : 'You are marked offline. Go online when you start work.'}</p></div>`}`;
-  PF.paint(app, `<header class="top"><div class="grow"><span class="lg-chip"><img class="lg" src="../assets/brand/logo-row.webp" width="521" height="176" alt="Pakka Fresh"></span></div>${PF.live ? `<span class="small" style="color:#C9D4CC;font-weight:700">${esc(s.me.name)}</span>` : `<select id="who" aria-label="Signed in rider">${s.riders.map(r => `<option value="${r.id}" ${r.id===id?'selected':''}>${esc(r.name)}</option>`).join('')}</select>`}<button class="duty ${s.me.online?'on':''}" data-a="duty">${s.me.online?'Online':'Offline'}</button></header><main data-scroll="m">${body}</main>`);
+  PFMap.share.changed = render; PFMap.shareWith(() => plan(cur).map(o => o.id));
+  if (!ui.tab) ui.tab = road.length || !pick.length ? 'go' : 'pick';
+  const sh = PFMap.share, tab = ui.tab, n = pick.filter(o => ui.off[o.id]).length;
+  const bar = !navigator.onLine ? `<div class="bar bad" role="alert">${w('net')}</div>` : !road.length ? '' : sh.err ? `<div class="bar bad" role="alert"><span>${te ? w('gpsOff') : esc(sh.err)}</span><button class="btn sm" data-a="gps">${w('retry')}</button></div>` : `<div class="bar">${sh.on ? w('gpsOn') + (window.PFAndroid ? '' : ' ' + w('keep')) : w('gpsWait')}</div>`;
+  const t = (k, c) => `<button data-a="tab" data-t="${k}" ${tab === k ? 'aria-current="page"' : ''}>${w(k)}${c ? ' · ' + c : ''}</button>`;
+  PF.paint(app, `<header class="top"><div class="grow"><span class="lg-chip"><img class="lg" src="../assets/brand/logo-row.webp" width="521" height="176" alt="Pakka Fresh"></span></div>${PF.live ? '' : `<select id="who" aria-label="Signed in rider">${s.riders.map(r => `<option value="${r.id}" ${r.id===id?'selected':''}>${esc(r.name)}</option>`).join('')}</select>`}<button class="lang" data-a="lang" aria-label="${te ? 'Change to English' : 'Change to Telugu'}">${te ? 'English' : 'తెలుగు'}</button><button class="duty ${s.me.online?'on':''}" data-a="duty">${s.me.online ? w('on') : w('offl')}</button></header>${bar}
+    <main data-scroll="${tab}${tab === 'go' && road[0] ? road[0].id : ''}">${tab === 'go' ? goTab(road, pick) : tab === 'pick' ? pickTab(pick) : doneTab(done)}</main>
+    ${tab === 'go' && road.length ? actBar(road[0]) : tab === 'pick' && pick.length ? `<div class="act"><button class="btn pri block" data-a="start" ${n && !ui.busy ? '' : 'disabled'}>${n ? w('start') + ' · ' + n + ' ' + w(n > 1 ? 'boxn' : 'box1') : w('tick')}</button></div>` : ''}
+    <nav class="tabs">${t('go', road.length)}${t('pick', pick.length)}${t('done', done.length)}</nav>`);
 }
-app.addEventListener('change', e => { if (e.target.id === 'who') { known = null; PF.setLocalRider(e.target.value); } });
+const say = (r, ok) => { if (r === 'ok') toast(ok); else if (r === 'state') toast(w('tState')); return r === 'ok'; };
+async function finish(id) { const o = PF.find(id), me = self(); if (!o || ui.busy) return render(); const k = away(o);
+  if (k > .5 && !confirm(w('far', {d:dist(k)}))) return render();
+  ui.busy = true; render(); const r = await act.riderDone(id, PF.get().me.uid, me, k == null ? null : Math.round(k*1000)); ui.busy = false; say(r, id + ' · ' + w('tDone')); render(); }
+/* slide to confirm: a tap by mistake in the pocket cannot mark an order delivered. The keyboard can use Enter */
+app.addEventListener('pointerdown', e => { const b = e.target.closest('#slide'); if (!b || ui.busy) return; const i = b.querySelector('i'), max = b.clientWidth - 62, x0 = e.clientX; let x = 0; ui.drag = true;
+  const mv = v => { x = Math.max(0, Math.min(max, v.clientX - x0)); i.style.transform = 'translateX(' + x + 'px)'; };
+  const up = v => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); ui.drag = false; if (v.type === 'pointerup' && x > max*.8) finish(b.dataset.id); else { i.style.transform = ''; render(); } };
+  window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); });
+app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'slide') { e.preventDefault(); finish(e.target.dataset.id); } });
+app.addEventListener('change', e => { if (e.target.id === 'who') { known = null; ui.tab = ''; ui.off = {}; PF.setLocalRider(e.target.value); } });
 app.addEventListener('click', async e => {
-  const t = e.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a, s = PF.get(), o = t.dataset.id && PF.find(t.dataset.id); if (!s.me) return;
-  if (a === 'duty') return act.setRider(s.me.uid, {online:!s.me.online});
+  const t = e.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a, s = PF.get(), id = t.dataset.id, o = id && PF.find(id); if (!s.me) return; const uid = s.me.uid;
+  if (a === 'lang') { te = !te; LS.set('pf.rlang', te ? 'te' : 'en'); document.documentElement.lang = te ? 'te' : 'en'; return render(); }
+  if (a === 'tab') { ui.tab = t.dataset.t; return render(); }
+  if (a === 'duty') { if (s.me.online && known && known.length && !confirm(w('offq'))) return; return act.setRider(uid, {online:!s.me.online}); }
   if (a === 'gps') { PFMap.share.err = ''; if (window.PFAndroid && PFAndroid.askLocation) PFAndroid.askLocation(); return render(); }
-  if (a === 'map') { ui.open = o.id; return render(); }
-  if (!o || ui.busy) return;
-  if (a === 'unreach') { act.notReachable(o.id); return toast('The outlet has been told'); }
-  if (a === 'done' && !confirm('Handed over ' + o.id + ' to ' + o.addr.name + '?')) return;
-  if (PF.early(o) && !confirm('This order is for ' + o.slot.day + ', ' + o.slot.label + ', not today. ' + (a === 'go' ? 'Start the delivery now anyway?' : 'Mark it delivered anyway?'))) return;
-  ui.busy = o.id; render(); const r = a === 'go' ? await act.riderGo(o.id, s.me.uid) : await act.outletDeliver(o.id); ui.busy = null; render();
-  if (r === 'ok') toast(a === 'go' ? 'The customer now sees your name and number' : o.id + ' delivered'); else if (r === 'state') toast('This order has changed. Check with the outlet.');
+  if (ui.busy) return;
+  if (a === 'start') { const l = s.orders.filter(x => ui.off[x.id] && x.riderId === uid && idx(x.status) >= 2 && idx(x.status) < 6); if (!l.length) return; ui.busy = true; render(); let n = 0;
+    for (const x of l) if (await act.riderGo(x.id, uid) === 'ok') { n++; delete ui.off[x.id]; }
+    ui.busy = false; if (n) { ui.tab = 'go'; toast(w('tGo')); } else toast(w('tState')); return render(); }
+  if (!o) return;
+  if (a === 'tick') { if (!ui.off[id] && PF.early(o) && !confirm(w('early', {id, day:o.slot.day}))) return; if (ui.off[id]) delete ui.off[id]; else ui.off[id] = 1; return render(); }
+  if (a === 'first') { LS.set('pf.route', {hand:true, ids:[id].concat(cur.map(x => x.id).filter(x => x !== id))}); PFMap.share.last = null; render(); const m = app.querySelector('main'); if (m) m.scrollTop = 0; return; }
+  if (a === 'unreach') { act.notReachable(id); return toast(w('tTold')); }
+  if (a === 'reached') { ui.busy = true; render(); const r = await act.riderReached(id, uid); ui.busy = false; say(r, w('tReach')); return render(); }
 });
+addEventListener('online', render); addEventListener('offline', render); setInterval(render, 20000);
+document.documentElement.lang = te ? 'te' : 'en';
 PF.start('rider', render);
 PF.run(() => null);
 })();
