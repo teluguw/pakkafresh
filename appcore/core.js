@@ -189,8 +189,8 @@ const local = (() => {
   function apply() { const u = uid(); setShared(L.shared);
     mem.riders = Object.keys(L.riders).map(k => Object.assign({id:k}, L.riders[k])); splitAdmins(Object.keys(L.admins).map(k => Object.assign({id:k}, L.admins[k]))); mem.owner = 'local-admin';
     const c = L[collName()]; mem.me = c[u] ? Object.assign({uid:u}, c[u]) : null;
-    const all = Object.keys(L.orders).map(k => L.orders[k]); setOrders(clean(role === 'customer' ? all.filter(o => o.uid === u) : all)); mem.ready = true; emit(); }
-  return { uid, apply, token:async () => '',
+    const all = Object.keys(L.orders).map(k => L.orders[k]); setOrders(clean(role === 'customer' ? all.filter(o => o.uid === u) : all)); mem.ready = mem.signed = true; emit(); }
+  return { uid, apply, token:async () => '', signedIn:async () => true, quick:async () => { throw new Error('demo'); },
     start() { try { bc = new BroadcastChannel(KEY); bc.onmessage = e => adopt(e.data); } catch (e) {}
       window.addEventListener('message', e => adopt(e.data)); window.addEventListener('storage', e => { if (e.key === KEY) { const s = rd(); if (s) { L = s; apply(); } } }); fresh(); apply(); },
     async shared(fn) { fresh(); fn(L.shared); wr(); },
@@ -227,7 +227,16 @@ function seed() {
 const live = (() => {
   let db, auth, uid = null, attached = false; const got = {shared:false, me:false};
   const fail = e => { console.error(e); mem.error = e && e.code === 'permission-denied' ? 'This phone does not have access yet.' : 'Connection problem. Check your internet.'; emit(); };
-  const ready = () => { mem.ready = got.shared && got.me; if (mem.ready) mem.error = ''; emit(); };
+  const ready = () => { mem.ready = got.shared && got.me; mem.signed = mem.ready; if (mem.ready) { mem.error = ''; isIn(); } emit(); };
+  let isIn, wake; const inP = new Promise(r => { isIn = r; }), awake = new Promise(r => { wake = r; });
+  const plain = v => 'stringValue' in v ? v.stringValue : 'integerValue' in v ? +v.integerValue : 'doubleValue' in v ? v.doubleValue : 'booleanValue' in v ? v.booleanValue : 'mapValue' in v ? plainAll(v.mapValue.fields) : 'arrayValue' in v ? (v.arrayValue.values || []).map(plain) : null;
+  const plainAll = f => { const o = {}; Object.keys(f || {}).forEach(k => { o[k] = plain(f[k]); }); return o; };
+  /* today's rates by one small request, long before the sign-in and database libraries are ready. mem.quick: rates are here, the sign-in may not be */
+  async function quick(app) { const r = await fetch('https://firestore.googleapis.com/v1/projects/' + CFG.projectId + '/databases/(default)/documents/shared/main'); if (!r.ok) throw new Error('rates ' + r.status);
+    const d = plainAll((await r.json()).fields); if (!got.shared) { setShared(d); mem.quick = true; }
+    /* the customer app opens on the menu at once for someone who used it before; ordering still waits for the real sign-in */
+    const me = app && !got.me && lget('pf.me', null); if (me && me.uid) { mem.me = me; mem.ready = true; }
+    emit(); return mem; }
   const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); });
   function attach() { if (attached || !mem.me || (role !== 'customer' && !mem.me.approved)) return; attached = true;
     const q = role === 'customer' ? db.collection('orders').where('uid','==',uid) : role === 'rider' ? db.collection('orders').where('riderId','==',uid) : db.collection('orders').orderBy('created','desc').limit(1000);
@@ -242,20 +251,25 @@ const live = (() => {
     /* keeps the same account (and owner rights) and adds an email and password to it, so it can be opened on any device */
     link: async (e, p) => { const r = await A().currentUser.linkWithCredential(firebase.auth.EmailAuthProvider.credential(e, p)); mem.login = {anon:false, email:r.user.email || e}; emit(); return r; },
     signOut: () => A().signOut() };
-  return { uid:() => uid, reset() {}, login, token:() => A().currentUser.getIdToken(),
+  /* resolves once this phone is signed in. Also starts the libraries at once if they were still waiting */
+  const signedIn = () => { wake(); return Promise.race([inP.then(() => true), new Promise(r => setTimeout(() => r(false), 20000))]); };
+  return { uid:() => uid, reset() {}, login, quick, signedIn, token:() => A().currentUser.getIdToken(),
     dropUser: () => auth && auth.currentUser ? auth.currentUser.delete().catch(() => {}) : Promise.resolve(),
     /* dashboard refresh: read straight from the server. The open listeners pick up whatever comes back */
     async refresh() { const sv = {source:'server'}; let tm;
       try { await Promise.race([Promise.all([db.collection('orders').orderBy('created','desc').limit(200).get(sv), db.collection('riders').get(sv), db.collection('admins').get(sv), db.doc('shared/main').get(sv)]),
         new Promise((_, no) => { tm = setTimeout(() => no(new Error('timeout')), 12000); })]); } finally { clearTimeout(tm); } },
-    async start() { try { const v = 'https://www.gstatic.com/firebasejs/10.14.1/';
+    async start(o) { try { const v = 'https://www.gstatic.com/firebasejs/10.14.1/';
+        /* the website: rates first, then the heavy libraries when the page is calm, or as soon as they are needed */
+        if (o && o.quick) { quick(o.app).catch(e => console.warn(e)); if (!o.now) { const calm = () => (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => wake(), {timeout:1500}); if (document.readyState === 'complete') calm(); else window.addEventListener('load', calm); await awake; } }
         await load(v + 'firebase-app-compat.js'); await Promise.all([load(v + 'firebase-auth-compat.js'), load(v + 'firebase-firestore-compat.js')]);
-        firebase.initializeApp(CFG); db = firebase.firestore(); auth = firebase.auth(); auth.languageCode = 'en';
+        /* authDomain is only for pop-up logins, which we do not use. With it, phones first load a hidden Google page and every sign-in waits for that */
+        const cf = Object.assign({}, CFG); delete cf.authDomain; firebase.initializeApp(cf); db = firebase.firestore(); auth = firebase.auth(); auth.languageCode = 'en';
         auth.onAuthStateChanged(u => { if (!u) { if (role === 'admin') { mem.signedOut = true; mem.ready = true; mem.error = ''; return emit(); } return auth.signInAnonymously().catch(fail); }
           if (uid) return; uid = u.uid; mem.signedOut = false; mem.login = {anon:u.isAnonymous, email:u.email || ''};
           db.doc('shared/main').onSnapshot(d => { setShared(d.exists ? d.data() : null); got.shared = true; ready(); }, fail);
           db.doc('meta/owner').onSnapshot(d => { mem.owner = d.exists ? d.data().uid : null; emit(); }, () => {});
-          db.doc(collName() + '/' + uid).onSnapshot(d => { mem.me = d.exists ? Object.assign({uid}, d.data()) : null; got.me = true; attach(); ready(); }, fail); });
+          db.doc(collName() + '/' + uid).onSnapshot(d => { mem.me = d.exists ? Object.assign({uid}, d.data()) : null; if (role === 'customer') lset('pf.me', mem.me); got.me = true; attach(); ready(); }, fail); });
       } catch (e) { fail(e); } },
     shared(fn) { const sh = clean({items:mem.items, areas:mem.areas, settings:mem.settings, partners:mem.partners}); fn(sh); return db.doc('shared/main').set(sh); },
     order(id, fn) { const ref = db.doc('orders/' + id); return db.runTransaction(async tx => { const d = await tx.get(ref); if (!d.exists) return null; const o = d.data(); const r = fn(o, mem); tx.set(ref, clean(o)); return r; }); },
@@ -275,7 +289,7 @@ const drv = CFG ? live : local;
 /* friendly text for Firebase sign-in errors */
 function authMsg(e) { const c = (e && e.code) || '';
   return ({'auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'No login with this email. Check the spelling or create a login.','auth/invalid-email':'Enter a valid email address.','auth/email-already-in-use':'This email already has a login. Sign in instead.','auth/credential-already-in-use':'This email already has a login. Use a different email.','auth/weak-password':'Use at least 8 characters for the password.','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.','auth/network-request-failed':'No internet connection. Check it and try again.','auth/operation-not-allowed':'Email login is not switched on yet in Firebase.','auth/requires-recent-login':'Sign in again and retry.','auth/user-disabled':'This login has been switched off.'})[c] || 'Something went wrong. Please try again.'; }
-function start(r, render) { role = r; if (render) subs.push(render); drv.start(); }
+function start(r, render, o) { role = r; if (render) subs.push(render); drv.start(o); }
 
 /* ---------- money ---------- */
 /* line amount for q grams (kg items) or q eggs, rounded to the rupee */
@@ -574,7 +588,7 @@ const store = {get:lget, set:lset};
 /* sign-up, loading and approval screens shared by all three apps */
 let gateVals = {}, gateErr = '', gateBusy = false, gateCfg = null;
 function gate(root, cfg) { gateCfg = cfg; const s = mem;
-  const wrap = h => { paint(root, '<div class="gate"><img class="lg-st" src="../assets/brand/logo-520.webp" width="520" height="714" alt="Pakka Fresh">' + h + '</div>'); return true; };
+  const wrap = h => { paint(root, '<div class="gate"><img class="lg-st" src="../assets/brand/logo-520s.webp" width="520" height="714" alt="Pakka Fresh">' + h + '</div>'); return true; };
   if (s.error && !s.ready) return wrap('<p>' + esc(s.error) + '</p><button class="btn pri" data-gate="reload">Try again</button>');
   if (!s.ready) return wrap('<div class="spin"></div><p class="mut">Loading…</p>');
   if (!s.me) return wrap('<h1>' + esc(cfg.title) + '</h1><p class="mut">' + esc(cfg.sub) + '</p><div class="card stack" style="width:100%;text-align:left">' + cfg.fields.map(f => '<label class="field">' + esc(f.label) + '<input id="g-' + f.k + '" data-gate-f="' + f.k + '" value="' + esc(gateVals[f.k] || '') + '" ' + (f.k === 'phone' ? 'inputmode="numeric" maxlength="10" autocomplete="tel-national"' : f.k === 'name' ? 'autocomplete="name"' : '') + ' placeholder="' + esc(f.ph || '') + '"></label>').join('') + (gateErr ? '<div class="err" role="alert">' + esc(gateErr) + '</div>' : '') + '<button class="btn pri block" data-gate="go" ' + (gateBusy ? 'disabled' : '') + '>' + (gateBusy ? 'Please wait…' : esc(cfg.cta)) + '</button></div>' + (cfg.legal ? '<p class="small mut">' + cfg.legal + '</p>' : '') + (mem.live ? '' : '<p class="small mut">Demo mode. Data stays on this phone.</p>'));
@@ -590,6 +604,6 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 function beep() { try { const C = window.AudioContext || window.webkitAudioContext, c = beep.c || (beep.c = new C()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); } catch (e) {} }
 
 window.PF = {refundOf, LATE, cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, slotEnd, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
-  start, get, refresh:async () => { if (drv.refresh) await drv.refresh(); }, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
+  start, signedIn:() => drv.signedIn(), quick:() => drv.quick(), get, refresh:async () => { if (drv.refresh) await drv.refresh(); }, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();

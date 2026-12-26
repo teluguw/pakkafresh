@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pakka Fresh Admin Portal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js">
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js">
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 <link rel="icon" type="image/png" href="../assets/brand/favicon-64.png">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -166,10 +170,10 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261226otw"></script>
+<script src="../appcore/core.js?v=20261226fast"></script>
 <script src="../appcore/lib/qrcode.js"></script>
 <script src="../appcore/pay.js?v=20261225rf"></script>
-<script src="../appcore/map.js?v=20261226eta"></script>
+<script src="../appcore/map.js?v=20261226fast"></script>
 <script src="../appcore/print.js?v=20261225rf"></script>
 <script>
 (() => {
@@ -665,7 +669,7 @@ function loginScreen() {
   const body = m === 'reset' ? `${f('e','Email','email','username','you@example.com')}<button class="btn pri block" type="submit" ${ui.lbusy?'disabled':''}>${ui.lbusy?'Please wait…':'Send reset link'}</button><button class="link" type="button" data-l="mode" data-m="in">Back to sign in</button>`
     : m === 'new' ? `${f('e','Email','email','username','you@example.com')}${f('p','Create a password','password','new-password','At least 8 characters')}${f('c','Type the password again','password','new-password')}<button class="btn pri block" type="submit" ${ui.lbusy?'disabled':''}>${ui.lbusy?'Please wait…':'Create login'}</button><p class="small mut" style="margin:0">After this you enter your name and mobile, and the owner approves you from Settings in the dashboard.</p><button class="link" type="button" data-l="mode" data-m="in">I already have a login</button>`
     : `${f('e','Email','email','username','you@example.com')}${f('p','Password','password','current-password')}<button class="btn pri block" type="submit" ${ui.lbusy?'disabled':''}>${ui.lbusy?'Signing in…':'Sign in'}</button><div class="row"><button class="link" type="button" data-l="mode" data-m="reset">Forgot password?</button><button class="link" type="button" data-l="mode" data-m="new">New staff? Create a login</button></div>`;
-  PF.paint(app, `<div class="gate"><img class="lg-st" src="../assets/brand/logo-520.webp" width="520" height="714" alt="Pakka Fresh"><h1>${m === 'reset' ? 'Reset your password' : m === 'new' ? 'Create a staff login' : 'Sign in to the dashboard'}</h1><p class="mut">${m === 'reset' ? 'We will email you a link to set a new password.' : 'For the Pakka Fresh owner and approved staff.'}</p>
+  PF.paint(app, `<div class="gate"><img class="lg-st" src="../assets/brand/logo-520s.webp" width="520" height="714" alt="Pakka Fresh"><h1>${m === 'reset' ? 'Reset your password' : m === 'new' ? 'Create a staff login' : 'Sign in to the dashboard'}</h1><p class="mut">${m === 'reset' ? 'We will email you a link to set a new password.' : 'For the Pakka Fresh owner and approved staff.'}</p>
     <form class="card stack login" id="lf" novalidate>${ui.lerr ? `<div class="err" role="alert">${esc(ui.lerr)}</div>` : ''}${ui.lok ? `<div class="okmsg" role="status">${esc(ui.lok)}</div>` : ''}${body}</form></div>`);
   fillLv();
 }
@@ -722,7 +726,7 @@ function render() {
   const em = raw.login && !raw.login.anon ? raw.login.email : '';
   const body = t === 'live' ? liveTab(s) : t === 'overview' ? overviewTab(s) : t === 'orders' ? ordersTab(s) : t === 'pay' ? payTab(s) : t === 'riders' ? ridersTab(s) : t === 'customers' ? customersTab(s) : t === 'slots' ? slotsTab(s) : t === 'rates' ? ratesTab(s) : t === 'areas' ? areasTab(s) : t === 'team' ? teamTab(s) : settingsTab(s);
   PF.paint(app, `${PF.live ? '' : '<div class="demo">Demo mode. Data stays in this browser.</div>'}<div class="shell">
-  <nav class="side" aria-label="Dashboard sections"><div class="brand"><span class="lg-chip"><img class="lg" src="../assets/brand/logo-row.webp" width="521" height="176" alt="Pakka Fresh"></span><span>Admin</span></div>
+  <nav class="side" aria-label="Dashboard sections"><div class="brand"><span class="lg-chip"><img class="lg" src="../assets/brand/logo-row-320.webp" width="320" height="108" alt="Pakka Fresh"></span><span>Admin</span></div>
     ${NAV.map(n => `${n[0] ? `<h6>${n[0]}</h6>` : ''}<button class="nav ${t === n[1] ? 'on' : ''}" data-a="tab" data-t="${n[1]}" ${t === n[1] ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[n[1]]}</svg>${n[2]}${bad[n[1]] ? `<span class="badge num">${bad[n[1]]}</span>` : ''}</button>`).join('')}
     <div class="foot"><b>${esc(raw.me && raw.me.name ? raw.me.name : em ? 'Signed in' : '')}</b>${PF.live && em ? `<button class="nav" data-a="signout" style="padding:0;margin-top:6px;min-height:32px;color:#DCE6DF">Sign out</button>` : ''}</div></nav>
   <div class="main"><header class="bar"><div class="grow"><h1>${TITLE[t]}</h1><div class="sub">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${s.from && !ui.old ? ' · counting from ' + dstamp(s.from) : ''}${ui.old && s.from ? ' · including older entries' : ''}</div></div>

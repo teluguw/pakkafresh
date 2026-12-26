@@ -17,8 +17,8 @@
         seller:{'@id':B+'/#business'}}});
     document.head.appendChild(o);
   }
-  PF.start('customer',function(s){
-    if(!s||!s.ready||s.error)return;
+  function show(s){
+    if(!s||!(s.ready||s.quick))return;
     document.querySelectorAll('[data-rate]').forEach(function(el){
       var id=el.getAttribute('data-rate'),it=s.items[id];
       if(!it||!PF.ITEM[id])return;
@@ -26,5 +26,7 @@
     });
     document.querySelectorAll('[data-fee]').forEach(function(el){el.textContent='₹'+PF.fees(s,1000).delivery});
     var id=document.body.getAttribute('data-item');if(id)product(s,id);
-  });
+  }
+  /* one small request is enough here. The full database library loads only if that fails */
+  PF.quick().then(show,function(){PF.start('customer',show)});
 })();

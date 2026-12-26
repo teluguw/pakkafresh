@@ -7,7 +7,11 @@
 <meta name="robots" content="noindex">
 <title>Pakka Fresh Delivery App</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js">
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js">
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="../icon-192.png">
 <link rel="stylesheet" href="../appcore/core.css">
@@ -61,8 +65,8 @@ a.btn{text-decoration:none;color:var(--ink)}
 <div id="app" style="display:contents"></div>
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
-<script src="../appcore/core.js?v=20261226otw"></script>
-<script src="../appcore/map.js?v=20261226eta"></script>
+<script src="../appcore/core.js?v=20261226fast"></script>
+<script src="../appcore/map.js?v=20261226fast"></script>
 <script>
 (() => {
 const {esc, money, act, NODES, idx, clock} = PF;
@@ -156,7 +160,7 @@ function render() {
   const sh = PFMap.share, tab = ui.tab, n = pick.filter(o => ui.off[o.id]).length;
   const bar = !navigator.onLine ? `<div class="bar bad" role="alert">${w('net')}</div>` : !road.length ? '' : sh.err ? `<div class="bar bad" role="alert"><span>${te ? w('gpsOff') : esc(sh.err)}</span><button class="btn sm" data-a="gps">${w('retry')}</button></div>` : `<div class="bar">${sh.on ? w('gpsOn') + (window.PFAndroid ? '' : ' ' + w('keep')) : w('gpsWait')}</div>`;
   const t = (k, c) => `<button data-a="tab" data-t="${k}" ${tab === k ? 'aria-current="page"' : ''}>${w(k)}${c ? ' · ' + c : ''}</button>`;
-  PF.paint(app, `<header class="top"><div class="grow"><span class="lg-chip"><img class="lg" src="../assets/brand/logo-row.webp" width="521" height="176" alt="Pakka Fresh"></span></div>${PF.live ? '' : `<select id="who" aria-label="Signed in rider">${s.riders.map(r => `<option value="${r.id}" ${r.id===id?'selected':''}>${esc(r.name)}</option>`).join('')}</select>`}<button class="lang" data-a="lang" aria-label="${te ? 'Change to English' : 'Change to Telugu'}">${te ? 'English' : 'తెలుగు'}</button><button class="duty ${s.me.online?'on':''}" data-a="duty">${s.me.online ? w('on') : w('offl')}</button></header>${bar}
+  PF.paint(app, `<header class="top"><div class="grow"><span class="lg-chip"><img class="lg" src="../assets/brand/logo-row-320.webp" width="320" height="108" alt="Pakka Fresh"></span></div>${PF.live ? '' : `<select id="who" aria-label="Signed in rider">${s.riders.map(r => `<option value="${r.id}" ${r.id===id?'selected':''}>${esc(r.name)}</option>`).join('')}</select>`}<button class="lang" data-a="lang" aria-label="${te ? 'Change to English' : 'Change to Telugu'}">${te ? 'English' : 'తెలుగు'}</button><button class="duty ${s.me.online?'on':''}" data-a="duty">${s.me.online ? w('on') : w('offl')}</button></header>${bar}
     <main data-scroll="${tab}${tab === 'go' && road[0] ? road[0].id : ''}">${tab === 'go' ? goTab(road, pick) : tab === 'pick' ? pickTab(pick) : doneTab(done)}</main>
     ${tab === 'go' && road.length ? actBar(road[0]) : tab === 'pick' && pick.length ? `<div class="act"><button class="btn pri block" data-a="start" ${n && !ui.busy ? '' : 'disabled'}>${n ? w('start') + ' · ' + n + ' ' + w(n > 1 ? 'boxn' : 'box1') : w('tick')}</button></div>` : ''}
     <nav class="tabs">${t('go', road.length)}${t('pick', pick.length)}${t('done', done.length)}</nav>`);

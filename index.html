@@ -24,12 +24,12 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/favicon-64.png">
-<link rel="preload" as="image" href="/assets/brand/logo-row.webp">
+<link rel="preload" as="image" href="/assets/brand/logo-row-320.webp">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@500;600&display=swap" rel="stylesheet"></noscript>
 <style>
 /* IDEA: a fine butcher's counter on a phone. One dark photo, then the rate card with an Add button on every line; nothing between the customer and the order.
    LAYOUT: sticky header, hero photo, rate list (box summary beside it on wide screens), areas, footer; checkout and order status are full-screen layers. Light only, by choice. */
@@ -60,7 +60,7 @@ window.PF_ORDERS=/[?&]preview=1/.test(location.search)?0:Date.parse('2026-12-23T
 window.PF_LAUNCH=Date.parse('2026-12-25T00:00:00+05:30');
 (function(n,c){if(n<window.PF_ORDERS)c.add('pre');if(n<window.PF_LAUNCH)c.add('cdn')})(Date.now(),document.documentElement.classList);</script>
 <!-- Google Analytics (visit counting) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-Y4VRE7E30Z"></script>
+<script>addEventListener('load',function(){var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-Y4VRE7E30Z';document.head.appendChild(s)})</script>
 <script>
 window.dataLayer=window.dataLayer||[];
 function gtag(){dataLayer.push(arguments);}
@@ -81,7 +81,7 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
 .strip{background:var(--leafbg);color:#1f4a28;font-size:13.5px;font-weight:500;text-align:center;padding:7px 12px}
 </style>
 <header class="hd"><div class="wrap">
-  <a href="/" aria-label="Pakka Fresh home"><img class="lg" src="/assets/brand/logo-row.webp" width="521" height="176" alt="Pakka Fresh"></a>
+  <a href="/" aria-label="Pakka Fresh home"><img class="lg" src="/assets/brand/logo-row-320.webp" width="320" height="108" alt="Pakka Fresh"></a>
   <span style="display:flex;gap:8px"><button class="boxbtn" type="button" id="myBtn" hidden>My orders <b id="myN" hidden>0</b></button><button class="boxbtn" type="button" id="hdBox" aria-label="Open your cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-4.5L21 8v8.5L12 21l-9-4.5z"/><path d="M3 8l9 4.5L21 8M12 12.5V21"/></svg>Cart <b id="hdN">0</b></button></span>
 </div></header>
 <style>
@@ -222,7 +222,7 @@ html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{dis
 </div></section>
 <style>.hdv{max-width:44em;color:#3b362f}.chips.lk li{padding:0}.chips.lk a{display:block;padding:10px 18px;color:inherit;text-decoration:none}.chips.lk a:hover{text-decoration:underline}</style>
 <footer class="ft"><div class="wrap">
-  <img class="lg" src="/assets/brand/logo-row.webp" width="521" height="176" alt="Pakka Fresh" loading="lazy">
+  <img class="lg" src="/assets/brand/logo-row-320.webp" width="320" height="108" alt="Pakka Fresh" loading="lazy">
   <p>Cut fresh. Never frozen. Pre-orders only, Hyderabad.<br>Write to us: <a href="mailto:info@pakkafresh.com" style="color:#fff">info@pakkafresh.com</a><span data-biz-if="phone"> · <a data-biz="phone" href="tel:+919059799938" style="color:#fff">+91 90597 99938</a></span>
   <span class="lg2" data-biz-if="fssai" hidden>FSSAI Lic. No. <span data-biz="fssai"></span></span><span class="lg2" data-biz-if="legalName" hidden><span data-biz="legalName"></span></span></p>
   <span><button type="button" id="replay">Replay the intro</button> · <a href="/admin/" style="color:#cfc7ba">Staff login</a></span>
@@ -412,14 +412,14 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 #intro.in img{opacity:1;transform:none}
 </style>
 <div id="intro" hidden aria-label="Pakka Fresh. Cut fresh, never frozen. Tap to skip.">
-  <img src="/assets/brand/logo-520.webp" srcset="/assets/brand/logo-520.webp 520w, /assets/brand/logo-1040.webp 1040w" sizes="300px" width="520" height="714" alt="Pakka Fresh. Cut fresh, never frozen.">
+  <img src="/assets/brand/logo-520s.webp" width="520" height="714" alt="Pakka Fresh. Cut fresh, never frozen.">
 </div>
 
 <script src="/appcore/config.js?v=20261222live"></script>
-<script src="/appcore/core.js?v=20261226otw"></script>
+<script src="/appcore/core.js?v=20261226fast"></script>
 <script src="/appcore/lib/qrcode.js"></script>
 <script src="/appcore/pay.js?v=20261225rf"></script>
-<script src="/appcore/map.js?v=20261226eta"></script>
+<script src="/appcore/map.js?v=20261226fast"></script>
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
@@ -438,7 +438,7 @@ function intro(){
   const end=()=>{if(done)return;done=true;el.classList.add('out');setTimeout(()=>{el.hidden=true;if(!anyOpen())lock(false)},560)};
   el.onclick=end;
   requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('in')));
-  setTimeout(end,RM?900:2000);
+  setTimeout(end,RM?700:1300);
 }
 let seen=false;try{seen=sessionStorage.getItem('pf-intro')==='1';sessionStorage.setItem('pf-intro','1')}catch(e){}
 if(!seen)intro();
@@ -455,10 +455,12 @@ const LAUNCH=window.PF_LAUNCH||0,OPENS=window.PF_ORDERS||0;let pre=Date.now()<OP
 function hashCat(){const h=location.hash.slice(1).replace(/^p-/,'');return CATS.some(c=>c[0]===h)?h:(ITEM[h]||{}).cat}
 let S=PF.get(),cat=hashCat()||'chicken',bone='all',run=0,trackId=null,filled=false,busy=false;
 const cart=new Map();
-const ready=()=>S&&S.ready&&S.items&&Object.keys(S.items).length;
+const ready=()=>S&&(S.ready||S.quick)&&S.items&&Object.keys(S.items).length;
 const BL={bone:'With bone',boneless:'Boneless'},BF=[['all','All','అన్నీ'],['bone','With bone','ఎముకలతో'],['boneless','Boneless','బోన్‌లెస్']];
 const ICO={cut:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 13.5a7.5 7.5 0 0 1 15 0v1h-15z"/><path d="M3 17.5h18M12 6V4"/></svg>',egg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3.5c3.2 0 6 5 6 9.2a6 6 0 0 1-12 0c0-4.2 2.8-9.2 6-9.2z"/></svg>',jar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5h8v3H8z"/><path d="M8.5 6.5C6.5 7.6 6 9 6 10.5V18a2.5 2.5 0 0 0 2.5 2.5h7A2.5 2.5 0 0 0 18 18v-7.5c0-1.5-.5-2.9-2.5-4"/><path d="M6 11.5h12M6 16.5h12"/></svg>'};
-const pic=i=>i.img?`<img class="ld" src="${i.img}" alt="${esc(i.name)}" width="360" height="360" loading="lazy" decoding="async">`:`<span class="ph" aria-hidden="true">${ICO[i.soon?'jar':i.sell==='egg'?'egg':'cut']}</span>`;
+/* list photos are shown at 76 to 108 px, so a 240 px copy is sharp on every phone */
+const small=u=>u.replace(/(\/g-p-[\w-]+)\.webp/,'$1-240.webp');
+const pic=i=>i.img?`<img class="ld" src="${small(i.img)}" alt="${esc(i.name)}" width="240" height="240" loading="lazy" decoding="async">`:`<span class="ph" aria-hidden="true">${ICO[i.soon?'jar':i.sell==='egg'?'egg':'cut']}</span>`;
 const U=id=>PF.U(id),price=id=>(S.items[id]||ITEM[id]).price,amt=(id,q)=>PF.amtOf(S,id,q),qf=(id,q)=>U(id).fmt(q);
 const rate=id=>{const r=price(id);return ITEM[id].sell==='egg'?`₹${(+r).toFixed(2).replace(/\.00$/,'')} <small>/egg</small>`:ITEM[id].cat==='pickles'?`${inr(Math.round(r/4))} <small>/250 g</small>`:`${inr(r)} <small>${U(id).per}</small>`};
 const items=()=>[...cart].reduce((n,[id,q])=>n+amt(id,q),0);
@@ -558,7 +560,7 @@ function change(id,d){if(pre)return;
   if(d>0){const b=$('#bar');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}
 }
 function show(id,open){$(id).hidden=!open;lock(anyOpen());if(open)$(id).scrollTop=0;box()}
-function co(open){if(open&&pre){toast('Pre-orders open at 6:03 PM today');return}if(open&&!ready()){toast("Today's rates are still loading");return}show('#co',open);if(open){fill();slots();areas();pays();lines();$('#coBack').focus({preventScroll:true})}}
+function co(open){if(open&&pre){toast('Pre-orders open at 6:03 PM today');return}if(open&&!ready()){toast("Today's rates are still loading");return}show('#co',open);if(open){PF.signedIn();fill();slots();areas();pays();lines();$('#coBack').focus({preventScroll:true})}}
 
 /* ---------- slots: today or tomorrow, each slot closes at its order time ---------- */
 const CUT=PF.CUTOFF;
@@ -605,13 +607,14 @@ async function place(){
   if(!isOpen(day,si)){slots();return bad('That slot just closed. We moved you to the next open slot; please check it.')}
   er.hidden=true;busy=true;payLabel();
   const phone=ph.replace(/(\d{5})/,'$1 '),D=new Date(PF.dayTime(day));
+  if(!await PF.signedIn()){busy=false;payLabel();return bad('Could not reach Pakka Fresh. Check your internet and try again.')}
   if(!S.me){const r=await act.register({name:nm,phone,line:ad,landmark:lm,area:ar});if(r==='error'){busy=false;payLabel();return bad('Could not reach Pakka Fresh. Check your internet and try again.')}}
   else act.saveProfile({name:nm,phone,line:ad,landmark:lm,area:ar});
   const c={};cart.forEach((q,id)=>c[id]=q);
   const id=await act.place(c,'',Object.assign({name:nm,phone},plc),{day:PF.dayName(day)+', '+dd(D),label:SLOTS[si],date:iso(D),i:si},'upi','','website',$('#cNote').value);
   busy=false;payLabel();
   if(!id)return bad('Could not place the order. Check your internet and try again.');
-  cart.clear();$('#cNote').value='';menu();show('#co',false);track(id);
+  cart.clear();$('#cNote').value='';PF.local.set('pf.had',1);menu();show('#co',false);track(id);
 }
 
 /* ---------- order screen: placed -> on the way (with the driver) -> delivered ---------- */
@@ -661,7 +664,7 @@ $('#sea').innerHTML=PF.seaNote()[0]+`<span class="te" lang="te">${PF.seaNote()[1
 if('IntersectionObserver' in window)new IntersectionObserver(([e])=>$('#tabs').classList.toggle('stuck',!e.isIntersecting&&e.boundingClientRect.top<62),{rootMargin:'-61px 0px 0px 0px'}).observe($('#stk'));
 addEventListener('resize',ink);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(ink);
 /* start loading a category's photos the moment a finger or mouse reaches it */
-const warmed=new Set();const warm=e=>{const b=e.target.closest&&e.target.closest('[data-c]');if(b&&!warmed.has(b.dataset.c)){warmed.add(b.dataset.c);CATALOG.filter(i=>i.cat===b.dataset.c&&i.img).slice(0,6).forEach(i=>{new Image().src=i.img})}};
+const warmed=new Set();const warm=e=>{const b=e.target.closest&&e.target.closest('[data-c]');if(b&&!warmed.has(b.dataset.c)){warmed.add(b.dataset.c);CATALOG.filter(i=>i.cat===b.dataset.c&&i.img).slice(0,6).forEach(i=>{new Image().src=small(i.img)})}};
 $('#tabs').addEventListener('pointerover',warm);$('#tabs').addEventListener('pointerdown',warm);
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b&&b.dataset.c!==cat){cat=b.dataset.c;bone='all';menu();showList()}});
 $('#bf').addEventListener('click',e=>{const b=e.target.closest('[data-bf]');if(b&&b.dataset.bf!==bone){bone=b.dataset.bf;menu();showList()}});
@@ -689,7 +692,7 @@ addEventListener('hashchange',()=>{const c=hashCat();if(c&&c!==cat){cat=c;bone='
 /* back from a bank or UPI page: open that order */
 let backTo=(/[?&]paid=(PF-\d+)/.exec(location.search)||[])[1];if(backTo)history.replaceState(null,'','/');
 setInterval(()=>{if(S)trackPaint()},15000);
-PF.start('customer',st=>{S=st;if(backTo&&st.ready&&PF.find(backTo)){const b=backTo;backTo='';track(b)}menu();box();if(!$('#co').hidden){fill();areas();pays()}trackPaint();minePaint()});
+PF.start('customer',st=>{S=st;if(backTo&&st.ready&&PF.find(backTo)){const b=backTo;backTo='';track(b)}menu();box();if(!$('#co').hidden){fill();areas();pays()}trackPaint();minePaint()},{quick:1,now:!!backTo||PF.local.get('pf.had',0)===1});
 })();
 </script>
 <script src="/assets/biz.js" defer></script>

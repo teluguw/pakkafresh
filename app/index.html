@@ -5,8 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#14633B">
 <title>Pakka Fresh Customer App</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Order fresh chicken, mutton and natu kodi in Hyderabad and follow your delivery live.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js">
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js">
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="../icon-192.png">
 <link rel="stylesheet" href="../appcore/core.css">
@@ -75,7 +81,7 @@ h2.sec{font-size:18px;margin:22px 0 10px}
 @keyframes out{to{opacity:0;visibility:hidden}}
 </style>
 <!-- Google Analytics (visit counting) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-Y4VRE7E30Z"></script>
+<script>addEventListener('load',function(){var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-Y4VRE7E30Z';document.head.appendChild(s)})</script>
 <script>
 window.dataLayer=window.dataLayer||[];
 function gtag(){dataLayer.push(arguments);}
@@ -84,15 +90,15 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
 </script>
 </head>
 <body>
-<div class="splash" aria-hidden="true"><div class="sl"><img src="../assets/brand/logo-520.webp" width="520" height="714" alt=""></div><p>fresh at doorstep</p></div>
+<div class="splash" aria-hidden="true"><div class="sl"><img src="../assets/brand/logo-520s.webp" width="520" height="714" alt=""></div><p>fresh at doorstep</p></div>
 <div id="app" style="display:contents"></div>
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261226otw"></script>
+<script src="../appcore/core.js?v=20261226fast"></script>
 <script src="../appcore/lib/qrcode.js"></script>
 <script src="../appcore/pay.js?v=20261225rf"></script>
-<script src="../appcore/map.js?v=20261226eta"></script>
+<script src="../appcore/map.js?v=20261226fast"></script>
 <script>
 (() => {
 const {esc, money, clock, act, NODES, ITEM, CATS, CATALOG, SLOTS, METHODS, idx} = PF;
@@ -120,7 +126,7 @@ window.addEventListener('pf-error', e => toast(e.detail));
 
 function header(s, title, back) {
   if (back) return `<header class="top"><button class="back" data-a="go" data-v="${back}" aria-label="Back">‹</button><h2 style="font-size:19px">${esc(title)}</h2></header>`;
-  return `<header class="top"><img class="lg" src="../assets/brand/logo-row.webp" width="521" height="176" alt="Pakka Fresh"><button class="dlv" data-a="place"><small>Deliver to</small><b>${plc ? esc(plc.flat + ', ' + plc.apt) : 'Add your address'}</b></button></header>`;
+  return `<header class="top"><img class="lg" src="../assets/brand/logo-row-320.webp" width="320" height="108" alt="Pakka Fresh"><button class="dlv" data-a="place"><small>Deliver to</small><b>${plc ? esc(plc.flat + ', ' + plc.apt) : 'Add your address'}</b></button></header>`;
 }
 function stepper(id, s) {
   const it = s.items[id], q = cart[id] || 0, u = PF.U(id);
@@ -184,6 +190,7 @@ function track(s) {
 }
 function orders(s) {
   const list = mine(s);
+  if (!s.signed && !list.length) return '<div class="spin"></div><p class="mut" style="text-align:center">Loading your orders…</p>';
   if (!list.length) return `<div class="card stack" style="text-align:center;padding:32px 16px"><h2>No orders yet</h2><p class="mut" style="margin:0">Your orders and live tracking show up here.</p><button class="btn pri" data-a="go" data-v="shop">See today's rates</button></div>`;
   return `<h1 style="font-size:26px;margin-bottom:12px">My orders</h1><div class="stack">${list.map(o => `<button class="card ocard" data-a="open" data-id="${o.id}"><div class="row between"><b>${o.id}</b>${PF.stPill(o)}</div><div class="small mut" style="margin-top:6px">${o.items.map(x => esc(PF.lineQty(x)) + ' ' + esc(x.name)).join(', ')}</div><div class="row between" style="margin-top:8px"><span class="small mut">${esc(o.slot.day)}, ${esc(o.slot.label)}</span><b class="num">${money(o.bill.total)}</b></div></button>`).join('')}</div>`;
 }
@@ -217,17 +224,17 @@ app.addEventListener('click', e => {
   else if (a === 'day') d.day = +t.dataset.i;
   else if (a === 'slot') d.slot = +t.dataset.i;
   else if (a === 'checkout') {
-    ui.err = !d.name.trim() ? 'Enter your name.' : !/^\d{10}$/.test(d.phone) ? 'Enter a 10 digit mobile number.' : !plc ? 'Add your delivery address.' : '';
+    ui.err = !d.name.trim() ? 'Enter your name.' : !/^[6-9]\d{9}$/.test(d.phone) ? 'Enter a 10 digit mobile number, so the delivery partner can call you.' : !plc ? 'Add your delivery address.' : '';
     if (!ui.err && !open(d.day, d.slot)) { fixSlot(); ui.err = 'That slot just closed. We moved you to the next open slot; please check it.'; }
     if (!ui.err && Date.now() < PF.OPENS) ui.err = 'Pre-orders open at 6:03 PM today.';
     if (!ui.err && (ui.busy || !PF.payOn(s))) return;
     if (!ui.err) {
       const live = {}, to = plc; Object.keys(cart).forEach(k => { if (cart[k] > 0 && PF.canSell(s, k)) live[k] = cart[k]; });
-      ui.busy = true;
-      act.place(live, '', Object.assign({name:d.name.trim(), phone:d.phone.replace(/(\d{5})/, '$1 ')}, to), {day:dayLabel(d.day), label:SLOTS[d.slot], date:isoDay(d.day), i:d.slot}, 'upi', '', 'app', d.note).then(id => {
-        ui.busy = false; if (!id) return render();
+      ui.busy = true; render();
+      PF.signedIn().then(on => on ? act.place(live, '', Object.assign({name:d.name.trim(), phone:d.phone.replace(/(\d{5})/, '$1 ')}, to), {day:dayLabel(d.day), label:SLOTS[d.slot], date:isoDay(d.day), i:d.slot}, 'upi', '', 'app', d.note) : null).then(id => {
+        ui.busy = false; if (!id) { ui.err = 'Could not place the order. Check your internet and try again.'; render(); const n = app.querySelector('[role=alert]'); if (n) n.scrollIntoView({block:'center'}); return; }
         act.saveProfile({line:to.line, landmark:to.landmark, area:to.area});
-        cart = {}; d.note = ''; keep(); ui.view = 'track'; ui.track = id; render(); });
+        cart = {}; d.note = ''; keep(); ui.view = 'track'; ui.track = id; render(); }).catch(e => { console.error(e); ui.busy = false; ui.err = 'Could not place the order. Check your internet and try again.'; render(); });
     }
     else setTimeout(() => { const n = app.querySelector('[role=alert]'); n && n.scrollIntoView({block:'center', behavior:'smooth'}); }, 30);
   }
@@ -241,7 +248,7 @@ app.addEventListener('click', e => {
 });
 const sp = document.querySelector('.splash'); if (sp) { sp.addEventListener('animationend', e => { if (e.animationName === 'out') sp.remove(); }); setTimeout(() => sp.remove(), 2200); }
 window.pfBack = () => { const pl = document.querySelector('.pfl [data-x=close]'); if (pl) { pl.click(); return true; } const pb = document.querySelector('.pfb'); if (pb) { pb.remove(); return true; } const to = {cart:'shop', track:'orders', orders:'shop'}[ui.view]; if (to) { ui.view = to; render(); return true; } return false; };
-PF.start('customer', render);
+PF.start('customer', render, {quick:1, now:1, app:1});
 setInterval(() => { if (ui.view === 'track') render(); }, 15000);
 PF.run(() => null);
 })();

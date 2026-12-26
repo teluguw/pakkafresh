@@ -238,7 +238,7 @@ const nodes = {};
 const box = (key, tall) => `<div class="pfm ${tall ? 'tall' : ''}" data-pfm="${esc(key)}"></div>`;
 const icon = (c, title) => L.divIcon({className:'', html:`<div class="pfi ${c}" style="width:36px;height:36px" title="${esc(title || '')}">${SVG[c[0]]}</div>`, iconSize:[36,36], iconAnchor:[18,18]});
 function data(key) { const s = PF.get(), idx = PF.idx, pts = [];
-  const l = key === 'all' ? s.orders.filter(o => idx(o.status) >= 2 && idx(o.status) <= 8) : s.orders.filter(o => o.id === key);
+  const dt = new Date(Date.now() + 19800e3).toISOString().slice(0, 10), l = key === 'all' ? s.orders.filter(o => idx(o.status) <= 8 && (idx(o.status) >= 6 || (idx(o.status) >= 2 && o.slot && o.slot.date === dt))) /* on the road, or going out today */ : s.orders.filter(o => o.id === key);
   l.forEach(o => { if (o.addr.gps) pts.push({id:'h' + o.id, c:'h', p:o.addr.gps, t:o.id + ' · ' + o.addr.name}); });
   const seen = {}; l.forEach(o => { if (!o.track || idx(o.status) < 6 || idx(o.status) > 8) return; const r = key === 'all' ? 'r' + (o.riderId || o.id) : 'r' + o.id; if (seen[r] && seen[r].at >= o.track.t) return; seen[r] = {id:r, c:fresh(o.track) ? 'r' : 'r old', p:o.track, at:o.track.t, t:(o.rider && o.rider.name) || (o.driver && o.driver.name) || 'Delivery partner'}; });
   if (key !== 'all' && PFMap.self && PF.idx((l[0] || {}).status) <= 8) seen.self = {id:'self', c:'r', p:PFMap.self, t:'You'};
