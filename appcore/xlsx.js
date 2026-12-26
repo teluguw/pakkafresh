@@ -1,0 +1,43 @@
+/* Writes a real Excel file (.xlsx) in the browser, with no outside library.
+   PFXlsx.save(name, [{name, cols:[{h, w, t}], rows:[[…]], total:[colIndex…]}])
+   t: '' text · 'n' whole number · 'm' rupees · 'd' date (ms) · 'h' time (ms). total: money columns added up below the table (follows the Excel filter) */
+(function () {
+const X = s => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').slice(0, 32000);
+const L = i => { let s = ''; for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
+const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', NS = 'http://schemas.openxmlformats.org/', M = NS + 'spreadsheetml/2006/main', R = NS + 'officeDocument/2006/relationships';
+/* Excel counts days from 30 Dec 1899, in the clock of this computer */
+const serial = t => { const d = new Date(t); return (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()) - Date.UTC(1899, 11, 30)) / 864e5; };
+const ST = {'':1, n:2, m:3, d:4, h:5};
+const cell = (ref, v, t) => { const s = ST[t || ''];
+  if (v == null || v === '') return `<c r="${ref}" s="${s}"/>`;
+  if (t === 'd' || t === 'h') { const x = serial(v); return `<c r="${ref}" s="${s}"><v>${t === 'd' ? Math.floor(x) : x - Math.floor(x)}</v></c>`; }
+  if ((t === 'n' || t === 'm') && isFinite(v)) return `<c r="${ref}" s="${s}"><v>${+v}</v></c>`;
+  return `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`; };
+function sheet(sh, first) { const n = sh.rows.length, last = L(sh.cols.length - 1), end = n + 1, tot = sh.total && n ? n + 3 : 0, lab = sh.total && sh.total.includes(1) ? 0 : 1;
+  let r = `<row r="1" ht="24" customHeight="1">${sh.cols.map((c, i) => `<c r="${L(i)}1" s="6" t="inlineStr"><is><t>${X(c.h)}</t></is></c>`).join('')}</row>`;
+  sh.rows.forEach((row, y) => { r += `<row r="${y + 2}">${sh.cols.map((c, i) => cell(L(i) + (y + 2), row[i], c.t)).join('')}</row>`; });
+  if (tot) r += `<row r="${tot}" ht="22" customHeight="1">${sh.cols.map((c, i) => sh.total.includes(i) ? `<c r="${L(i)}${tot}" s="${c.t === 'n' ? 9 : 8}"><f>SUBTOTAL(109,${L(i)}2:${L(i)}${end})</f><v>${sh.rows.reduce((a, w) => a + (+w[i] || 0), 0)}</v></c>` : `<c r="${L(i)}${tot}" s="7"${i === lab ? ' t="inlineStr"><is><t>Total</t></is></c>' : '/>'}`).join('')}</row>`;
+  return HEAD + `<worksheet xmlns="${M}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView ${first ? 'tabSelected="1" ' : ''}showGridLines="0" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${sh.cols.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.w || 14}" customWidth="1"/>`).join('')}</cols><sheetData>${r}</sheetData>${n ? `<autoFilter ref="A1:${last}${end}"/>` : ''}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/></worksheet>`; }
+const STYLES = HEAD + `<styleSheet xmlns="${M}"><numFmts count="3"><numFmt numFmtId="164" formatCode="&quot;₹&quot;#,##0"/><numFmt numFmtId="165" formatCode="dd\\-mmm\\-yyyy"/><numFmt numFmtId="166" formatCode="h:mm\\ AM/PM"/></numFmts>
+<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="12"/><name val="Calibri"/></font></fonts>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF17653A"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE6F0E8"/></patternFill></fill></fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFD9E0D8"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="10"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${[[0,'<alignment vertical="top" wrapText="1"/>'],[1,'<alignment vertical="top"/>'],[164,'<alignment vertical="top"/>'],[165,'<alignment horizontal="left" vertical="top"/>'],[166,'<alignment horizontal="left" vertical="top"/>']].map(f => `<xf numFmtId="${f[0]}" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1">${f[1]}</xf>`).join('')}<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="164" fontId="2" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="1" fontId="2" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf></cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+/* a plain zip, stored without compression */
+const T = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zip(files) { const enc = new TextEncoder(), out = [], dir = []; let at = 0, dl = 0; const le = (...p) => { const a = []; p.forEach(([v, n]) => { for (let i = 0; i < n; i++) a.push((v >>> (8 * i)) & 255); }); return new Uint8Array(a); };
+  files.forEach(([name, txt]) => { const f = enc.encode(name), b = enc.encode(txt), c = crc(b), m = [[0x0800,2],[0,2],[0,2],[0x5A21,2],[c,4],[b.length,4],[b.length,4],[f.length,2],[0,2]];
+    const h = le([0x04034b50,4],[20,2],...m), d = le([0x02014b50,4],[20,2],[20,2],...m,[0,2],[0,2],[0,2],[0,4],[at,4]); out.push(h, f, b); dir.push(d, f); at += h.length + f.length + b.length; dl += d.length + f.length; });
+  return new Blob(out.concat(dir, [le([0x06054b50,4],[0,2],[0,2],[files.length,2],[files.length,2],[dl,4],[at,4],[0,2])]), {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}); }
+function make(sheets) { const PK = NS + 'package/2006/', CT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  return zip([['[Content_Types].xml', HEAD + `<Types xmlns="${PK}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="${CT}worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels', HEAD + `<Relationships xmlns="${PK}relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', HEAD + `<workbook xmlns="${M}" xmlns:r="${R}"><sheets>${sheets.map((s, i) => `<sheet name="${X(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><definedNames>${sheets.map((s, i) => (s.rows.length ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${X(s.name)}'!$A$1:$${L(s.cols.length - 1)}$${s.rows.length + 1}</definedName>` : '') + `<definedName name="_xlnm.Print_Titles" localSheetId="${i}">'${X(s.name)}'!$1:$1</definedName>`).join('')}</definedNames></workbook>`],
+    ['xl/_rels/workbook.xml.rels', HEAD + `<Relationships xmlns="${PK}relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="${R}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', STYLES]].concat(sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheet(s, !i)]))); }
+function save(name, sheets) { const a = document.createElement('a'); a.href = URL.createObjectURL(make(sheets)); a.download = name + '.xlsx'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
+window.PFXlsx = {make, save};
+})();

@@ -96,6 +96,7 @@ h2.sec{font-size:17px;margin:20px 0 10px}
 .chips button.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .tools input.q,.tools select{min-height:40px;border:1px solid #C6D0C4;border-radius:10px;padding:0 12px;background:#fff;font-size:14.5px}
+.xl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:16px}.xl .grow{min-width:220px}.xl .xls{flex-basis:100%}.xl input[type=date]{min-height:40px;border:1px solid #C6D0C4;border-radius:10px;padding:0 10px;background:#fff;font-size:14.5px}.xl .btn[disabled]{opacity:.55;cursor:default}
 .tools input.q{flex:1;min-width:200px;max-width:340px}
 .list{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .scroll{overflow-x:auto}
@@ -175,12 +176,13 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <script src="../appcore/pay.js?v=20261226bill"></script>
 <script src="../appcore/map.js?v=20261226fast"></script>
 <script src="../appcore/print.js?v=20261226bill"></script>
+<script src="../appcore/xlsx.js?v=20261226xl"></script>
 <script>
 (() => {
 const {esc, money, clock, ago, act, NODES, ITEM, CATS, CATALOG, idx, pill} = PF;
 const app = document.getElementById('app');
 const ui = {rfBusy:false, tEdit:null, terr:'', tab:'live', filter:'new', src:'all', day:null, chDriver:null, nerr:'', nbusy:false, sel:null, lm:'in', lerr:'', lok:'', lbusy:false, later:false,
-  rej:null, old:false, ost:'all', orange:'7', prange:'7', pst:'all', sound:PF.local.get('pf.admin.sound', true)};
+  rej:null, old:false, ost:'all', orange:'7', xw:'all', xr:'all', xfrom:'', xto:'', xbusy:false, prange:'7', pst:'all', sound:PF.local.get('pf.admin.sound', true)};
 const lv = {}; /* typed values of forms and search boxes, kept across re-renders */
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.lv) lv[e.target.dataset.lv] = e.target.value; });
 const fillLv = () => app.querySelectorAll('[data-lv]').forEach(n => { if (lv[n.dataset.lv] != null && n.value !== lv[n.dataset.lv]) n.value = lv[n.dataset.lv]; });
@@ -340,13 +342,43 @@ function overviewTab(s) {
 function orderRows(s) { const q = (lv.qo || '').trim().toLowerCase(), qd = q.replace(/\D/g,'');
   return s.orders.filter(o => inRange(o.created, ui.orange) && (ui.ost === 'all' || stage(o) === ui.ost) && (ui.src === 'all' || (ui.src === 'bulk' ? o.bulk || o.src === 'bulk' : (o.src || 'app') === ui.src))
     && (!q || o.id.toLowerCase().includes(q) || (o.addr.name || '').toLowerCase().includes(q) || (qd.length >= 3 && digits(o.addr.phone).includes(qd)))).concat(ui.ost === 'all' ? s.pending.filter(o => !q ? o.follow : (o.follow && (o.id.toLowerCase().includes(q) || (o.addr.name || '').toLowerCase().includes(q))) || o.id.toLowerCase() === q || (qd.length >= 10 && digits(o.addr.phone).slice(-10) === qd.slice(-10))) : []).sort((a,b) => b.created - a.created); }
+/* ---------- Excel of confirmed orders: paid with real money and not cancelled. A delivered order stays in it even if some money went back later ---------- */
+const xlKinds = [['all','All confirmed orders'],['done','Delivered only'],['open','Still to deliver']];
+const isSale = o => !isTest(o) && stage(o) !== 'cx' && !neverPaid(o) && (isPaid(o) || (stage(o) === 'done' && ['REFUNDED','REFUND_DUE','KEPT'].includes(o.pay.status)));
+const backOf = o => o.pay.status === 'REFUNDED' ? PF.refundOf(o) : 0;
+const xlIn = t => ui.xr !== 'dates' ? inRange(t, ui.xr) : (!ui.xfrom || iso(t) >= ui.xfrom) && (!ui.xto || iso(t) <= ui.xto);
+const xlRows = list => list.filter(o => isSale(o) && xlIn(o.created) && (ui.xw === 'all' || (stage(o) === 'done') === (ui.xw === 'done'))).sort((a,b) => a.created - b.created);
+function xlCard(s) { const l = xlRows(s.orders), dn = l.filter(o => stage(o) === 'done').length, bad = ui.xr === 'dates' && ui.xfrom && ui.xto && ui.xfrom > ui.xto;
+  return `<section class="card xl" aria-label="Excel sheet of confirmed orders"><div class="grow"><b>Excel sheet of confirmed orders</b><div class="small mut">Paid orders only. Unpaid and cancelled orders are left out.</div></div>
+    <div class="tools" style="margin:0"><select data-set="xw" aria-label="Which orders">${xlKinds.map(k => `<option value="${k[0]}" ${ui.xw === k[0] ? 'selected' : ''}>${k[1]}</option>`).join('')}</select>
+    <select data-set="xr" aria-label="Order date">${ranges.concat([['dates','Choose dates']]).map(k => `<option value="${k[0]}" ${ui.xr === k[0] ? 'selected' : ''}>${k[1]}</option>`).join('')}</select>
+    ${ui.xr === 'dates' ? `<label class="small">From <input type="date" data-set="xfrom" value="${ui.xfrom}"></label><label class="small">To <input type="date" data-set="xto" value="${ui.xto}"></label>` : ''}
+    <button class="btn sm pri" data-a="xlOrders" ${ui.xbusy || !l.length ? 'disabled' : ''}>${ui.xbusy ? 'Making the file' : 'Download Excel'}</button></div>
+    <div class="small num xls">${bad ? 'The From date is after the To date.' : l.length ? `<b>${l.length} order${l.length === 1 ? '' : 's'} · ${money(sum(l, o => o.bill.total))}</b> · ${dn} delivered, ${l.length - dn} to deliver · by order date` : 'No confirmed orders for this choice.'}</div></section>`; }
+/* the dashboard keeps the latest 1,000 checkouts open. When there are more, the older ones are read from the server so the sheet is never short */
+async function xlAll(s) { const raw = PF.get(); if (!PF.live || raw.orders.length < 1000) return s.orders;
+  const m = new Map(raw.orders.map(o => [o.id, o])), col = firebase.firestore().collection('orders').orderBy('created','desc'); let last = Math.min(...raw.orders.map(o => o.created));
+  for (;;) { const r = await col.startAfter(last).limit(1000).get({source:'server'}); r.docs.forEach(d => { const o = d.data(); if (!m.has(o.id)) m.set(o.id, o); }); if (r.size < 1000) break; last = r.docs[r.size - 1].data().created; }
+  return view(Object.assign({}, raw, {orders:[...m.values()]})).orders; }
+async function xlSave(s) { if (ui.xbusy) return; ui.xbusy = true; render();
+  try { const l = xlRows(await xlAll(s)), D = o => new Date(slotDate(o) + 'T12:00:00').getTime(), n = v => +v || 0;
+    const orders = {name:'Orders', total:[11,12,13,14,15,16,17], cols:[['S.No',7,'n'],['Order ID',14],['Order date',13,'d'],['Order time',11,'h'],['Customer',22],['Mobile',14],['Area',16],['Address',38],['Delivery date',14,'d'],['Slot',20],['Items',44],['Items amount',14,'m'],['Delivery',11,'m'],['Handling',11,'m'],['Discount',11,'m'],['Order total',13,'m'],['Refunded',11,'m'],['Net received',14,'m'],['Payment',14],['Payment method',20],['Payment reference',22],['Status',16],['Delivered date',15,'d'],['Delivered time',15,'h'],['Delivery partner',18],['Ordered from',14],['Customer note',34]].map(c => ({h:c[0], w:c[1], t:c[2]})),
+      rows:l.map((o, i) => { const dn = stage(o) === 'done', dt = dn ? doneT(o) : ''; return [i + 1, o.id, o.created, o.created, o.addr.name, o.addr.phone, areaName(o), (o.addr.line || '') + (o.addr.landmark ? ', near ' + o.addr.landmark : ''), D(o), o.slot && o.slot.label, itemsTxt(o), n(o.bill.items), n(o.bill.delivery), n(o.bill.handling), n(o.bill.discount), n(o.bill.total), backOf(o), n(o.bill.total) - backOf(o), isPaid(o) ? 'Paid' : ({REFUNDED:'Refunded', REFUND_DUE:'Refund to send', KEPT:'No refund due'})[o.pay.status], o.pay.label, o.pay.ref || o.pay.txn, dn ? 'Delivered' : STG[stage(o)][0], dt, dt, drv(o) ? drv(o).name : '', srcName(o), o.note]; })};
+    const items = {name:'Items', total:[8], cols:[['Order ID',14],['Order date',13,'d'],['Delivery date',14,'d'],['Customer',22],['Area',16],['Item',36],['Quantity',14],['Rate',16],['Amount',12,'m'],['Status',16]].map(c => ({h:c[0], w:c[1], t:c[2]})),
+      rows:l.flatMap(o => o.items.map(x => [o.id, o.created, D(o), o.addr.name, areaName(o), x.name, PF.lineQty(x), x.rate ? PF.rateTxt(x.id, x.rate) : '', PF.lineAmt(x), stage(o) === 'done' ? 'Delivered' : STG[stage(o)][0]]))};
+    const m = {}; l.forEach(o => { const k = iso(o.created), r = m[k] || (m[k] = [new Date(k + 'T12:00:00').getTime(), 0, 0, 0, 0, 0, 0]), dn = stage(o) === 'done'; r[1]++; r[dn ? 2 : 3]++; r[4] += n(o.bill.total); r[5] += backOf(o); r[6] += n(o.bill.total) - backOf(o); });
+    const days = {name:'Day by day', total:[1,2,3,4,5,6], cols:[['Order date',16,'d'],['Orders',11,'n'],['Delivered',12,'n'],['To deliver',12,'n'],['Order total',15,'m'],['Refunded',13,'m'],['Net received',15,'m']].map(c => ({h:c[0], w:c[1], t:c[2]})), rows:Object.keys(m).sort().map(k => m[k])};
+    if (!l.length) toast('No confirmed orders for this choice');
+    else { PFXlsx.save('pakkafresh-' + (ui.xw === 'done' ? 'delivered' : ui.xw === 'open' ? 'to-deliver' : 'confirmed') + '-orders-' + iso(Date.now()), [orders, items, days]); toast('Excel ready: ' + l.length + ' order' + (l.length === 1 ? '' : 's')); }
+  } catch (e) { console.warn(e); toast('Could not make the Excel file. Check the internet and try again.'); }
+  ui.xbusy = false; render(); }
 function ordersTab(s) {
   const open = s.enquiries.filter(e => e.status === 'OPEN').length;
   if (ui.ost === 'bulkreq') return `<div class="tools"><div class="chips"><button data-a="ost" data-f="all">← All orders</button><button class="on">Bulk requests${open ? ' · ' + open : ''}</button></div></div>${bulkList(s)}`;
   const l = orderRows(s), cnt = k => s.orders.filter(o => inRange(o.created, ui.orange) && stage(o) === k).length;
   const chips = [['all','All'],['new','New'],['acc','Accepted'],['road','Out for delivery'],['done','Delivered'],['cx','Cancelled']];
   const srcs = [['all','All channels'],['website','Website'],['app','App'],['whatsapp','WhatsApp'],['phone','Phone'],['walkin','Walk-in'],['bulk','Bulk']];
-  return `<div class="tools"><input class="q" id="qo" data-lv="qo" data-live="1" type="search" placeholder="Search order no., name or mobile" aria-label="Search orders">
+  return `${xlCard(s)}<div class="tools"><input class="q" id="qo" data-lv="qo" data-live="1" type="search" placeholder="Search order no., name or mobile" aria-label="Search orders">
     <select data-set="orange" aria-label="Period">${ranges.map(r => `<option value="${r[0]}" ${ui.orange === r[0] ? 'selected' : ''}>${r[1]}</option>`).join('')}</select>
     <select data-set="src" aria-label="Channel">${srcs.map(r => `<option value="${r[0]}" ${ui.src === r[0] ? 'selected' : ''}>${r[1]}</option>`).join('')}</select>
     <span class="grow"></span><button class="btn sm gh" data-a="ost" data-f="bulkreq">Bulk requests${open ? ' · ' + open : ''}</button><button class="btn sm gh" data-a="csvOrders">Download CSV</button></div>
@@ -806,6 +838,7 @@ app.addEventListener('click', e => {
   else if (a === 'prAuto') PFPrint.set({auto:!PFPrint.get().auto});
   else if (a === 'prTest') { PFPrint.print(PFPrint.sample()); return; }
   /* exports */
+  else if (a === 'xlOrders') { xlSave(s); return; }
   else if (a === 'fixPin') { const o = s.orders.concat(s.pending).find(x => x.id === id); if (o) PFPlace.open(o.addr, p => act.setPlace(o.id, p).then(r => toast(r === 'ok' ? 'Address and pin saved' : 'This order is closed, so the pin was not changed')), {staff:true}); return; }
   else if (a === 'csvOrders') { csv('pakkafresh-orders', ['Order','Placed','Channel','Customer','Mobile','Area','Address','Slot day','Slot','Items','Items total','Delivery','Handling','Discount','Total','Payment status','Payment method','Reference','Test payment','Delivery partner','Status'], orderRows(s).map(x => [x.id, dstamp(x.created), srcName(x), x.addr.name, x.addr.phone, areaName(x), x.addr.line, x.slot.day, x.slot.label, itemsTxt(x), x.bill.items, x.bill.delivery, x.bill.handling, x.bill.discount, x.bill.total, x.pay.status, x.pay.label, x.pay.ref || x.pay.txn || '', isTest(x) ? 'Yes' : 'No', drv(x) ? drv(x).name : '', STG[stage(x)][0]])); return; }
   else if (a === 'csvPay') { csv('pakkafresh-payments', ['Date and time','Order','Customer','Mobile','Method','Gateway','Reference','Amount','Type','Test payment'], txnRows(s).map(x => [dstamp(x.t), x.o.id, x.o.addr.name, x.o.addr.phone, x.o.pay.label, x.o.pay.gateway || '', x.kind === 'refund' ? x.o.pay.refundRef || x.o.pay.ref || '' : x.o.pay.ref || x.o.pay.txn || '', x.amt, x.kind === 'pay' ? 'Payment' : x.kind === 'check' ? 'To check' : 'Refund', x.test ? 'Yes' : 'No'])); return; }
