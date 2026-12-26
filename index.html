@@ -67,11 +67,6 @@ function gtag(){dataLayer.push(arguments);}
 gtag('js',new Date());
 gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalization_signals:false});
 </script>
-</head>
-<body>
-<div id="page">
-
-<!-- ============ HEADER ============ -->
 <style>
 .hd{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .hd .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
@@ -79,33 +74,17 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
 .boxbtn{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:0 14px 0 12px;height:42px;font-weight:600;font-size:14.5px}
 .boxbtn svg{width:20px;height:20px}.boxbtn b{background:var(--wine);color:#fff;border-radius:99px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12.5px;padding:0 6px}
 .strip{background:var(--leafbg);color:#1f4a28;font-size:13.5px;font-weight:500;text-align:center;padding:7px 12px}
-</style>
-<header class="hd"><div class="wrap">
-  <a href="/" aria-label="Pakka Fresh home"><img class="lg" src="/assets/brand/logo-row-320.webp" width="320" height="108" alt="Pakka Fresh"></a>
-  <span style="display:flex;gap:8px"><button class="boxbtn" type="button" id="myBtn" hidden>My orders <b id="myN" hidden>0</b></button><button class="boxbtn" type="button" id="hdBox" aria-label="Open your cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-4.5L21 8v8.5L12 21l-9-4.5z"/><path d="M3 8l9 4.5L21 8M12 12.5V21"/></svg>Cart <b id="hdN">0</b></button></span>
-</div></header>
-<style>
 html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{display:none!important}
 @media (min-width:860px){
   html.pre .shop{grid-template-columns:minmax(0,1fr)}
 }
-</style>
-<section class="top0" aria-labelledby="t0"><div class="wrap">
-  <h1 id="t0">Pakka <em>Fresh</em></h1>
-  <p class="cap">Cut fresh. Never frozen.</p>
-  <div class="go"><button type="button" class="pnow" id="pnow">Pre-order now<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
-  <p class="when">Deliveries start <b>Friday, 25 December</b><span class="te" lang="te">డిసెంబర్ 25 నుంచి డెలివరీ</span></p></div>
-</div></section>
-<p class="strip">Pre-orders only. Order by 4 AM for 6–9 AM, by 7 AM for 9 AM–12 PM, by 2 PM for 3–7:30 PM.</p>
-
-<!-- ============ RATES + BOX ============ -->
-<style>
 .shop{display:grid;gap:28px;padding:6px 0 40px;align-items:start}.shop>*{min-width:0}
 #rates{scroll-margin-top:60px}
 .rh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:28px}.rh h2{font-size:30px}
 #stk{display:block;height:1px;margin-bottom:-1px}
 /* category rail: one white track, a dark marker glides to the chosen category */
 .tabs{position:sticky;top:60px;z-index:5;overflow-x:auto;padding:12px max(16px,calc((100% - 1120px)/2));scrollbar-width:none;border-bottom:1px solid transparent;transition:background-color .2s,border-color .2s}
+.tabs{box-sizing:border-box;min-height:var(--tabh)}
 .tabs::-webkit-scrollbar{display:none}
 .tabs.stuck{background:#f5eee2;border-color:#e4dac8}
 .rail{position:relative;display:flex;width:max-content;gap:2px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:4px;vertical-align:top}
@@ -175,29 +154,6 @@ html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{dis
 .btn{display:block;width:100%;text-align:center;background:var(--wine);color:#fff;border:0;font-weight:700;border-radius:14px;padding:0 18px;min-height:54px;font-size:16.5px}
 .btn:disabled{background:#d6cec2;cursor:not-allowed}
 .btn.o{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
-</style>
-<div id="rates">
-<div class="wrap rh"><h2>Today's rates</h2><span class="note" id="today"></span></div>
-<i id="stk" aria-hidden="true"></i>
-<div class="tabs" id="tabs" role="tablist" aria-label="Category"></div>
-<div class="wrap shop">
-  <section>
-    <p class="sea" id="sea"></p>
-    <div class="bf" id="bf" role="group" aria-label="With bone or boneless" hidden></div>
-    <ul class="list" id="list"></ul>
-    <p class="disc">Rates change daily and include taxes. Every cut is weighed after cleaning, so weights can vary slightly; photos are for illustration. <a href="/disclaimer/">Read the disclaimer</a></p>
-    <p class="bulkline">Ordering for a function, caterer, hostel or restaurant? <button type="button" id="bulkBtn">Ask for a bulk rate</button></p>
-  </section>
-  <aside class="side" aria-label="Your cart">
-    <h2>Your cart</h2><p class="note" id="sideEmpty">Nothing yet. Tap Add on any cut.</p>
-    <ul id="sideLines"></ul><div class="t" id="sideTot" hidden><span>Items</span><span id="sideAmt"></span></div><p class="note" id="sideFee" hidden></p>
-    <button class="btn" type="button" id="sideGo" disabled>Choose slot and pay</button>
-  </aside>
-</div>
-</div>
-
-<!-- ============ HOW IT'S PACKED + AREAS + FOOTER ============ -->
-<style>
 .band{background:var(--paper);padding:44px 0}
 .pk{display:grid;gap:22px;align-items:center}
 .pk video{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:20px;background:#e9dcc6}
@@ -213,35 +169,13 @@ html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{dis
 .fl{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 20px;border-top:1px solid #3a352f;padding-top:16px;font-size:14px}.fl a{color:#cfc7ba;text-underline-offset:3px}.fl a:hover{color:#fff}
 .ft .lg{background:#fff;border-radius:14px;padding:8px 14px;height:56px;width:auto;box-sizing:content-box}.ft button{border:0;background:none;color:#fff;text-decoration:underline;padding:6px 0}
 @media (min-width:860px){.band h2,.ar h2{font-size:34px}.ft{padding-bottom:44px}}
-</style>
-<div class="skyl" aria-hidden="true"></div>
-<section class="ar" aria-labelledby="t9"><div class="wrap">
-  <h2 id="t9">Fresh meat delivery in Hyderabad</h2>
-  <p class="hdv">Chicken, natu kodi, mutton, eggs and Andhra pickles, cut or packed after you order and never frozen. We deliver every day in Madhapur, HITEC City, Jubilee Hills, Banjara Hills, Yousufguda, Madhura Nagar, Moti Nagar, Sanath Nagar, KPHB, Gachibowli, Kondapur, Manikonda and Nanakramguda.</p>
-  <ul class="chips lk"><li><a href="/chicken/">Chicken</a></li><li><a href="/natu-kodi/">Natu kodi</a></li><li><a href="/mutton/">Mutton</a></li><li><a href="/fish-prawns/">Fish and prawns</a></li><li><a href="/eggs/">Eggs</a></li><li><a href="/pickles/">Pickles</a></li></ul>
-</div></section>
-<style>.hdv{max-width:44em;color:#3b362f}.chips.lk li{padding:0}.chips.lk a{display:block;padding:10px 18px;color:inherit;text-decoration:none}.chips.lk a:hover{text-decoration:underline}</style>
-<footer class="ft"><div class="wrap">
-  <img class="lg" src="/assets/brand/logo-row-320.webp" width="320" height="108" alt="Pakka Fresh" loading="lazy">
-  <p>Cut fresh. Never frozen. Pre-orders only, Hyderabad.<br>Write to us: <a href="mailto:info@pakkafresh.com" style="color:#fff">info@pakkafresh.com</a><span data-biz-if="phone"> · <a data-biz="phone" href="tel:+919059799938" style="color:#fff">+91 90597 99938</a></span>
-  <span class="lg2" data-biz-if="fssai" hidden>FSSAI Lic. No. <span data-biz="fssai"></span></span><span class="lg2" data-biz-if="legalName" hidden><span data-biz="legalName"></span></span></p>
-  <span><button type="button" id="replay">Replay the intro</button> · <a href="/admin/" style="color:#cfc7ba">Staff login</a></span>
-  <nav class="fl" aria-label="Policies"><a href="/disclaimer/">Disclaimer</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/refunds/">Cancellation and refunds</a><a href="/delivery/">Delivery</a><a href="/contact/">Contact and grievances</a></nav>
-</div></footer>
-</div>
-
-<!-- ============ BOX BAR (phones) ============ -->
-<style>
-#bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:12;display:flex;align-items:center;gap:12px;background:var(--ink);color:#fff;border:0;border-radius:16px;padding:8px 8px 8px 18px;min-height:62px;text-align:left;box-shadow:0 16px 34px -12px rgba(0,0,0,.55);animation:barIn .42s var(--ez)}
+.hdv{max-width:44em;color:#3b362f}.chips.lk li{padding:0}.chips.lk a{display:block;padding:10px 18px;color:inherit;text-decoration:none}.chips.lk a:hover{text-decoration:underline}#bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:12;display:flex;align-items:center;gap:12px;background:var(--ink);color:#fff;border:0;border-radius:16px;padding:8px 8px 8px 18px;min-height:62px;text-align:left;box-shadow:0 16px 34px -12px rgba(0,0,0,.55);animation:barIn .42s var(--ez)}
 #bar[hidden]{transform:translateY(130%);pointer-events:none}#bar{transition:transform .22s ease,display .22s allow-discrete}
 #bar span{flex:1;font-weight:600;line-height:1.25}#bar small{display:block;font-weight:400;color:#cfc7ba;font-size:13px}
 #bar b{background:var(--wine);border-radius:11px;height:46px;padding:0 18px;display:grid;place-items:center;font-weight:700}
 #bar.bump{animation:bump .3s}
 @keyframes barIn{from{transform:translateY(130%)}}@keyframes bump{50%{transform:scale(1.03)}}
 @media (min-width:860px){#bar{display:none}}
-</style>
-<!-- ============ LAYOUT LAYER: depth, backgrounds, cards (CSS only, no images) ============ -->
-<style>
 body{background:#f4ecdf}
 body:before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background:
   radial-gradient(900px 520px at 100% 0,rgba(142,27,44,.09),transparent 62%),
@@ -301,11 +235,6 @@ html.cdn .top0 .when{display:block}
 .ft{background:linear-gradient(180deg,#221f1b,#171512);position:relative}
 .ft:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--leaf) 0 50%,var(--wine) 50% 100%)}
 @media (prefers-reduced-motion:reduce){.it{transition:none}}
-</style>
-<button id="bar" type="button" hidden><span id="barTxt"></span><b>Choose slot</b></button>
-
-<!-- ============ CHECKOUT ============ -->
-<style>
 .layer{transition:opacity .22s ease,transform .22s ease,display .22s allow-discrete;position:fixed;top:0;right:0;bottom:0;left:0;z-index:20;background:var(--paper);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;animation:up .36s var(--ez)}
 @keyframes up{from{transform:translateY(5%);opacity:0}}
 .layer[hidden]{opacity:0;transform:translateY(3%);pointer-events:none}
@@ -335,7 +264,90 @@ select{width:100%;padding:0 40px 0 12px;border:1.5px solid var(--line);border-ra
 .bl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:15px;color:#3b362f;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.bl .fr{color:var(--leaf);font-weight:600}
 .co .note a{color:var(--wine)}
 .tot{display:flex;justify-content:space-between;align-items:baseline;font-weight:600}.tot b{font:700 28px var(--body);font-variant-numeric:tabular-nums}
+.okh{display:flex;gap:14px;align-items:center}.okh .ck{flex:none;width:46px;height:46px;border-radius:50%;background:var(--leaf);color:#fff;display:grid;place-items:center;font-size:24px}
+.okh .ck.cx{background:#8a8378}
+.okh h2{font-size:26px}
+.tl{list-style:none;padding:0;display:grid;gap:0}
+.tl li{position:relative;padding:0 0 18px 34px;color:var(--mute);font-weight:500;display:flex;justify-content:space-between;gap:12px}
+.tl li:last-child{padding-bottom:0}
+.tl li{transition:color .4s}
+.tl li::before{content:"";position:absolute;left:4px;top:3px;width:16px;height:16px;border-radius:50%;border:2px solid #cfc5b5;background:#fff;transition:background .4s,border-color .4s,transform .4s}
+.tl li::after{content:"";position:absolute;left:11px;top:21px;bottom:-3px;width:2px;background:linear-gradient(var(--leaf),var(--leaf)) no-repeat #e3dccf;background-size:100% 0;transition:background-size .7s ease}.tl li:last-child::after{display:none}
+.tl li.d{color:var(--ink);font-weight:600}.tl li.d::before{background:var(--leaf);border-color:var(--leaf);transform:scale(1.12)}.tl li.d::after{background-size:100% 100%}
+.tl small{font-weight:500;color:var(--mute);font-variant-numeric:tabular-nums}
+dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px}dl.sum dt{color:var(--mute)}dl.sum dd{font-weight:600;text-align:right;overflow-wrap:anywhere}
+.drv{display:flex;align-items:center;justify-content:space-between;gap:12px}.drv b{font-size:18px}
+.drv a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:12px;background:var(--leaf);color:#fff;font-weight:700;text-decoration:none;white-space:nowrap}
+.mo{display:grid;grid-template-columns:1fr auto;gap:4px 12px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.mo small{color:var(--mute);font-size:13.5px}.mo .st{font-weight:700;font-size:13.5px;color:var(--leaf)}.mo .st.cx{color:var(--mute)}.mo .st.nw{color:var(--wine)}
+.btn.red{background:#fff;color:var(--wine);border:1.5px solid #e7c3c8}
+#intro{position:fixed;inset:0;z-index:30;background:var(--paper);display:grid;place-items:center;transition:opacity .55s ease,visibility .55s;cursor:pointer}
+#intro.out{opacity:0;visibility:hidden;pointer-events:none}
+#intro img{height:clamp(170px,34vh,300px);width:auto;max-width:78vw;opacity:0;transform:translateY(10px) scale(.97);transition:opacity .8s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
+#intro.in img{opacity:1;transform:none}
+/* room kept for parts that the script fills, so the page does not jump while it loads */
+:root{--tabh:83px}@media(min-width:860px){:root{--tabh:87px}}
+#bf:empty{min-height:62px}#list:empty{min-height:900px}
 </style>
+</head>
+<body>
+<div id="page">
+
+<!-- ============ HEADER ============ -->
+<header class="hd"><div class="wrap">
+  <a href="/" aria-label="Pakka Fresh home"><img class="lg" src="/assets/brand/logo-row-320.webp" width="320" height="108" alt="Pakka Fresh"></a>
+  <span style="display:flex;gap:8px"><button class="boxbtn" type="button" id="myBtn" hidden>My orders <b id="myN" hidden>0</b></button><button class="boxbtn" type="button" id="hdBox" aria-label="Open your cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-4.5L21 8v8.5L12 21l-9-4.5z"/><path d="M3 8l9 4.5L21 8M12 12.5V21"/></svg>Cart <b id="hdN">0</b></button></span>
+</div></header>
+<section class="top0" aria-labelledby="t0"><div class="wrap">
+  <h1 id="t0">Pakka <em>Fresh</em></h1>
+  <p class="cap">Cut fresh. Never frozen.</p>
+  <div class="go"><button type="button" class="pnow" id="pnow">Pre-order now<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+  <p class="when">Deliveries start <b>Friday, 25 December</b><span class="te" lang="te">డిసెంబర్ 25 నుంచి డెలివరీ</span></p></div>
+</div></section>
+<p class="strip">Pre-orders only. Order by 4 AM for 6–9 AM, by 7 AM for 9 AM–12 PM, by 2 PM for 3–7:30 PM.</p>
+
+<!-- ============ RATES + BOX ============ -->
+<div id="rates">
+<div class="wrap rh"><h2>Today's rates</h2><span class="note" id="today"></span></div>
+<i id="stk" aria-hidden="true"></i>
+<div class="tabs" id="tabs" role="tablist" aria-label="Category"></div>
+<div class="wrap shop">
+  <section>
+    <p class="sea" id="sea"></p>
+    <div class="bf" id="bf" role="group" aria-label="With bone or boneless"></div>
+    <ul class="list" id="list"></ul>
+    <p class="disc">Rates change daily and include taxes. Every cut is weighed after cleaning, so weights can vary slightly; photos are for illustration. <a href="/disclaimer/">Read the disclaimer</a></p>
+    <p class="bulkline">Ordering for a function, caterer, hostel or restaurant? <button type="button" id="bulkBtn">Ask for a bulk rate</button></p>
+  </section>
+  <aside class="side" aria-label="Your cart">
+    <h2>Your cart</h2><p class="note" id="sideEmpty">Nothing yet. Tap Add on any cut.</p>
+    <ul id="sideLines"></ul><div class="t" id="sideTot" hidden><span>Items</span><span id="sideAmt"></span></div><p class="note" id="sideFee" hidden></p>
+    <button class="btn" type="button" id="sideGo" disabled>Choose slot and pay</button>
+  </aside>
+</div>
+</div>
+
+<!-- ============ HOW IT'S PACKED + AREAS + FOOTER ============ -->
+<div class="skyl" aria-hidden="true"></div>
+<section class="ar" aria-labelledby="t9"><div class="wrap">
+  <h2 id="t9">Fresh meat delivery in Hyderabad</h2>
+  <p class="hdv">Chicken, natu kodi, mutton, eggs and Andhra pickles, cut or packed after you order and never frozen. We deliver every day in Madhapur, HITEC City, Jubilee Hills, Banjara Hills, Yousufguda, Madhura Nagar, Moti Nagar, Sanath Nagar, KPHB, Gachibowli, Kondapur, Manikonda and Nanakramguda.</p>
+  <ul class="chips lk"><li><a href="/chicken/">Chicken</a></li><li><a href="/natu-kodi/">Natu kodi</a></li><li><a href="/mutton/">Mutton</a></li><li><a href="/fish-prawns/">Fish and prawns</a></li><li><a href="/eggs/">Eggs</a></li><li><a href="/pickles/">Pickles</a></li></ul>
+</div></section>
+<footer class="ft"><div class="wrap">
+  <img class="lg" src="/assets/brand/logo-row-320.webp" width="320" height="108" alt="Pakka Fresh" loading="lazy">
+  <p>Cut fresh. Never frozen. Pre-orders only, Hyderabad.<br>Write to us: <a href="mailto:info@pakkafresh.com" style="color:#fff">info@pakkafresh.com</a><span data-biz-if="phone"> · <a data-biz="phone" href="tel:+919059799938" style="color:#fff">+91 90597 99938</a></span>
+  <span class="lg2" data-biz-if="fssai" hidden>FSSAI Lic. No. <span data-biz="fssai"></span></span><span class="lg2" data-biz-if="legalName" hidden><span data-biz="legalName"></span></span></p>
+  <span><button type="button" id="replay">Replay the intro</button> · <a href="/admin/" style="color:#cfc7ba">Staff login</a></span>
+  <nav class="fl" aria-label="Policies"><a href="/disclaimer/">Disclaimer</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/refunds/">Cancellation and refunds</a><a href="/delivery/">Delivery</a><a href="/contact/">Contact and grievances</a></nav>
+</div></footer>
+</div>
+
+<!-- ============ BOX BAR (phones) ============ -->
+<!-- ============ LAYOUT LAYER: depth, backgrounds, cards (CSS only, no images) ============ -->
+<button id="bar" type="button" hidden><span id="barTxt"></span><b>Choose slot</b></button>
+
+<!-- ============ CHECKOUT ============ -->
 <div class="layer" id="co" hidden role="dialog" aria-modal="true" aria-labelledby="coT">
   <div class="lh"><div><button class="back" type="button" id="coBack">‹ Shop</button><h2 id="coT">Your cart</h2></div></div>
   <div class="co">
@@ -360,25 +372,6 @@ select{width:100%;padding:0 40px 0 12px;border:1.5px solid var(--line);border-ra
 </div>
 
 <!-- ============ ORDER STATUS: placed -> on the way -> delivered ============ -->
-<style>
-.okh{display:flex;gap:14px;align-items:center}.okh .ck{flex:none;width:46px;height:46px;border-radius:50%;background:var(--leaf);color:#fff;display:grid;place-items:center;font-size:24px}
-.okh .ck.cx{background:#8a8378}
-.okh h2{font-size:26px}
-.tl{list-style:none;padding:0;display:grid;gap:0}
-.tl li{position:relative;padding:0 0 18px 34px;color:var(--mute);font-weight:500;display:flex;justify-content:space-between;gap:12px}
-.tl li:last-child{padding-bottom:0}
-.tl li{transition:color .4s}
-.tl li::before{content:"";position:absolute;left:4px;top:3px;width:16px;height:16px;border-radius:50%;border:2px solid #cfc5b5;background:#fff;transition:background .4s,border-color .4s,transform .4s}
-.tl li::after{content:"";position:absolute;left:11px;top:21px;bottom:-3px;width:2px;background:linear-gradient(var(--leaf),var(--leaf)) no-repeat #e3dccf;background-size:100% 0;transition:background-size .7s ease}.tl li:last-child::after{display:none}
-.tl li.d{color:var(--ink);font-weight:600}.tl li.d::before{background:var(--leaf);border-color:var(--leaf);transform:scale(1.12)}.tl li.d::after{background-size:100% 100%}
-.tl small{font-weight:500;color:var(--mute);font-variant-numeric:tabular-nums}
-dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px}dl.sum dt{color:var(--mute)}dl.sum dd{font-weight:600;text-align:right;overflow-wrap:anywhere}
-.drv{display:flex;align-items:center;justify-content:space-between;gap:12px}.drv b{font-size:18px}
-.drv a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:12px;background:var(--leaf);color:#fff;font-weight:700;text-decoration:none;white-space:nowrap}
-.mo{display:grid;grid-template-columns:1fr auto;gap:4px 12px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
-.mo small{color:var(--mute);font-size:13.5px}.mo .st{font-weight:700;font-size:13.5px;color:var(--leaf)}.mo .st.cx{color:var(--mute)}.mo .st.nw{color:var(--wine)}
-.btn.red{background:#fff;color:var(--wine);border:1.5px solid #e7c3c8}
-</style>
 <div class="layer" id="ok" hidden role="dialog" aria-modal="true" aria-labelledby="okT">
   <div class="lh"><div><button class="back" type="button" id="okBack">‹ Shop</button><h2>Your order</h2></div></div>
   <div class="co" id="okBody"></div>
@@ -405,12 +398,6 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 </div>
 
 <!-- ============ INTRO ============ -->
-<style>
-#intro{position:fixed;inset:0;z-index:30;background:var(--paper);display:grid;place-items:center;transition:opacity .55s ease,visibility .55s;cursor:pointer}
-#intro.out{opacity:0;visibility:hidden;pointer-events:none}
-#intro img{height:clamp(170px,34vh,300px);width:auto;max-width:78vw;opacity:0;transform:translateY(10px) scale(.97);transition:opacity .8s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
-#intro.in img{opacity:1;transform:none}
-</style>
 <div id="intro" hidden aria-label="Pakka Fresh. Cut fresh, never frozen. Tap to skip.">
   <img src="/assets/brand/logo-520s.webp" width="520" height="714" alt="Pakka Fresh. Cut fresh, never frozen.">
 </div>
@@ -498,12 +485,12 @@ function menu(){
   document.documentElement.dataset.cat=cat;
   rail();
   const L=$('#list'),bf=$('#bf');
-  if(!ready()){bf.hidden=true;rows.clear();shown='';setH(L,S&&S.error?`<li class="it" style="display:block"><p class="err">Could not load today's rates. Check your internet and refresh the page.</p></li>`:[0,1,2,3].map(()=>`<li class="it sk" aria-hidden="true"><div class="im"></div><div class="tx"><h3>&nbsp;</h3><p class="ds">&nbsp;</p><p class="ds">&nbsp;</p></div></li>`).join(''));return}
   const all=CATALOG.filter(i=>i.cat===cat),both=all.some(i=>i.bone==='bone')&&all.some(i=>i.bone==='boneless');
   if(!both)bone='all';
   bf.hidden=!both;
   setH(bf,both?BF.map(([k,n,te])=>`<button type="button" data-bf="${k}">${n}<small lang="te">${te}</small></button>`).join(''):'');
   bf.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bf===bone));
+  if(!ready()){rows.clear();shown='';setH(L,S&&S.error?`<li class="it" style="display:block"><p class="err">Could not load today's rates. Check your internet and refresh the page.</p></li>`:[0,1,2,3].map(()=>`<li class="it sk" aria-hidden="true"><div class="im"></div><div class="tx"><h3>&nbsp;</h3><p class="ds">&nbsp;</p><p class="ds">&nbsp;</p></div></li>`).join(''));return}
   if(!rows.size){L.innerHTML='';L._h=null}
   const want=all.filter(i=>bone==='all'||i.bone===bone),same=shown===cat&&!RM,was=new Map();
   if(same)rows.forEach((li,id)=>was.set(id,[li.offsetLeft,li.offsetTop]));
