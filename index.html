@@ -247,7 +247,9 @@ html.cdn .top0 .when{display:block}
 .ln{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.ln:last-child{border:0;padding-bottom:0}.ln:first-of-type{padding-top:0}
 .ln b{font-variant-numeric:tabular-nums}.ln .stp{height:40px}.ln .stp button{height:40px;width:34px}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#slots{grid-template-columns:1fr}
+#slots,#days{grid-template-columns:1fr}
+.dt{font-weight:700;font-size:16px;margin-bottom:10px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.cal>b{font-size:12px;font-weight:600;text-align:center;color:var(--mute);padding-bottom:2px}#days .cal span{min-height:52px;padding:4px 0;font-size:17px;font-weight:700;line-height:1.15}#days .cal small{font-size:11px;letter-spacing:-.01em}#days .cal input:checked+span{background:var(--leaf);border-color:var(--leaf);color:#fff}#days .cal input:checked+span small{opacity:1}
 .opts label{position:relative;display:block;cursor:pointer}
 .opts input{position:absolute;opacity:0;width:1px;height:1px}
 .opts span{border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-weight:600;font-size:15px;min-height:50px;display:flex;align-items:center;justify-content:center;text-align:center;background:#fff}
@@ -358,7 +360,7 @@ if(seen)return;e.hidden=false;window.PF_INTRO=Date.now();setTimeout(function(){i
   <div class="lh"><div><button class="back" type="button" id="coBack">‹ Shop</button><h2 id="coT">Your cart</h2></div></div>
   <div class="co">
     <div class="cd"><h3>Items</h3><div id="lines"></div></div>
-    <div class="cd"><h3>Delivery slot</h3><div class="opts" id="days"></div><div class="opts" id="slots" style="margin-top:8px"></div><p class="vr sun" id="pkNote" hidden></p></div>
+    <div class="cd"><h3>Delivery slot</h3><p class="dt" id="dayT" aria-live="polite"></p><div class="opts" id="days" role="radiogroup" aria-label="Delivery date"></div><p class="dt" style="margin-top:16px">Time</p><div class="opts" id="slots"></div><p class="vr sun" id="pkNote" hidden></p></div>
     <div class="cd"><h3>Delivery address</h3><div id="plc"></div></div>
     <div class="cd"><h3>Your details</h3>
       <div class="fld"><label for="cName">Name</label><input id="cName" type="text" autocomplete="name" placeholder="Your name"></div>
@@ -405,7 +407,7 @@ if(seen)return;e.hidden=false;window.PF_INTRO=Date.now();setTimeout(function(){i
 
 
 <script src="/appcore/config.js?v=20261222live"></script>
-<script src="/appcore/core.js?v=20261226fast"></script>
+<script src="/appcore/core.js?v=20261227cal"></script>
 <script src="/appcore/lib/qrcode.js"></script>
 <script src="/appcore/pay.js?v=20261226bill"></script>
 <script src="/appcore/map.js?v=20261226fast"></script>
@@ -528,10 +530,10 @@ function box(){
 }
 function lines(){
   if(!cart.size){co(false);return}
-  $('#lines').innerHTML=[...cart].map(([id,q])=>`<div class="ln"><span>${esc(ITEM[id].name)}<br><small class="note">${rate(id).replace(/<\/?small>/g,'')}${PF.isPickle(id)?'<br>Delivery '+PF.pickleDate():''}</small></span>${stp(id,q)}<span></span><b style="text-align:right">${inr(amt(id,q))}</b></div>`).join('');
-  const B=bill(),d=$('#coDel');$('#coItems').textContent=inr(B.i);d.textContent=B.d?inr(B.d):'Free';d.className=B.d?'':'fr';$('#coFree').textContent='';$('#coTot').textContent=inr(B.t);
   slots();
-  const pk=[...cart.keys()].filter(PF.isPickle).length,pn=$('#pkNote');pn.hidden=!pk;pn.textContent=pk?`Pickles are delivered 3 days after you order: ${PF.pickleDate()}, in the time slot you choose.${pk<cart.size?' Your other items come on the day selected above.':''}`:'';
+  $('#lines').innerHTML=[...cart].map(([id,q])=>`<div class="ln"><span>${esc(ITEM[id].name)}<br><small class="note">${rate(id).replace(/<\/?small>/g,'')}${PF.isPickle(id)?'<br>Delivery '+PF.pickleDate(0,PF.dayIso(day)):''}</small></span>${stp(id,q)}<span></span><b style="text-align:right">${inr(amt(id,q))}</b></div>`).join('');
+  const B=bill(),d=$('#coDel');$('#coItems').textContent=inr(B.i);d.textContent=B.d?inr(B.d):'Free';d.className=B.d?'':'fr';$('#coFree').textContent='';$('#coTot').textContent=inr(B.t);
+  const pk=[...cart.keys()].filter(PF.isPickle).length,pn=$('#pkNote');pn.hidden=!pk;pn.textContent=pk?PF.pickleNote(PF.dayIso(day),pk<cart.size):'';
   payLabel();wa();
 }
 function fly(img){
@@ -550,19 +552,23 @@ function change(id,d){if(pre)return;
 function show(id,open){$(id).hidden=!open;lock(anyOpen());if(open)$(id).scrollTop=0;box()}
 function co(open){if(open&&pre){toast('Pre-orders open at 6:03 PM today');return}if(open&&!ready()){toast("Today's rates are still loading");return}show('#co',open);if(open){PF.signedIn();fill();slots();areas();pays();lines();$('#coBack').focus({preventScroll:true})}}
 
-/* ---------- slots: today or tomorrow, each slot closes at its order time ---------- */
+/* ---------- slots: any day up to 10 days ahead, each slot closes at its order time ---------- */
 const CUT=PF.CUTOFF;
 /* before deliveries start, 'today' has no slots: until then only 25 Dec can be booked */
 const noToday=()=>Date.now()<LAUNCH;
 const fits=dy=>PF.dayFits([...cart.keys()],dy);
 const isOpen=(dy,i)=>(dy===0&&noToday())||!fits(dy)?false:PF.slotOpen(dy,i);
-let day=0,si=0;
+let day=0,si=0,dIso='';const DAYS=PF.DAYS;
+/* the choice is a date: if the page stays open past midnight, 'day' is counted again from the new today */
+function sync(){if(!dIso)return true;const k=DAYS.find(y=>PF.dayIso(y)===dIso);day=k||0;return k!=null}
 function dd(d){return d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function slots(){
-  if(!isOpen(day,si)){const i=SLOTS.findIndex((x,k)=>isOpen(day,k));if(i>=0)si=i;else{day=[1,0].find(y=>SLOTS.some((x,k)=>isOpen(y,k)))||0;si=Math.max(0,SLOTS.findIndex((x,k)=>isOpen(day,k)))}}
-  const D=[0,1].map(i=>new Date(PF.dayTime(i))),none=[0,1].map(y=>!SLOTS.some((x,k)=>isOpen(y,k)));
-  setH($('#days'),[0,1].map(PF.dayName).map((n,i)=>`<label><input type="radio" name="day" value="${i}"${i===day?' checked':''}${none[i]?' disabled':''}><span>${n}<small>${!none[i]?dd(D[i]):i===0&&noToday()?'Deliveries start 25 Dec':!fits(i)?'Seafood: Sundays only':'All slots closed'}</small></span></label>`).join(''));
+  sync();
+  if(!isOpen(day,si)){const i=SLOTS.findIndex((x,k)=>isOpen(day,k));if(i>=0)si=i;else{day=DAYS.find(y=>SLOTS.some((x,k)=>isOpen(y,k)))||0;si=Math.max(0,SLOTS.findIndex((x,k)=>isOpen(day,k)))}}
+  dIso=PF.dayIso(day);
+  setH($('#dayT'),'Date: '+PF.dateLabel(dIso));
+  setH($('#days'),PF.calendar((d,inner,label)=>{const shut=!SLOTS.some((x,k)=>isOpen(d,k)),why=!shut?'':d===0&&noToday()?', deliveries have not started':!fits(d)?', seafood is delivered on Sundays only':', all slots closed';return `<label><input type="radio" name="day" value="${d}" aria-label="${label}${why}"${d===day?' checked':''}${shut?' disabled':''}><span>${inner}</span></label>`})+([...cart.keys()].some(PF.sunOnly)?'<p class="vr sun">Seafood is delivered on Sundays only.</p>':''));
   setH($('#slots'),SLOTS.map((s,i)=>{const o=isOpen(day,i);return `<label><input type="radio" name="slot" value="${i}"${i===si?' checked':''}${o?'':' disabled'}><span>${s}<small>${o?PF.orderBy(day,i):'Closed for today'}</small></span></label>`}).join(''));
 }
 let plc=PFPlace.saved();
@@ -578,7 +584,7 @@ function pays(){
 function payLabel(){const t=busy?'Saving your order…':short()?`Add ${inr(short())} more (minimum order ${inr(PF.minOrder(S))})`:`Continue to pay ${inr(bill().t)}`,b=$('#pay');if(b.textContent!==t)b.textContent=t;b.disabled=busy||short()>0||!PF.payOn(S)}
 function fill(){if(filled||!S.me)return;filled=true;const m=S.me;if(!$('#cName').value)$('#cName').value=m.name||'';if(!$('#cPhone').value)$('#cPhone').value=(m.phone||'').replace(/\D/g,'');}
 function wa(){const n=(window.PF_BIZ||{}).whatsapp,a=$('#waOrder');a.hidden=!n||short()>0;if(a.hidden)return;
-  const txt='Hello Pakka Fresh, I would like to order:\n'+[...cart].map(([id,q])=>'- '+qf(id,q)+' '+ITEM[id].name).join('\n')+'\nSlot: '+PF.dayName(day)+', '+SLOTS[si]+'\nArea: '+(plc?NODES[plc.area].name+'\nAddress: '+plc.line+'\nMap: https://www.google.com/maps?q='+plc.gps.lat+','+plc.gps.lng:'')+($('#cNote').value.trim()?'\nNote: '+$('#cNote').value.trim():'');
+  const txt='Hello Pakka Fresh, I would like to order:\n'+[...cart].map(([id,q])=>'- '+qf(id,q)+' '+ITEM[id].name).join('\n')+'\nSlot: '+PF.dateLabel(PF.dayIso(day))+', '+SLOTS[si]+'\nArea: '+(plc?NODES[plc.area].name+'\nAddress: '+plc.line+'\nMap: https://www.google.com/maps?q='+plc.gps.lat+','+plc.gps.lng:'')+($('#cNote').value.trim()?'\nNote: '+$('#cNote').value.trim():'');
   a.href='https://wa.me/'+String(n).replace(/\D/g,'')+'?text='+encodeURIComponent(txt)}
 
 /* ---------- placing the order: it lands in the dashboard at once ---------- */
@@ -592,14 +598,14 @@ async function place(){
   if(!plc)return bad('Add your delivery address.',$('#plc button'));
   const {line:ad,landmark:lm,area:ar}=plc;
   if([...cart.keys()].some(id=>!PF.canSell(S,id))){const m='Some items just closed, so we took them out of your cart. Please check it.';menu();box();toast(m);return bad(m)}
-  if(!isOpen(day,si)){slots();return bad('That slot just closed. We moved you to the next open slot; please check it.')}
+  if(!sync()||!isOpen(day,si)){slots();return bad('That slot just closed. We moved you to the next open slot; please check it.')}
   er.hidden=true;busy=true;payLabel();
   const phone=ph.replace(/(\d{5})/,'$1 '),D=new Date(PF.dayTime(day));
   if(!await PF.signedIn()){busy=false;payLabel();return bad('Could not reach Pakka Fresh. Check your internet and try again.')}
   if(!S.me){const r=await act.register({name:nm,phone,line:ad,landmark:lm,area:ar});if(r==='error'){busy=false;payLabel();return bad('Could not reach Pakka Fresh. Check your internet and try again.')}}
   else act.saveProfile({name:nm,phone,line:ad,landmark:lm,area:ar});
   const c={};cart.forEach((q,id)=>c[id]=q);
-  const id=await act.place(c,'',Object.assign({name:nm,phone},plc),{day:PF.dayName(day)+', '+dd(D),label:SLOTS[si],date:iso(D),i:si},'upi','','website',$('#cNote').value);
+  const id=await act.place(c,'',Object.assign({name:nm,phone},plc),{day:PF.dateLabel(iso(D)),label:SLOTS[si],date:iso(D),i:si},'upi','','website',$('#cNote').value);
   busy=false;payLabel();
   if(!id)return bad('Could not place the order. Check your internet and try again.');
   cart.clear();$('#cNote').value='';PF.local.set('pf.had',1);menu();show('#co',false);track(id);
@@ -665,7 +671,7 @@ document.addEventListener('click',e=>{
   const c=e.target.closest('[data-cancel]');if(c&&confirm('Cancel order '+c.dataset.cancel+'?'))act.cancel(c.dataset.cancel).then(r=>{if(r===false){toast('The free cancellation time is over. Please call us to cancel.');trackPaint()}});
   const x=e.target.closest('[data-close]');if(x)show('#'+x.dataset.close,false);
 });
-$('#days').addEventListener('change',e=>{day=+e.target.value;slots();wa()});$('#slots').addEventListener('change',e=>{si=+e.target.value;wa()});
+$('#days').addEventListener('change',e=>{day=+e.target.value;dIso=PF.dayIso(day);lines()});$('#slots').addEventListener('change',e=>{si=+e.target.value;wa()});
 document.addEventListener('click',e=>{if(e.target.closest('[data-plc]'))PFPlace.choose(p=>{plc=p;areas();wa();$('#cErr').hidden=true;$('#plc').scrollIntoView({block:'center'})})});
 $('#bar').addEventListener('click',()=>co(true));$('#sideGo').addEventListener('click',()=>co(true));
 $('#hdBox').addEventListener('click',()=>{if(cart.size)co(true);else $('#rates').scrollIntoView({behavior:RM?'auto':'smooth'})});

@@ -103,15 +103,24 @@ const SLOTS = ['6:00 – 9:00 AM','9:00 AM – 12:00 PM','3:00 – 7:30 PM'];
 const CUTOFF = [240, 420, 840], CUTOFF_LABEL = ['4:00 AM','7:00 AM','2:00 PM'];
 /* pre-orders open at 6:03 PM on 23 Dec 2026 (same time in index.html). Deliveries start on 25 Dec. ?preview=1 opens ordering early, for a test order */
 const PREVIEW = /[?&]preview=1/.test((window.location || {}).search || ''), OPENS = PREVIEW ? 0 : Date.parse('2026-12-23T18:03:00+05:30'), LAUNCH = Date.parse('2026-12-25T00:00:00+05:30');
-/* the two days a customer can pick: 0 = today, 1 = tomorrow. Before deliveries start, 1 is the first delivery day */
+/* the days a customer can pick, counted from today: 0 = today, 1 = tomorrow, up to BOOK_DAYS days ahead */
+const BOOK_DAYS = 10, DAYS = Array.from({length:BOOK_DAYS + 1}, (x, i) => i);
 const dayTime = d => d && now() < LAUNCH ? LAUNCH + 12*36e5 : now() + d*864e5;
 const dayName = d => { const t = new Date(dayTime(d)), n = new Date(), k = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate()))/864e5); return k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : t.toLocaleDateString('en-IN', {weekday:'long'}); };
+/* the date of day d as 2027-01-02, and how a date is written: 'Today, Sun, 27 Dec', 'Tomorrow, …', later days without a word in front */
+const isoOf = t => { t = new Date(t); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2,'0') + '-' + String(t.getDate()).padStart(2,'0'); };
+const dayIso = d => isoOf(dayTime(d));
+const dateLabel = iso => (iso === isoOf(now()) ? 'Today, ' : iso === isoOf(now() + 864e5) ? 'Tomorrow, ' : '') + new Date(iso + 'T12:00:00').toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'});
+/* booking calendar, Sunday first. cell(d, inner, label) returns the button for day d */
+const calendar = cell => { const lead = new Date(dayTime(0)).getDay();
+  return '<div class="cal">' + ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x => '<b aria-hidden="true">' + x + '</b>').join('') + '<i></i>'.repeat(lead) + DAYS.map(d => { const t = new Date(dayTime(d));
+    return cell(d, t.getDate() + '<small>' + (d === 0 ? 'Today' : t.toLocaleDateString('en-IN', {month:'short'})) + '</small>', t.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long'})); }).join('') + '</div>'; };
 const orderBy = (d, i) => 'Order by ' + CUTOFF_LABEL[i] + ({Today:' today', Tomorrow:' tomorrow'}[dayName(d)] || ', ' + new Date(dayTime(d)).toLocaleDateString('en-IN', {day:'numeric', month:'short'}));
 const slotOpen = (day, i) => { if (day > 0) return true; if (now() < LAUNCH) return false; const n = new Date(); return n.getHours()*60 + n.getMinutes() < CUTOFF[i]; };
-/* seafood (fish and prawns) is delivered on Sundays only: it can be ordered once Sunday is one of the two days on offer, until Sunday's last order time */
+/* seafood (fish and prawns) is delivered on Sundays only: it can be ordered once a Sunday is among the days on offer, until that Sunday's last order time */
 const SUNDAY_CATS = ['fish','prawns'], sunOnly = id => !!ITEM[id] && SUNDAY_CATS.includes(ITEM[id].cat);
 const isSun = d => new Date(dayTime(d)).getDay() === 0;
-const sunOpen = () => [0,1].some(d => isSun(d) && SLOTS.some((x, i) => slotOpen(d, i)));
+const sunOpen = () => DAYS.some(d => isSun(d) && SLOTS.some((x, i) => slotOpen(d, i)));
 const soon = (s, id) => ITEM[id].soon && !(s.items[id] && s.items[id].stock);
 /* rates taken off the shop for these categories: the items stay listed but show no rate and cannot be ordered. Empty the list to bring them back */
 const NO_RATE_CATS = ['fish','prawns'], noRate = id => !!ITEM[id] && NO_RATE_CATS.includes(ITEM[id].cat);
@@ -120,10 +129,13 @@ const canSell = (s, id) => !noRate(id) && !!(s.items[id] && s.items[id].stock) &
 const seaNote = () => NO_RATE_CATS.length ? ['Seafood (fish and prawns) opens in the first week of January.', 'సీ ఫుడ్ (చేపలు, రొయ్యలు) జనవరి మొదటి వారంలో ప్రారంభం.'] : ['Seafood (fish and prawns) is available on Sundays only.', 'సీ ఫుడ్ (చేపలు, రొయ్యలు) ఆదివారాల్లో మాత్రమే.'];
 /* can everything in this cart be delivered on day d */
 const dayFits = (ids, d) => isSun(d) || !ids.some(sunOnly);
-const sunNext = () => { const t = new Date(Math.max(now(), LAUNCH)); if (t.getDay() === 0 && now() >= LAUNCH && !sunOpen()) t.setDate(t.getDate() + 1); t.setDate(t.getDate() + (7 - t.getDay()) % 7); return t.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'short'}); };
-/* pickles are delivered 3 days after the order, in the chosen time slot */
+const sunNext = () => { const t = new Date(Math.max(now(), LAUNCH)); if (t.getDay() === 0 && now() >= LAUNCH && !SLOTS.some((x, i) => slotOpen(0, i))) t.setDate(t.getDate() + 1); t.setDate(t.getDate() + (7 - t.getDay()) % 7); return t.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'short'}); };
+/* pickles are delivered 3 days after the order, in the chosen time slot; if the customer books a later day, they come on that day with the rest */
 const PICKLE_DAYS = 3, isPickle = id => !!ITEM[id] && ITEM[id].cat === 'pickles';
-const pickleDate = t => new Date(Math.max((t || now()) + PICKLE_DAYS*864e5, LAUNCH)).toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short', timeZone:'Asia/Kolkata'});
+const pickleDate = (t, day) => new Date(Math.max((t || now()) + PICKLE_DAYS*864e5, LAUNCH, day ? Date.parse(day + 'T12:00:00+05:30') : 0)).toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short', timeZone:'Asia/Kolkata'});
+/* true when the booked day is late enough for the pickles to come in the same delivery */
+const pickleSame = day => pickleDate(0, day) === pickleDate(Date.parse(day + 'T12:00:00+05:30') - PICKLE_DAYS*864e5);
+const pickleNote = (day, others) => pickleSame(day) ? 'Pickles come on the day you selected: ' + pickleDate(0, day) + '.' : 'Pickles are delivered 3 days after you order: ' + pickleDate() + ', in the time slot you choose.' + (others ? ' Your other items come on the day selected above.' : '');
 const PICKLE_NOTE = ['Delivered 3 days after you order', 'ఆర్డర్ చేసిన 3 రోజులకు డెలివరీ'];
 const GATEWAYS = ['Razorpay','Cashfree Payments','PayU','PhonePe Payment Gateway','Paytm Payment Gateway','CCAvenue'];
 const METHODS = [['upi','UPI'],['card','Credit or debit card'],['netbanking','Net banking'],['wallet','Wallets']];
@@ -164,7 +176,10 @@ function setShared(sh) { const d = defaults(); sh = sh || {}; const st = sh.sett
   mem.settings = {gateway:st.gateway || d.settings.gateway, methods:Object.assign(d.settings.methods, st.methods), fees:Object.assign(d.settings.fees, st.fees), resetAt:+st.resetAt || 0, rateRev:RATE_REV, payTo:Object.assign({on:false, upi:'', name:'', bank:{}, link:''}, st.payTo)};
   delete mem.settings.methods.cod; /* every order is prepaid: there is no cash on delivery */
   mem.partners = Array.isArray(sh.partners) ? sh.partners : []; }
-function setOrders(list) { list = list.sort((a,b) => a.created - b.created);
+function setOrders(list) {
+  /* 'Today' and 'Tomorrow' were right on the day of ordering; show what is right now */
+  list.forEach(o => { if (o.slot && /^\d{4}-\d\d-\d\d$/.test(o.slot.date || '')) o.slot.day = dateLabel(o.slot.date); });
+  list = list.sort((a,b) => a.created - b.created);
   /* bulk enquiries from the website live in the same collection but are not orders yet */
   mem.enquiries = list.filter(o => o.kind === 'enquiry'); list = list.filter(o => o.kind !== 'enquiry'); mem.orders = list; mem.txns = [];
   list.forEach(o => { if (o.pay.txn) mem.txns.push({id:o.pay.txn, order:o.id, amt:o.bill.total, method:o.pay.label, gateway:o.pay.gateway, status:'SUCCESS', t:o.created});
@@ -307,7 +322,7 @@ function build(s, cart, coupon, addr, slot, method, id, t, app, src) {
   if (!a.pin) a.pin = {x:n.x+.035, y:n.y+.03};
   return {id, uid:'', created:t, status:'PLACED', timeline:[{s:'PLACED',t}],
     src:src || 'app',
-    items:Object.keys(cart).filter(k => cart[k] > 0 && ITEM[k]).map(k => ({id:k, name:ITEM[k].name + (isPickle(k) ? ' (deliver ' + pickleDate(t) + ')' : ''), sell:ITEM[k].sell, qty:cart[k], wt:U(k).fmt(cart[k]), rate:s.items[k].price, amt:amtOf(s, k, cart[k])})),
+    items:Object.keys(cart).filter(k => cart[k] > 0 && ITEM[k]).map(k => ({id:k, name:ITEM[k].name + (isPickle(k) ? ' (deliver ' + pickleDate(t, slot && slot.date) + ')' : ''), sell:ITEM[k].sell, qty:cart[k], wt:U(k).fmt(cart[k]), rate:s.items[k].price, amt:amtOf(s, k, cart[k])})),
     bill:b, addr:a, slot, packed:false, riderId:null, offerTo:null, offerAt:0, declined:[], noRider:false,
     otp:code(4), pickup:code(3),
     pay:{method, label:payLabel(method, app), gateway:s.settings.gateway, status:'PAID', test:true, txn:'TXN' + code(8)}};
@@ -603,7 +618,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   act.register(p).then(r => { gateBusy = false; if (r === 'error') gateErr = 'Could not register. Check your internet and try again.'; emit(); }); });
 function beep() { try { const C = window.AudioContext || window.webkitAudioContext, c = beep.c || (beep.c = new C()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); } catch (e) {} }
 
-window.PF = {refundOf, LATE, cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, slotEnd, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
+window.PF = {refundOf, LATE, cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, BOOK_DAYS, DAYS, dayIso, dateLabel, calendar, pickleNote, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, slotEnd, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, signedIn:() => drv.signedIn(), quick:() => drv.quick(), get, refresh:async () => { if (drv.refresh) await drv.refresh(); }, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();

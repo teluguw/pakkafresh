@@ -49,6 +49,7 @@ h2.sec{font-size:18px;margin:22px 0 10px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .opt{min-height:50px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;font-weight:700;padding:6px 10px;text-align:center}
 .seg.slots{grid-template-columns:1fr}.opt small{display:block;font-weight:500;font-size:12.5px;opacity:.75}.opt:disabled{opacity:.45;cursor:not-allowed}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.cal>b{font-size:12px;font-weight:600;text-align:center;color:var(--mut);padding-bottom:2px}.cal .opt{min-height:52px;padding:4px 0;font-size:17px;line-height:1.15}.cal .opt small{display:block;font-weight:500;font-size:11.5px;opacity:.8}.cal .opt.on{background:var(--leaf);color:#fff}
 .opt.on{border-color:var(--leaf);background:var(--leaf-soft);color:var(--leaf2)}
 .bill{display:grid;grid-template-columns:1fr auto;gap:8px 12px;font-size:15.5px}
 .bill .tot{font-family:var(--fd);font-weight:800;font-size:20px;border-top:1px dashed var(--line);padding-top:10px}
@@ -95,7 +96,7 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261222live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261226fast"></script>
+<script src="../appcore/core.js?v=20261227cal"></script>
 <script src="../appcore/lib/qrcode.js"></script>
 <script src="../appcore/pay.js?v=20261226bill"></script>
 <script src="../appcore/map.js?v=20261226fast"></script>
@@ -113,12 +114,15 @@ const toast = m => { const t = document.getElementById('toast'); t.textContent =
 let plc = PFPlace.saved(); if (plc) d.area = plc.area;
 const choose = () => PFPlace.choose(p => { plc = p; d.area = p.area; ui.err = ''; keep(); render(); });
 const isoDay = i => { const t = new Date(PF.dayTime(i)); return t.getFullYear() + '-' + String(t.getMonth()+1).padStart(2,'0') + '-' + String(t.getDate()).padStart(2,'0'); };
-const dayLabel = i => { const t = new Date(PF.dayTime(i)); return PF.dayName(i) + ', ' + t.toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'}); };
+const dayLabel = i => PF.dateLabel(isoDay(i));
 /* a day is open only if everything in the cart can be delivered on it: seafood goes out on Sundays only */
 const inCart = () => Object.keys(cart).filter(k => cart[k] > 0 && PF.canSell(PF.get(), k));
 const open = (y, i) => PF.dayFits(inCart(), y) && PF.slotOpen(y, i);
 /* keep the chosen slot bookable: past a slot's cut-off it moves to the next open one */
-function fixSlot() { if (open(d.day, d.slot)) return; const i = SLOTS.findIndex((x, k) => open(d.day, k)); if (i >= 0) d.slot = i; else { d.day = [1,0].find(y => SLOTS.some((x, k) => open(y, k))) || 0; d.slot = Math.max(0, SLOTS.findIndex((x, k) => open(d.day, k))); } }
+/* the saved choice is a date (d.date), so it stays the same day when the app is opened again tomorrow */
+function syncDay() { const k = PF.DAYS.find(y => isoDay(y) === d.date), was = !d.date || k != null; d.day = k || 0; return was; }
+function fixSlot() { syncDay(); pickSlot(); d.date = isoDay(d.day); }
+function pickSlot() { if (open(d.day, d.slot)) return; const i = SLOTS.findIndex((x, k) => open(d.day, k)); if (i >= 0) d.slot = i; else { d.day = PF.DAYS.find(y => SLOTS.some((x, k) => open(y, k))) || 0; d.slot = Math.max(0, SLOTS.findIndex((x, k) => open(d.day, k))); } }
 const count = () => Object.keys(cart).filter(k => cart[k] > 0 && ITEM[k] && PF.canSell(PF.get(), k)).length;
 const mine = s => s.orders.slice().sort((a,b) => b.created - a.created);
 window.addEventListener('pf-error', e => toast(e.detail));
@@ -148,12 +152,14 @@ function cartView(s) {
   const ids = Object.keys(cart).filter(k => cart[k] > 0 && PF.canSell(s, k));
   if (!ids.length) return `<div class="card stack" style="text-align:center;padding:32px 16px"><h2>Your cart is empty</h2><p class="mut" style="margin:0">Add items from today's rates.</p><button class="btn pri" data-a="go" data-v="shop">See today's rates</button></div>`;
   const b = PF.bill(s, cart, ''), need = Math.max(0, PF.minOrder(s) - b.items);
-  const items = ids.map(id => `<div class="rate"><div class="grow"><h3>${esc(ITEM[id].name)}</h3><div class="small mut">${PF.rateTxt(id, s.items[id].price)}${PF.isPickle(id) ? '<br>Delivery ' + PF.pickleDate() : ''}</div></div><div class="price num">${money(PF.amtOf(s, id, cart[id]))}</div>${stepper(id, s)}</div>`).join('');
+  const items = ids.map(id => `<div class="rate"><div class="grow"><h3>${esc(ITEM[id].name)}</h3><div class="small mut">${PF.rateTxt(id, s.items[id].price)}${PF.isPickle(id) ? '<br>Delivery ' + PF.pickleDate(0, isoDay(d.day)) : ''}</div></div><div class="price num">${money(PF.amtOf(s, id, cart[id]))}</div>${stepper(id, s)}</div>`).join('');
   return `<div class="rates">${items}</div>
   <h2 class="sec">1. Delivery slot</h2>
-  <div class="seg">${[0,1].map(i => `<button class="opt ${d.day===i?'on':''}" data-a="day" data-i="${i}" ${PF.dayFits(inCart(), i) ? '' : 'disabled'}>${dayLabel(i)}${PF.dayFits(inCart(), i) ? '' : '<small>Seafood: Sundays only</small>'}</button>`).join('')}</div>
+  <p style="margin:0 0 8px;font-weight:700">Date: ${dayLabel(d.day)}</p>
+  ${PF.calendar((i, inner, label) => `<button class="opt ${d.day===i?'on':''}" data-a="day" data-i="${i}" aria-label="${label}" aria-pressed="${d.day===i}" ${SLOTS.some((x, k) => open(i, k)) ? '' : 'disabled'}>${inner}</button>`)}${inCart().some(PF.sunOnly) ? '<p class="small mut" style="margin:8px 0 0">Seafood is delivered on Sundays only.</p>' : ''}
+  <p style="margin:16px 0 0;font-weight:700">Time</p>
   <div class="seg slots" style="margin-top:8px">${SLOTS.map((x,i) => { const ok = open(d.day, i); return `<button class="opt ${d.slot===i?'on':''}" data-a="slot" data-i="${i}" ${ok?'':'disabled'}>${x}<small>${ok ? PF.orderBy(d.day, i) : 'Closed for today'}</small></button>`; }).join('')}</div>
-  ${ids.some(PF.isPickle) ? `<p class="small" style="margin:8px 0 0;color:var(--leaf);font-weight:600">Pickles are delivered 3 days after you order: ${PF.pickleDate()}, in the time slot you choose.${ids.every(PF.isPickle) ? '' : ' Your other items come on the day selected above.'}</p>` : ''}
+  ${ids.some(PF.isPickle) ? `<p class="small" style="margin:8px 0 0;color:var(--leaf);font-weight:600">${PF.pickleNote(isoDay(d.day), !ids.every(PF.isPickle))}</p>` : ''}
   <h2 class="sec">2. Delivery address</h2>
   <div class="card stack">
     <label class="field">Your name<input id="f-name" data-f="name" value="${esc(d.name)}" autocomplete="name" placeholder="Full name"></label>
@@ -221,11 +227,11 @@ app.addEventListener('click', e => {
   else if (a === 'cat') ui.cat = t.dataset.c;
   else if (a === 'inc') { const u = PF.U(t.dataset.id), q = cart[t.dataset.id] || 0; cart[t.dataset.id] = q ? Math.min(u.max, q + u.step) : u.def; }
   else if (a === 'dec') { const u = PF.U(t.dataset.id), q = (cart[t.dataset.id] || 0) - u.step; if (q < u.min) delete cart[t.dataset.id]; else cart[t.dataset.id] = q; }
-  else if (a === 'day') d.day = +t.dataset.i;
+  else if (a === 'day') { d.day = +t.dataset.i; d.date = isoDay(d.day); }
   else if (a === 'slot') d.slot = +t.dataset.i;
   else if (a === 'checkout') {
     ui.err = !d.name.trim() ? 'Enter your name.' : !/^[6-9]\d{9}$/.test(d.phone) ? 'Enter a 10 digit mobile number, so the delivery partner can call you.' : !plc ? 'Add your delivery address.' : '';
-    if (!ui.err && !open(d.day, d.slot)) { fixSlot(); ui.err = 'That slot just closed. We moved you to the next open slot; please check it.'; }
+    if (!ui.err && (!syncDay() || !open(d.day, d.slot))) { fixSlot(); ui.err = 'That slot just closed. We moved you to the next open slot; please check it.'; }
     if (!ui.err && Date.now() < PF.OPENS) ui.err = 'Pre-orders open at 6:03 PM today.';
     if (!ui.err && (ui.busy || !PF.payOn(s))) return;
     if (!ui.err) {
