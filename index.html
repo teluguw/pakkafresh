@@ -757,7 +757,7 @@ $('#pay').addEventListener('click',place);$('#replay').addEventListener('click',
 /* what the order assistant (assets/assist.js) may use. Private test for now: it loads only with ?assist=1 */
 if(/[?&]assist=1/.test(location.search)){
   window.PFShop={state:()=>S,ready,can:id=>!pre&&PF.canSell(S,id)&&!PF.noRate(id),price,amt,bill,short,cart:()=>[...cart],set:(id,q)=>change(id,q-(cart.get(id)||0)),checkout:()=>co(true),note:x=>{const n=$('#cNote'),k=x.split(':')[0],l=n.value.split('; ').filter(y=>y&&y.split(':')[0]!==k).concat(x.split(':')[1]?x:[]).join('; ');if(l.length<=200)n.value=l},area:id=>!!(S.areas||{})[id]};
-  const z=document.createElement('script');z.src='/assets/assist.js?v=20261227talk';document.body.appendChild(z);
+  const z=document.createElement('script');z.src='/assets/assist.js?v=20261227ask';document.body.appendChild(z);
 }
 menu();box();
 if(hashCat())requestAnimationFrame(()=>$('#rates').scrollIntoView({block:'start'}));
