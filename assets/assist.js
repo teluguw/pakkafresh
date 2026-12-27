@@ -1,29 +1,31 @@
 /* Pakka Fresh order assistant. Free: fixed rules in the visitor's browser, no AI service, nothing typed here is sent anywhere.
+   Speaking uses the phone's or browser's own free speech-to-text (Google on Chrome, Apple on iPhone), only while the mic is on.
    The page gives it window.PFShop: rates and cart. Until it is approved, only a visit with ?assist=1 loads it. */
 (function (root) {
 'use strict';
-const NUM = {one:1,two:2,three:3,four:4,five:5,six:6,ten:10,twelve:12,dozen:12,thirty:30,oka:1,okati:1,rendu:2,moodu:3,mudu:3,nalugu:4,aidu:5,aaru:6,padi:10,'ఒక':1,'ఒకటి':1,'రెండు':2,'మూడు':3,'నాలుగు':4,'ఐదు':5,'ఆరు':6,'పది':10,'పన్నెండు':12,'డజను':12,'డజన్':12};
-const HALF = 'half|hf|haaf|ara|aara|హాఫ్|అర', QUART = 'quarter|pavu|paavu|పావు', KG = 'kgs?|kilos?|kilograms?|kejis?|కేజీలు|కేజీల|కేజీ|కిలోలు|కిలోల|కిలో', GR = 'grams?|gms?|gm|g|గ్రాములు|గ్రాముల|గ్రాము|గ్రా';
+const NUM = {one:1,two:2,three:3,four:4,five:5,six:6,ten:10,twelve:12,dozen:12,thirty:30,oka:1,okati:1,rendu:2,moodu:3,mudu:3,nalugu:4,aidu:5,aaru:6,padi:10,'ఒక':1,'ఒకటి':1,'రెండు':2,'మూడు':3,'నాలుగు':4,'ఐదు':5,'ఆరు':6,'పది':10,'పన్నెండు':12,'డజను':12,'డజన్':12,'వన్':1,'టూ':2,'త్రీ':3,'ఫోర్':4,'ఫైవ్':5,'సిక్స్':6,'టెన్':10,'ట్వెల్వ్':12,ek:1,paanch:5,panch:5,barah:12,'एक':1,'दो':2,'तीन':3,'चार':4,'पांच':5,'छह':6,'छः':6,'दस':10,'बारह':12,'दर्जन':12,'वन':1,'टू':2,'थ्री':3,'फोर':4,'फाइव':5};
+const HALF = 'half|hf|haaf|ara|aara|aadha|aadhi|adha|adhi|హాఫ్|అర|आधा|आधी|हाफ', QUART = 'quarter|pavu|paavu|పావు|క్వార్టర్|pav|paav|पाव|क्वार्टर', KG = 'kgs?|kilos?|kilograms?|kejis?|కేజీలు|కేజీల|కేజీ|కెజి|కేజి|కిలోలు|కిలోల|కిలో|किलोग्राम|किलो|केजी', GR = 'grams?|gms?|gm|g|గ్రాములు|గ్రాముల|గ్రాము|ग्राम्स|ग्राम|గ్రామ్స్|గ్రామ్|గ్రా';
 const words = Object.keys(NUM).sort((a, b) => b.length - a.length).join('|');
-const E = '(?=$|[^a-z\\u0c00-\\u0c7f])', B = '(^|[^a-z0-9.\\u0c00-\\u0c7f])';
+const E = '(?=$|[^a-z\\u0900-\\u097f\\u0c00-\\u0c7f])', B = '(^|[^a-z0-9.\\u0900-\\u097f\\u0c00-\\u0c7f])';
 const QTY = [
   [new RegExp(B + '(?:(\\d+)|(' + words + '))\\s*(?:and|&|n)\\s*(?:a\\s*)?(?:' + HALF + ')\\s*(?:' + KG + ')?' + E, 'g'), m => ({g:((+m[2] || NUM[m[3]]) + .5) * 1000})],
-  [new RegExp(B + '(?:okatinnara|okatin?nara|ఒకటిన్నర)\\s*(?:' + KG + ')?' + E, 'g'), () => ({g:1500})],
-  [new RegExp(B + '(?:rendunnara|రెండున్నర)\\s*(?:' + KG + ')?' + E, 'g'), () => ({g:2500})],
+  [new RegExp(B + '(?:okatinnara|okatin?nara|ఒకటిన్నర|dedh|deadh|डेढ)\\s*(?:' + KG + ')?' + E, 'g'), () => ({g:1500})],
+  [new RegExp(B + '(?:rendunnara|రెండున్నర|dhai|ढाई)\\s*(?:' + KG + ')?' + E, 'g'), () => ({g:2500})],
   [new RegExp(B + '(\\d+(?:\\.\\d+)?|1/2|1/4|3/4)\\s*(?:' + KG + ')' + E, 'g'), m => ({g:(({'1/2':.5,'1/4':.25,'3/4':.75})[m[2]] || +m[2]) * 1000})],
   [new RegExp(B + '(\\d+)\\s*(?:' + GR + ')' + E, 'g'), m => ({g:+m[2]})],
   [new RegExp(B + '(?:a\\s+)?(?:' + HALF + ')\\s*(?:a\\s*)?(?:' + KG + ')?' + E, 'g'), () => ({g:500})],
   [new RegExp(B + '(?:a\\s+)?(?:' + QUART + ')\\s*(?:' + KG + ')?' + E, 'g'), () => ({g:250})],
   [new RegExp(B + '(' + words + ')\\s*(?:' + KG + ')' + E, 'g'), m => ({g:NUM[m[2]] * 1000})],
+  [new RegExp(B + '(do|teen|char|chaar)\\s*(?:' + KG + ')' + E, 'g'), m => ({g:({do:2, teen:3, char:4, chaar:4})[m[2]] * 1000})],   /* Hindi do, teen, char only beside a weight: "do you have..." is English */
   [new RegExp(B + '(?:(\\d+)\\s*(?:dozens?|డజన్లు|డజన్|డజను))' + E, 'g'), m => ({n:+m[2] * 12})],
   [new RegExp(B + '(?:(\\d+(?:\\.\\d+)?)|(' + words + '))' + E, 'g'), m => ({n:+m[2] || NUM[m[3]]})]
 ];
 const has = (t, re) => re.test(t);
 const R = {
-  pickle:/pickle|pachad|pachal|పచ్చ[డళ]/, gongura:/gongura|గోంగూర/, egg:/\begg|guddu|gudlu|గుడ్/, natu:/natu|naatu|nattu|country|desi|నాటు/, fish:/\bfish|chepa|rohu|katla|bocche|murrel|korameenu|korrameenu|pomfret|vanjaram|seer|చేప|కొర్రమీను|వంజరం|సీ ?ఫుడ్|sea ?food/, prawn:/prawn|shrimp|royya|రొయ్య/,
-  mutton:/mutton|muttan|goat|\bmeka\b|meka mamsam|మటన్|మేక|పొట్టేలు/, chicken:/chicken|chiken|chikken|chickn|kodi|చికెన్|కోడి/,
-  keema:/ke+ma|khe+ma|kima|mince|ఖీమా|కీమా/, liver:/\bliver|kaleji|karjam|లివర్|కాలేయ|కార్జం/, boti:/\bbott?[iy]e?\b|బోటి/, head:/talaka[iy]a?|\bhead\b|తలకాయ/, bones:/soup|bokka|బొక్క|సూప్|\bbones\b/, boneless:/bone ?less|without bone|no bone|బోన్.?లెస్|ఎముకలు లేకుండా/,
-  noskin:/skin ?less|without skin|no skin|skin lekunda|స్కిన్.?లెస్|చర్మం లేకుండా/, skin:/with skin|skin tho|skinto|చర్మంతో|స్కిన్‌? ?తో/, leg:/drum ?stick|\blegs?\b|లెగ్|డ్రమ్/, wings:/wing|వింగ్స్/, curry:/curry|kura|కర్రీ|కూర/
+  pickle:/pickle|pachad|pachal|పచ్చ[డళ]|achaa?r|अचार|पिकल/, gongura:/gongura|గోంగూర|गोंगूर/, egg:/\begg|guddu|gudlu|గుడ్|ఎగ్|\banda\b|\bande\b|अंड|एग/, natu:/natu|naatu|nattu|country|desi|నాటు|देसी|देशी|नाटु|नाटू|कंट्री/, fish:/\bfish|chepa|rohu|katla|bocche|murrel|korameenu|korrameenu|pomfret|vanjaram|seer|చేప|కొర్రమీను|వంజరం|సీ ?ఫుడ్|sea ?food|mach+h?li|mach+hi|मछली|मच्छी|फिश/, prawn:/prawn|shrimp|royya|రొయ్య|jhinga|झींगा|प्रॉन/,
+  mutton:/mutton|muttan|goat|\bmeka\b|meka mamsam|మటన|మేక|పొట్టేలు|gosht|bakr[ai]|मटन|गोश्त|बकर/, chicken:/chicken|chiken|chikken|chickn|kodi|చికెన|కోడి|murg|चिकन|मुर्ग/,
+  keema:/ke+ma|khe+ma|kima|mince|kaima|ఖీమా|కీమా|ఖైమా|కైమా|कीमा|खीमा|कैमा/, liver:/\bliver|kaleji|karjam|లివర్|కాలేయ|కార్జం|कलेजी|लिवर/, boti:/\bbott?[iy]e?\b|బోట[ిీ]|बोटी/, head:/talaka[iy]a?|\bhead\b|తలకాయ|\bsiri\b|सिरी/, bones:/soup|bokka|బొక్క|సూప్|\bbones\b|haddi|हड्डी|सूप/, boneless:/bone ?less|without bone|no bone|బోన్.?లెస్|ఎముకలు లేకుండా|bina haddi|बिना हड्डी|बोन ?ले?स/,
+  noskin:/skin ?less|without skin|no skin|skin lekunda|స్కిన్.?లెస్|చర్మం లేకుండా|bina (?:skin|chamd[ai])|बिना (?:स्किन|चमड)|स्किन ?ले?स/, skin:/with skin|skin tho|skinto|చర్మంతో|స్కిన్‌? ?తో|skin (?:wala|ke sa+th)|(?:स्किन|चमडी) (?:वाला|वाली|के साथ)/, leg:/drum ?stick|\blegs?\b|లెగ్|డ్రమ్|लेग|ड्रम/, wings:/wing|వింగ్స్|विंग/, curry:/curry|kura|కర్రీ|కూర|(?:^|\s)करी/
 };
 /* one phrase -> an item id, or a question with choices, or a reason we cannot */
 function match(t) {
@@ -47,12 +49,13 @@ function match(t) {
   if (has(t, R.boneless)) return {ask:'Boneless chicken or mutton?', of:['chicken-boneless', 'mutton-boneless']};
   return null;
 }
+const norm = x => String(x).toLowerCase().replace(/[\u200b-\u200d\u093c]/g, '').replace(/[\u0958-\u095e]/g, c => 'कखगजडढफ'['\u0958\u0959\u095a\u095b\u095c\u095d\u095e'.indexOf(c)]).replace(/ँ/g, 'ं').replace(/[౦-౯]/g, d => d.charCodeAt(0) - 0x0c66).replace(/[०-९]/g, d => d.charCodeAt(0) - 0x0966);
 /* "1 kg skinless chicken, half kg mutton keema" -> [{q, m, t}] */
 function parse(text) {
-  let s = ' ' + String(text).toLowerCase().replace(/[\u200b-\u200d]/g, '').replace(/[౦-౯]/g, d => d.charCodeAt(0) - 0x0c66) + ' ';
+  let s = ' ' + norm(text) + ' ';
   const qs = []; QTY.forEach(([re, f]) => { s = s.replace(re, (...a) => { qs.push(f(a)); return (a[1] || ' ') + ' ' + String.fromCharCode(0xe000 + qs.length - 1) + ' '; }); });
   const out = [];
-  s.split(/[,;\n+]|\.(?=\s)|\s(?:and|also|plus|mariyu|inka|మరియు|ఇంకా)\s/).forEach(part => {
+  s.split(/[,;\n+]|\.(?=\s)|\s(?:and|also|plus|mariyu|inka|aur|మరియు|ఇంకా|और|तथा)\s/).forEach(part => {
     const tk = part.split(/([\ue000-\ue0ff])/).map(x => x.trim()).filter(Boolean).map(x => /[\ue000-\ue0ff]/.test(x[0]) ? {q:qs[x.charCodeAt(0) - 0xe000]} : {t:x, m:match(x)}).filter(x => x.q || x.m);
     const first = tk.length && tk[0].q; let hold = null;
     tk.forEach(x => { if (x.q) { if (first || !out.length || !out[out.length - 1].open) hold = x.q; else { out[out.length - 1].q = x.q; out[out.length - 1].open = false; } } else { out.push({m:x.m, t:x.t, q:first ? hold : null, open:!first}); hold = null; } });
@@ -74,6 +77,8 @@ function amount(id, q, U) {
 if (typeof module !== 'undefined') { module.exports = {parse, match, amount}; return; }
 
 /* ---------- the chat box ---------- */
+let lg = 0;   /* 0 English, 1 Telugu, 2 Hindi */
+const tr = (en, te, hi) => [en, te, hi][lg];
 const P = root.PFShop, esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]));
 const st = document.createElement('style'); st.textContent = `
 #asB{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:11;display:flex;align-items:center;gap:8px;min-height:50px;padding:0 18px 0 14px;border:0;border-radius:16px;background:#1f4a28;color:#fff;font-weight:700;font-size:15px;box-shadow:0 14px 28px -12px rgba(20,50,28,.8);transition:transform .2s}
@@ -86,59 +91,78 @@ const st = document.createElement('style'); st.textContent = `
 #asL{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
 .asM{max-width:88%;align-self:flex-start;background:#fff;border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:10px 14px;font-size:15px;line-height:1.45}.asM.me{align-self:flex-end;background:#e4efe5;border-color:#cfe0d1;border-radius:14px 4px 14px 14px}
 .asM ul{list-style:none;padding:0;margin:0}.asM li{display:flex;justify-content:space-between;gap:14px;padding:4px 0}.asM li b,.asM .tt b{white-space:nowrap}.asM .tt{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-weight:700}.asM small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
-.asC{display:flex;flex-wrap:wrap;gap:8px}.asC button,.asC a{border:1.5px solid #2f6b3a;background:#fff;color:#1f4a28;border-radius:12px;min-height:44px;padding:6px 14px;font-weight:700;font-size:14.5px;text-decoration:none;display:inline-flex;align-items:center;text-align:left}.asC .go{background:var(--wine);border-color:var(--wine);color:#fff}
+.asC{display:flex;flex-wrap:wrap;gap:8px}.asC[hidden]{display:none}.asG[hidden],#asV[hidden]{display:none}.asC button,.asC a{border:1.5px solid #2f6b3a;background:#fff;color:#1f4a28;border-radius:12px;min-height:44px;padding:6px 14px;font-weight:700;font-size:14.5px;text-decoration:none;display:inline-flex;align-items:center;text-align:left}.asC .go{background:var(--wine);border-color:var(--wine);color:#fff}
 .asF{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid var(--line)}.asF input{flex:1;min-width:0;font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;height:48px;background:#fff;color:inherit}.asF input:focus{outline:none;border-color:#2f6b3a}
+#asV{flex:none;width:50px;height:48px;border:1.5px solid #2f6b3a;border-radius:12px;background:#fff;color:#1f4a28;display:grid;place-items:center}#asV svg{width:23px;height:23px}#asV.on{background:#1f4a28;color:#fff}
+.asG{display:flex;align-items:center;gap:6px;padding:8px 12px 0;background:#fff;border-top:1px solid var(--line);font-size:13.5px;color:var(--mute)}.asG span{flex:1}.asG button{border:1px solid var(--line);background:#fff;border-radius:10px;min-height:42px;padding:0 13px;font-weight:700;font-size:14px;color:var(--ink)}.asG button[aria-pressed=true]{background:#e9f2ea;border-color:#2f6b3a;color:#1f4a28}.asG+.asF{border-top:0}
 #asS{flex:none;width:50px;border:0;border-radius:12px;background:var(--wine);color:#fff;display:grid;place-items:center}`; document.head.appendChild(st);
-const w = document.createElement('div'); w.innerHTML = `<button id="asB" type="button" aria-expanded="false" aria-controls="asP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/><path d="M8 9h8M8 12.300h5"/></svg>Type your order</button>
-<section id="asP" role="dialog" aria-label="Order assistant" hidden><div class="asH"><b>Order assistant</b><button type="button" id="asX" aria-label="Close">&times;</button></div><div id="asL" role="log" aria-live="polite"></div><form class="asF"><input id="asI" autocomplete="off" enterkeyhint="send" maxlength="300" aria-label="Type your order" placeholder="1 kg skinless chicken"><button id="asS" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form></section>`;
+const w = document.createElement('div'); w.innerHTML = `<button id="asB" type="button" aria-expanded="false" aria-controls="asP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/><path d="M8 9h8M8 12.300h5"/></svg><span>Type your order</span></button>
+<section id="asP" role="dialog" aria-label="Order assistant" hidden><div class="asH"><b>Order assistant</b><button type="button" id="asX" aria-label="Close">&times;</button></div><div id="asL" role="log" aria-live="polite"></div><div class="asG" hidden><span id="asT">Speak in</span><button type="button" data-sl="te-IN" lang="te">తెలుగు</button><button type="button" data-sl="hi-IN" lang="hi">हिन्दी</button><button type="button" data-sl="en-IN">English</button></div><form class="asF"><input id="asI" autocomplete="off" enterkeyhint="send" maxlength="300" aria-label="Type your order" placeholder="1 kg skinless chicken"><button type="button" id="asV" aria-label="Speak your order" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0013 0M12 18v3"/></svg></button><button id="asS" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form></section>`;
 const [btn, pan] = w.children; document.body.append(btn, pan);
 const $ = q => pan.querySelector(q), L = $('#asL'), I = $('#asI');
 const put = n => { L.appendChild(n); L.scrollTop = L.scrollHeight; return n; };
 const say = (h, me) => { const d = document.createElement('div'); d.className = 'asM' + (me ? ' me' : ''); d.innerHTML = h; return put(d); };
 const chips = l => { const d = document.createElement('div'); d.className = 'asC'; l.forEach(([t, f, c]) => { const b = document.createElement(typeof f === 'string' ? 'a' : 'button'); b.textContent = t; if (c) b.className = c; if (typeof f === 'string') { b.href = f; if (/^http/.test(f)) { b.target = '_blank'; b.rel = 'noopener'; } } else { b.type = 'button'; b.onclick = () => f(d); } d.appendChild(b); }); return put(d); };
-const nm = id => PF.ITEM[id].name, help = () => chips([['Call us', 'tel:+919059799938'], ['WhatsApp us', 'https://wa.me/919059799938']]);
+const nm = id => lg === 1 && PF.ITEM[id].te || PF.ITEM[id].name, help = () => chips([['Call us', 'tel:+919059799938'], ['WhatsApp us', 'https://wa.me/919059799938']]);
 const can = id => P.can(id), rate = id => PF.rateTxt(id, P.price(id));
 function total(lead) { const c = P.cart(); if (!c.length) return; const B = P.bill();
-  say(`${lead ? esc(lead) : ''}<ul>${c.map(([id, q]) => `<li><span>${esc(nm(id))}, ${PF.U(id).fmt(q)}</span><b>${PF.money(P.amt(id, q))}</b></li>`).join('')}</ul><div class="tt"><span>With delivery ${PF.money(B.d + B.h)}</span><b>${PF.money(B.t)}</b></div>${P.short() ? `<small>Minimum order is ${PF.money(PF.minOrder(P.state()))}. Add ${PF.money(P.short())} more.</small>` : ''}`);
-  if (!P.short()) chips([['Choose slot and pay', () => { open(false); P.checkout(); }, 'go'], ['Clear cart', d => { d.remove(); P.cart().forEach(([id]) => P.set(id, 0)); say('Your cart is empty.'); }]]); }
-function add(id, q) { if (!can(id)) { say(`${esc(nm(id))} is not available today.`); return false; }
+  say(`${lead ? esc(lead) : ''}<ul>${c.map(([id, q]) => `<li><span>${esc(nm(id))}, ${PF.U(id).fmt(q)}</span><b>${PF.money(P.amt(id, q))}</b></li>`).join('')}</ul><div class="tt"><span>${tr('With delivery', 'డెలివరీతో కలిపి', 'डिलीवरी सहित')} ${PF.money(B.d + B.h)}</span><b>${PF.money(B.t)}</b></div>${P.short() ? `<small>${tr('Minimum order', 'కనీస ఆర్డర్', 'न्यूनतम ऑर्डर')} ${PF.money(PF.minOrder(P.state()))}. ${tr('Add', 'ఇంకా కావాల్సింది', 'और जोड़ें')} ${PF.money(P.short())}</small>` : ''}`);
+  if (!P.short()) chips([[tr('Choose slot and pay', 'స్లాట్ ఎంచుకుని పే చేయండి', 'स्लॉट चुनें और पेमेंट करें'), () => { open(false); P.checkout(); }, 'go'], [tr('Clear cart', 'కార్ట్ ఖాళీ చేయండి', 'कार्ट खाली करें'), d => { d.remove(); P.cart().forEach(([id]) => P.set(id, 0)); say(tr('Your cart is empty.', 'మీ కార్ట్ ఖాళీగా ఉంది.', 'आपका कार्ट खाली है।')); }]]); }
+function add(id, q) { if (!can(id)) { say(esc(nm(id)) + tr(' is not available today.', ' ఈరోజు అందుబాటులో లేదు.', ' आज उपलब्ध नहीं है।')); return false; }
   const a = amount(id, q, PF.U), now = (P.cart().find(c => c[0] === id) || [0, 0])[1], v = Math.min(PF.U(id).max, now + a.v); P.set(id, v); if (a.note) say(esc(a.note)); return true; }
 /* asks one question at a time, then shows the cart */
 let queue = [];
-function next(did) { const x = queue.shift(); if (!x) { if (did) total('Added to your cart.'); return; }
-  const m = x.m; if (m.no) say(esc(m.no)); else if (m.ask) say(esc(m.ask));
-  const l = m.of.filter(can); if (!l.length) { say('That is not available today.'); return next(did); }
-  chips(l.map(id => [`${nm(id)}, ${rate(id)}`, d => { d.remove(); say(esc(nm(id)), 1); next(add(id, x.q) || did); }]).concat([['Skip', d => { d.remove(); next(did); }]])); }
-function slotLine() { const n = new Date(), t = n.getHours() * 60 + n.getMinutes(); let i = PF.CUTOFF.findIndex(c => t < c), d = 0; if (i < 0) { i = 0; d = 1; } return `Next delivery is ${d ? 'tomorrow' : 'today'}, ${PF.SLOTS[i]}. Order by ${PF.CUTOFF_LABEL[i]}.`; }
+const ADDED = () => tr('Added to your cart.', 'మీ కార్ట్‌లో యాడ్ చేశాం.', 'आपके कार्ट में जोड़ दिया।');
+function next(did) { const x = queue.shift(); if (!x) { if (did) total(ADDED()); return; }
+  const m = x.m; if (m.no) say(esc(m.no)); else if (m.ask) say(esc(tr(m.ask, 'ఏది కావాలి?', 'कौन सा चाहिए?')));
+  const l = m.of.filter(can); if (!l.length) { say(tr('That is not available today.', 'అది ఈరోజు అందుబాటులో లేదు.', 'यह आज उपलब्ध नहीं है।')); return next(did); }
+  chips(l.map(id => [`${nm(id)}, ${rate(id)}`, d => { d.remove(); say(esc(nm(id)), 1); next(add(id, x.q) || did); }]).concat([[tr('Skip', 'వద్దు', 'नहीं चाहिए'), d => { d.remove(); next(did); }]])); }
+function slotLine() { const n = new Date(), t = n.getHours() * 60 + n.getMinutes(); let i = PF.CUTOFF.findIndex(c => t < c), d = 0; if (i < 0) { i = 0; d = 1; } const w = PF.SLOTS[i], c = PF.CUTOFF_LABEL[i]; return tr(`Next delivery is ${d ? 'tomorrow' : 'today'}, ${w}. Order by ${c}.`, `తర్వాతి డెలివరీ ${d ? 'రేపు' : 'ఈరోజు'}, ${w}. ${c} లోపు ఆర్డర్ చేయండి.`, `अगली डिलीवरी ${d ? 'कल' : 'आज'}, ${w}. ${c} तक ऑर्डर करें।`); }
 function reply(text) {
-  const t = text.toLowerCase(), l = parse(text), items = l.filter(x => x.m);
+  const t = norm(text), l = parse(text), items = l.filter(x => x.m);
   if (!P.ready()) return say("Today's rates are still loading. Try again in a few seconds.");
-  if (/halal|jhatka|jatka|హలాల్|జట్కా/.test(t)) { say('Please ask our team directly about this.'); return help(); }
-  if (/refund|cancel|complain|problem|\blate\b|not (?:received|delivered)|where is my|రద్దు/.test(t)) { say('For an order you already placed, tap "My orders" at the top, or talk to our team.'); return help(); }
+  if (/halal|jhatka|jatka|హలాల్|జట్కా|हलाल|झटका/.test(t)) { say(tr('Please ask our team directly about this.', 'దీని గురించి మా టీమ్‌ను నేరుగా అడగండి.', 'इसके बारे में हमारी टीम से सीधे पूछें।')); return help(); }
+  if (/refund|cancel|complain|problem|\blate\b|not (?:received|delivered)|where is my|రద్దు|रद्द|कैंसिल|रिफंड|शिकायत/.test(t)) { say('For an order you already placed, tap "My orders" at the top, or talk to our team.'); return help(); }
   if (/bulk|function|party order|hostel|restaurant|cater/.test(t)) { say('For large orders we give a separate rate. Tap "Ask for a bulk rate" below the rate list, or talk to us.'); return help(); }
-  const drop = /remove|delete|teesey|tiseyi|vaddu|వద్దు|తీసెయ్/.test(t);
-  if (drop && items.length) { let k = 0; items.forEach(x => { const id = x.m.id || x.m.of && P.cart().map(c => c[0]).find(c => x.m.of.includes(c)); if (id && P.cart().some(c => c[0] === id)) { P.set(id, 0); k++; } }); say(k ? 'Removed.' : 'That is not in your cart.'); return total(); }
-  if (items.length && /rate|price|cost|entha|how much|ధర|రేట|ఎంత/.test(t) && !l.some(x => x.q)) { const ids = [...new Set(items.flatMap(x => x.m.sea ? [] : x.m.id ? [x.m.id] : x.m.of))]; if (ids.length) { say("Today's rates:<ul>" + ids.map(id => `<li><span>${esc(nm(id))}</span><b>${can(id) ? rate(id) : 'Not available'}</b></li>`).join('') + '</ul>'); return chips(ids.filter(can).map(id => ['Add ' + nm(id), d => { d.remove(); if (add(id)) total('Added to your cart.'); }])); } }
-  if (items.length) { if (items.some(x => x.m.sea)) say('Fish and prawns open in the first week of January.');
+  const drop = /remove|delete|teesey|tiseyi|vaddu|వద్దు|తీసెయ్|\bhata|nikal|हटा|निकाल|नहीं चाहिए/.test(t);
+  if (drop && items.length) { let k = 0; items.forEach(x => { const id = x.m.id || x.m.of && P.cart().map(c => c[0]).find(c => x.m.of.includes(c)); if (id && P.cart().some(c => c[0] === id)) { P.set(id, 0); k++; } }); say(k ? tr('Removed.', 'తీసేశాం.', 'हटा दिया।') : tr('That is not in your cart.', 'అది మీ కార్ట్‌లో లేదు.', 'यह आपके कार्ट में नहीं है।')); return total(); }
+  if (items.length && /rate|price|cost|entha|how much|ధర|రేట|ఎంత|kitn|\bbhav\b|\bdaam\b|कितन|भाव|दाम|रेट|कीमत/.test(t) && !l.some(x => x.q)) { const ids = [...new Set(items.flatMap(x => x.m.sea ? [] : x.m.id ? [x.m.id] : x.m.of))]; if (ids.length) { say(tr("Today's rates:", 'ఈరోజు రేట్లు:', 'आज के रेट:') + '<ul>' + ids.map(id => `<li><span>${esc(nm(id))}</span><b>${can(id) ? rate(id) : 'Not available'}</b></li>`).join('') + '</ul>'); return chips(ids.filter(can).map(id => [tr('Add ', 'యాడ్: ', 'जोड़ें: ') + nm(id), d => { d.remove(); if (add(id)) total(ADDED()); }])); } }
+  if (items.length) { if (items.some(x => x.m.sea)) say(tr('Fish and prawns open in the first week of January.', 'చేపలు, రొయ్యలు జనవరి మొదటి వారంలో ప్రారంభం.', 'मछली और झींगा जनवरी के पहले हफ्ते से मिलेंगे।'));
     let did = false; items.forEach(x => { if (x.m.id) did = add(x.m.id, x.q) || did; }); queue = items.filter(x => x.m.of); return next(did); }
   const ar = PF.AREA_IDS.find(k => t.replace(/\s/g, '').includes(PF.NODES[k].name.toLowerCase().replace(/\s/g, '')));
-  if (ar) return say(P.area(ar) ? `Yes, we deliver to ${esc(PF.NODES[ar].name)}. ${slotLine()}` : `We do not deliver to ${esc(PF.NODES[ar].name)} yet.`);
-  if (/area|deliver to|location|ekkad|ఎక్కడ|ఏరియా/.test(t)) return say('We deliver in ' + PF.AREA_IDS.filter(P.area).map(k => esc(PF.NODES[k].name)).join(', ') + '.');
-  if (/charge|minimum|free delivery/.test(t)) { const f = PF.fees(P.state(), 1000); return say(`Delivery is ${PF.money(f.delivery)} on every order. The minimum order is ${PF.money(PF.minOrder(P.state()))}.`); }
-  if (/slot|time|when|today|tomorrow|eppudu|ఎప్పుడు|టైం|deliver/.test(t)) return say(slotLine() + `<small>Slots every day: ${PF.SLOTS.join(', ')}. You can book up to 10 days ahead.</small>`);
+  if (ar) return say(P.area(ar) ? tr('Yes, we deliver to ', 'అవును, డెలివరీ ఉంది: ', 'हां, डिलीवरी है: ') + esc(PF.NODES[ar].name) + '. ' + slotLine() : `We do not deliver to ${esc(PF.NODES[ar].name)} yet.`);
+  if (/area|deliver to|location|ekkad|ఎక్కడ|ఏరియా|\bkahan?\b|कहां|कहा|एरिया/.test(t)) return say(tr('We deliver in ', 'మా డెలివరీ ఏరియాలు: ', 'हमारे डिलीवरी एरिया: ') + PF.AREA_IDS.filter(P.area).map(k => esc(PF.NODES[k].name)).join(', ') + '.');
+  if (/charge|minimum|free delivery/.test(t)) { const f = PF.fees(P.state(), 1000); return say(tr('Delivery on every order: ', 'ప్రతి ఆర్డర్‌కు డెలివరీ: ', 'हर ऑर्डर पर डिलीवरी: ') + PF.money(f.delivery) + '. ' + tr('Minimum order: ', 'కనీస ఆర్డర్: ', 'न्यूनतम ऑर्डर: ') + PF.money(PF.minOrder(P.state())) + '.'); }
+  if (/slot|time|when|today|tomorrow|eppudu|ఎప్పుడు|టైం|deliver|డెలివరీ|\bkab\b|कब|टाइम|डिलीवरी/.test(t)) return say(slotLine() + `<small>${tr('Slots every day', 'రోజూ స్లాట్లు', 'रोज़ के स्लॉट')}: ${PF.SLOTS.join(', ')}. ${tr('You can book up to 10 days ahead.', '10 రోజుల ముందు వరకు బుక్ చేయవచ్చు.', '10 दिन पहले तक बुक कर सकते हैं।')}</small>`);
   if (/pay|upi|cash|cod/.test(t)) return say('Pay online when you order: UPI, card or net banking. There is no cash on delivery.');
-  if (/frozen|fresh|ఫ్రెష్/.test(t)) return say('Every order is cut after you book it, and never frozen.');
+  if (/frozen|fresh|ఫ్రెష్|फ्रेश|ताजा/.test(t)) return say('Every order is cut after you book it, and never frozen.');
   if (/cart|total|bill/.test(t) && P.cart().length) return total();
-  if (/^\s*(hi+|hello|hey|namaste|namaskaram|నమస్)/.test(t)) return say('Hello! Type what you need, with the weight. Example: 1 kg skinless chicken, half kg mutton keema.');
-  say('Sorry, I did not understand that. Type the item and weight, like "1 kg mutton curry cut", or talk to our team.'); help();
+  if (/^\s*(hi+|hello|hey|namaste|namaskaram|నమస్|नमस्)/.test(t)) return say(tr('Hello! Say what you need, with the weight. Example: 1 kg skinless chicken, half kg mutton keema.', 'నమస్తే! ఏం కావాలో బరువుతో చెప్పండి. ఉదాహరణ: 1 కేజీ స్కిన్‌లెస్ చికెన్, అర కేజీ మటన్ ఖీమా.', 'नमस्ते! क्या चाहिए, वजन के साथ बताएं। जैसे: 1 किलो स्किनलेस चिकन, आधा किलो मटन कीमा।'));
+  say(tr('Sorry, I did not understand that. Say the item and weight, like "1 kg mutton curry cut", or talk to our team.', 'క్షమించండి, అర్థం కాలేదు. "1 కేజీ మటన్ కర్రీ కట్" లాగా చెప్పండి, లేదా మా టీమ్‌తో మాట్లాడండి.', 'माफ कीजिए, समझ नहीं आया। "1 किलो मटन करी कट" की तरह बोलें, या हमारी टीम से बात करें।')); help();
 }
 let greeted = false;
-function open(on) { pan.hidden = !on; btn.hidden = on; btn.setAttribute('aria-expanded', on); if (!on) return btn.focus({preventScroll:true});
-  if (!greeted) { greeted = true; say('Tell me what you need and I will put it in your cart.<small lang="te">మీకు ఏం కావాలో టైప్ చేయండి. తెలుగులో కూడా రాయవచ్చు.</small>'); const ex = ['1 kg skinless chicken', 'Half kg mutton curry cut', 'నాటు కోడి ఒకటి', "Today's mutton rate"]; chips(ex.map(x => [x, d => { d.remove(); send(x); }])); }
+function open(on) { if (!on) hush(); pan.hidden = !on; btn.hidden = on; btn.setAttribute('aria-expanded', on); if (!on) return btn.focus({preventScroll:true});
+  if (!greeted) { greeted = true; say('Tell me what you need and I will put it in your cart.<small lang="te">మీకు ఏం కావాలో చెప్పండి లేదా టైప్ చేయండి.</small><small lang="hi">आपको क्या चाहिए, बोलें या टाइप करें।</small>'); const ex = ['1 kg skinless chicken', 'Half kg mutton curry cut', 'నాటు కోడి ఒకటి', 'आधा किलो मटन कीमा']; chips(ex.map(x => [x, d => { d.remove(); send(x); }])); }
   if (matchMedia('(min-width:860px)').matches) I.focus(); }
-function send(v) { v = v.trim(); if (!v) return; queue = []; L.querySelectorAll('.asC').forEach(c => c.remove()); say(esc(v), 1); reply(v); }
+function send(v) { v = v.trim(); if (!v) return; lg = /[\u0c00-\u0c7f]/.test(v) ? 1 : /[\u0900-\u097f]/.test(v) ? 2 : 0; queue = []; L.querySelectorAll('.asC').forEach(c => c.remove()); say(esc(v), 1); reply(v); }
+/* ---------- voice: shown only where the phone or browser can turn speech into text ---------- */
+const SR = root.SpeechRecognition || root.webkitSpeechRecognition, mic = $('#asV'), IDLE = I.placeholder;
+let rec = null, lang = 'te-IN'; try { lang = localStorage.getItem('pf.speak') || lang; } catch (e) {}
+function hush() { if (rec) { const r = rec; rec = null; r.onresult = r.onerror = r.onend = null; try { r.abort(); } catch (e) {} } mic.classList.remove('on'); mic.setAttribute('aria-pressed', 'false'); I.placeholder = IDLE; }
+const setLang = l => { lang = l; try { localStorage.setItem('pf.speak', l); } catch (e) {} pan.querySelectorAll('[data-sl]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sl === l)); };
+function listen() {
+  if (rec) return hush();
+  const r = rec = new SR(); let done = '', fail = ''; r.lang = lang; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+  mic.classList.add('on'); mic.setAttribute('aria-pressed', 'true'); I.placeholder = {'te-IN':'వింటున్నాం, చెప్పండి', 'hi-IN':'सुन रहे हैं, बोलिए'}[lang] || 'Listening, speak now'; I.value = '';
+  r.onresult = e => { let t = ''; done = ''; for (const x of e.results) { t += x[0].transcript; if (x.isFinal) done += x[0].transcript; } I.value = t; };
+  r.onerror = e => { fail = e.error; };
+  r.onend = () => { const v = (done || I.value).trim(); hush(); if (v) { I.value = ''; return send(v); }
+    lg = {'te-IN':1, 'hi-IN':2}[lang] || 0; say(/not-allowed|service-not-allowed/.test(fail) ? tr('The mic is blocked. Allow the microphone for pakkafresh.com in your browser settings, or type your order.', 'మైక్ బ్లాక్ అయింది. బ్రౌజర్ సెట్టింగ్స్‌లో pakkafresh.com కి మైక్ అనుమతి ఇవ్వండి, లేదా టైప్ చేయండి.', 'माइक बंद है। ब्राउज़र सेटिंग में pakkafresh.com को माइक की अनुमति दें, या टाइप करें।') : fail === 'network' ? tr('Voice needs a better internet connection. Please type your order.', 'వాయిస్‌కి ఇంటర్నెట్ సరిగా లేదు. దయచేసి టైప్ చేయండి.', 'आवाज़ के लिए इंटरनेट ठीक नहीं है। कृपया टाइप करें।') : tr('I could not hear that. Tap the mic and try again, or type your order.', 'వినపడలేదు. మైక్ నొక్కి మళ్లీ చెప్పండి, లేదా టైప్ చేయండి.', 'सुनाई नहीं दिया। माइक दबाकर फिर बोलें, या टाइप करें।')); };
+  try { r.start(); } catch (e) { hush(); say('Voice did not start. Please type your order.'); }
+}
+if (SR) { mic.hidden = false; $('.asG').hidden = false; btn.querySelector('span').textContent = 'Speak or type order'; mic.onclick = listen; pan.querySelectorAll('[data-sl]').forEach(b => b.onclick = () => { hush(); setLang(b.dataset.sl); }); setLang(lang); }
 btn.onclick = () => open(true); $('#asX').onclick = () => open(false);
 pan.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); open(false); } });
-$('form').onsubmit = e => { e.preventDefault(); const v = I.value; I.value = ''; send(v); };
+$('form').onsubmit = e => { e.preventDefault(); hush(); const v = I.value; I.value = ''; send(v); };
 const bar = document.getElementById('bar'), lift = () => btn.classList.toggle('up', !bar.hidden); new MutationObserver(lift).observe(bar, {attributes:true, attributeFilter:['hidden']}); lift();
 })(typeof window === 'undefined' ? globalThis : window);
