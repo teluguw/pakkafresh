@@ -754,6 +754,11 @@ $('#bulkBtn').addEventListener('click',()=>show('#bulk',true));$('#bSend').addEv
 $('#coBack').addEventListener('click',()=>co(false));$('#okBack').addEventListener('click',()=>show('#ok',false));$('#mineBack').addEventListener('click',()=>show('#mine',false));$('#bulkBack').addEventListener('click',()=>show('#bulk',false));
 addEventListener('keydown',e=>{if(e.key==='Escape')layers.forEach(id=>{if(!$(id).hidden)show(id,false)})});
 $('#pay').addEventListener('click',place);$('#replay').addEventListener('click',intro);
+/* what the order assistant (assets/assist.js) may use. Private test for now: it loads only with ?assist=1 */
+if(/[?&]assist=1/.test(location.search)){
+  window.PFShop={state:()=>S,ready,can:id=>!pre&&PF.canSell(S,id)&&!PF.noRate(id),price,amt,bill,short,cart:()=>[...cart],set:(id,q)=>change(id,q-(cart.get(id)||0)),checkout:()=>co(true),area:id=>!!(S.areas||{})[id]};
+  const z=document.createElement('script');z.src='/assets/assist.js?v=20261227a';document.body.appendChild(z);
+}
 menu();box();
 if(hashCat())requestAnimationFrame(()=>$('#rates').scrollIntoView({block:'start'}));
 addEventListener('hashchange',()=>{const c=hashCat();if(c&&c!==cat){cat=c;bone='all';menu()}});
