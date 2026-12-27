@@ -116,13 +116,13 @@ function add(id, q) { if (!can(id)) { say(esc(nm(id)) + tr(' is not available to
   const a = amount(id, q, PF.U), now = (P.cart().find(c => c[0] === id) || [0, 0])[1], v = Math.min(PF.U(id).max, now + a.v); P.set(id, v); if (a.note) say(esc(a.note)); return true; }
 let queue = [], job = null;
 const ADDED = () => tr('Added to your cart.', 'మీ కార్ట్‌లో యాడ్ చేశాం.', 'आपके कार्ट में जोड़ दिया।');
-/* The conversation. For each item: which cut, how much, piece size. Then "anything else?". One question at a time; each can be tapped, typed or spoken.
+/* The conversation. For each item: which cut, how much, piece size. It asks only what is not clear, adds the item, then "anything else?". One question at a time; each can be tapped, typed or spoken.
    job = {id, q, m, size, ask}: the item being talked about and the question now waiting for an answer. */
 const SIZED = ['chicken-curry-cut', 'chicken-curry-skinless', 'mutton-curry-cut', 'natu-curry-cut'], PERSON = 250;   /* grams of meat for one person, for "how many people" */
 const SIZES = [['Small', 'చిన్న ముక్కలు', 'छोटे पीस'], ['Medium', 'మీడియం ముక్కలు', 'मीडियम पीस'], ['Large', 'పెద్ద ముక్కలు', 'बड़े पीस']];
 const pick = (l, f) => chips(l.map(([t, v, c]) => [t, d => { d.remove(); say(esc(t), 1); f(v); }, c]));
 const noSkip = () => [tr('Skip', 'వద్దు', 'नहीं चाहिए'), null];
-function next() { job = queue.shift() || null; if (job) return step(); ready.length ? confirm() : more(); }
+function next() { job = queue.shift() || null; if (job) return step(); ready.length ? addAll() : more(); }
 function step() {
   const m = job.m;
   if (!job.id) {
@@ -141,21 +141,13 @@ function step() {
   }
   const a = amount(id, job.q, PF.U); ready.push({id, v:a.v, note:a.note, size:SIZED.includes(id) ? job.size : ''}); next();
 }
-/* the order is read back first. Nothing goes in the cart until the customer says yes */
-let ready = [];
-const sizeTxt = z => { const x = SIZES.find(y => y[0].toLowerCase() === z); return lg ? x[lg] : z + ' pieces'; };
-function confirm() {
-  job = {ask:'confirm'}; ready.forEach(r => { if (r.note) { say(esc(r.note)); r.note = ''; } });
-  say(`<ul>${ready.map(r => `<li><span>${esc(nm(r.id))}, ${PF.U(r.id).fmt(r.v).replace(' ', '\u00a0')}${r.size ? ', ' + sizeTxt(r.size) : ''}</span><b>${PF.money(P.amt(r.id, r.v))}</b></li>`).join('')}</ul>${tr('Shall I add this to your cart?', 'కార్ట్‌లో యాడ్ చేయమంటారా?', 'कार्ट में जोड़ दूं?')}`);
-  pick([[tr('Add to cart', 'కార్ట్‌లో యాడ్ చేయండి', 'कार्ट में जोड़ें'), 'y', 'go'], [tr('Change quantity', 'క్వాంటిటీ మార్చాలి', 'मात्रा बदलें'), 'c'], [tr('No', 'వద్దు', 'नहीं'), 'n']], k => k === 'y' ? yes() : k === 'c' ? change() : discard());
-}
-function yes() { const l = ready; ready = []; l.forEach(r => { if (add(r.id, {v:r.v}) && r.size) P.note(`${PF.ITEM[r.id].name}: ${r.size} pieces`); }); more(true); }
-function change() { queue = ready.map(r => ({id:r.id, m:{}, size:r.size})); ready = []; next(); }
-function discard() { ready = []; more(); }
+/* clear items go straight into the cart. last = what was just added, so "half kg" or "small pieces" said next corrects it */
+let ready = [], last = null;
+function addAll() { const l = ready; ready = []; l.forEach(r => { if (r.note) say(esc(r.note)); if (add(r.id, {v:r.v}) && r.size) P.note(`${PF.ITEM[r.id].name}: ${r.size} pieces`); }); last = l.length === 1 ? l[0] : null; more(true); }
 const sizeOf = t => { const i = /small|chinna|chota|chhot|చిన్న|స్మాల్|छोट|स्मॉल/.test(t) ? 0 : /medium|మీడియం|मीडियम/.test(t) ? 1 : /\bbig\b|large|pedda|bad[ae]\b|పెద్ద|बड/.test(t) ? 2 : -1; return i < 0 ? '' : SIZES[i][0].toLowerCase(); };
 function people() { job.ask = 'people'; say(tr('For how many people?', 'ఎంత మందికి?', 'कितने लोगों के लिए?')); pick([2, 4, 6, 8].map(n => [String(n), n]), forPeople); }
 function forPeople(n) { const u = PF.U(job.id), v = Math.min(u.max, Math.max(u.min, Math.ceil(n * PERSON / u.step) * u.step)); say(tr(`For ${n} people, about ${u.fmt(v)} is enough (250 g each).`, `${n} మందికి సుమారు ${u.fmt(v)} సరిపోతుంది (ఒక్కొక్కరికి 250 g).`, `${n} लोगों के लिए लगभग ${u.fmt(v)} काफी है (हर एक को 250 g)।`)); job.q = {v}; step(); }
-function more(added) { job = null; if (!P.cart().length) return say(tr('Okay. Tell me what you need.', 'సరే. ఏం కావాలో చెప్పండి.', 'ठीक है। क्या चाहिए, बताएं।')); total(added ? ADDED() : tr('Your cart:', 'మీ కార్ట్:', 'आपका कार्ट:'), 1); job = {ask:'more'}; say(tr('Anything else?', 'ఇంకేమైనా కావాలా?', 'और कुछ चाहिए?'));
+function more(added) { job = null; if (!P.cart().length) return say(tr('Okay. Tell me what you need.', 'సరే. ఏం కావాలో చెప్పండి.', 'ठीक है। क्या चाहिए, बताएं।')); total(added === true ? ADDED() : added ? added : tr('Your cart:', 'మీ కార్ట్:', 'आपका कार्ट:'), 1); job = {ask:'more'}; say(tr('Anything else?', 'ఇంకేమైనా కావాలా?', 'और कुछ चाहिए?'));
   const cats = P.cart().map(c => PF.ITEM[c[0]].cat), l = [['chicken', ['Chicken', 'చికెన్', 'चिकन']], ['mutton', ['Mutton', 'మటన్', 'मटन']], ['natu', ['Natu kodi', 'నాటు కోడి', 'देसी मुर्गी']], ['eggs', ['Eggs', 'గుడ్లు', 'अंडे']]].filter(x => !cats.includes(x[0])).slice(0, 3);
   pick((P.short() ? [] : [[tr('No, choose slot and pay', 'చాలు, స్లాట్ ఎంచుకుని పే చేస్తాను', 'बस, स्लॉट चुनकर पेमेंट'), 0, 'go']]).concat(l.map(x => [x[1][lg], x[0]])), k => { if (!k) return finish(); queue = [want({m:match(k === 'natu' ? 'natu kodi' : k)})]; next(); }); }
 function finish() { job = null; if (P.short()) return more(); open(false); P.checkout(); }
@@ -163,15 +155,8 @@ const want = x => ({id:x.m.id, m:x.m, q:x.q, size:sizeOf(x.t || '')});
 /* an answer typed or spoken instead of tapped. true = understood */
 function answer(text, t, items) {
   const a = job.ask, q = qtyOf(text), no = /^\s*(no|nope|nothing|skip|enough|that'?s all|vaddu|chalu|bas|nahi|nahin|వద్దు|చాలు|లేదు|ఏం వద్దు|नहीं|बस|कुछ नहीं)(\s|[.!]|$)/.test(t);
-  if (a === 'more') { if (no || /pay|checkout|slot|పే చే|पेमेंट/.test(t)) { finish(); return true; } if (/^\s*(yes|avunu|haan?|ha|అవును|కావాలి|हां)[\s.!]*$/.test(t)) { say(tr('Tell me what you need.', 'ఏం కావాలో చెప్పండి.', 'क्या चाहिए, बताएं।')); return true; } return false; }
-  if (a === 'confirm') {
-    if (no) { discard(); return true; }
-    if (/^\s*(yes|yeah|ok|okay|sure|add|avunu|sare|haan?|ji|అవును|సరే|ఓకే|యాడ్|చేయండి|కావాలి|हां|ठीक|ओके|जोड|एड)/.test(t) && !items.length && !q) { yes(); return true; }
-    if (!items.length && ready.length === 1 && (q || sizeOf(t))) { const r = ready[0]; if (q) { const x = amount(r.id, q, PF.U); r.v = x.v; r.note = x.note; } if (SIZED.includes(r.id)) r.size = sizeOf(t) || r.size; confirm(); return true; }
-    if (/change|మార్చ|बदल/.test(t) && !items.length) { change(); return true; }
-    queue = items.filter(x => !x.m.sea).map(want); if (queue.length) { next(); return true; }
-    return false;
-  }
+  if (a === 'more') { const z = sizeOf(t); if (last && !items.length && (q || z) && P.cart().some(c => c[0] === last.id)) { if (q) { const x = amount(last.id, q, PF.U), was = P.cart().find(c => c[0] === last.id)[1]; if (x.note) say(esc(x.note)); P.set(last.id, was - last.v + x.v); last.v = x.v; } if (z && SIZED.includes(last.id)) P.note(`${PF.ITEM[last.id].name}: ${z} pieces`); more(tr('Updated', 'మార్చాం', 'बदल दिया') + (z ? ': ' + (lg ? SIZES.find(y => y[0].toLowerCase() === z)[lg] : z + ' pieces') : '') + '.'); return true; }
+    if (no || /pay|checkout|slot|పే చే|पेमेंट/.test(t)) { finish(); return true; } if (/^\s*(yes|avunu|haan?|ha|అవును|కావాలి|हां)[\s.!]*$/.test(t)) { say(tr('Tell me what you need.', 'ఏం కావాలో చెప్పండి.', 'क्या चाहिए, बताएं।')); return true; } return false; }
   if (no) { next(); return true; }
   if (sizeOf(t)) job.size = sizeOf(t);
   if (a === 'cut') { const m = match(t) || {}, all = match(t + ' ' + (/^mutton/.test(job.m.of[0]) ? 'mutton' : /^pickle/.test(job.m.of[0]) ? 'pickle' : 'chicken')) || {}, id = m.id && job.m.of.some(o => o.split('-')[0] === m.id.split('-')[0]) ? m.id : all.id; if (id && items.length < 2) { job.id = id; if (q) job.q = q; step(); return true; } return false; }
@@ -184,7 +169,7 @@ function answer(text, t, items) {
   if (a === 'qty' && q) { job.q = q; step(); return true; }
   return false;
 }
-const again = () => { if (job && job.ask !== 'more') job.ask === 'confirm' ? confirm() : job.ask === 'people' ? people() : step(); };
+const again = () => { if (job && job.ask !== 'more') job.ask === 'people' ? people() : step(); };
 function slotLine() { const n = new Date(), t = n.getHours() * 60 + n.getMinutes(); let i = PF.CUTOFF.findIndex(c => t < c), d = 0; if (i < 0) { i = 0; d = 1; } const w = PF.SLOTS[i], c = PF.CUTOFF_LABEL[i]; return tr(`Next delivery is ${d ? 'tomorrow' : 'today'}, ${w}. Order by ${c}.`, `తర్వాతి డెలివరీ ${d ? 'రేపు' : 'ఈరోజు'}, ${w}. ${c} లోపు ఆర్డర్ చేయండి.`, `अगली डिलीवरी ${d ? 'कल' : 'आज'}, ${w}. ${c} तक ऑर्डर करें।`); }
 function reply(text) {
   const t = norm(text), l = parse(text), items = l.filter(x => x.m);
