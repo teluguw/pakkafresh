@@ -286,14 +286,38 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 #intro.out{opacity:0;visibility:hidden;pointer-events:none}
 #intro img{height:clamp(170px,34vh,300px);width:auto;max-width:78vw;animation:introIn .9s cubic-bezier(.2,.8,.2,1) both}
 @keyframes introIn{from{opacity:.2;transform:translateY(10px) scale(.97)}}
-/* customer reviews: real messages, word for word */
-.rv{padding:12px 0 8px}.rv h2{font-size:28px;margin-bottom:4px}
-.rvs{list-style:none;padding:0;margin-top:18px;display:grid;gap:12px}
-.rvs li{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px}
-.rvs blockquote{flex:1;font-size:16.5px;line-height:1.55;overflow-wrap:anywhere}.rvs blockquote p+p{margin-top:6px}
-.rvs .by{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:13.5px;color:var(--mute)}
-.rvs .by b{flex-basis:100%;color:var(--ink);font-size:14.5px;font-weight:600}.rvs time{font-weight:600;color:#1f4a28}
-@media (min-width:860px){.rv h2{font-size:34px}.rvs{grid-template-columns:1fr 1fr;gap:14px}.rvs li{padding:22px 24px 18px}}
+/* top band: words on the left, customer reviews in the top right corner, delivery bar below */
+.rv{min-width:0;margin-top:18px;border-radius:20px;overflow:hidden;background:#1f4a28;color:#fff;box-shadow:0 22px 40px -26px rgba(20,50,28,.9)}
+.rvh{display:flex;align-items:center;gap:8px;padding:10px 8px 10px 16px}
+.rvh h2{flex:1;font:600 15.5px/1.3 var(--body);letter-spacing:0}
+.rvh button{width:44px;height:44px;margin:-4px 0;border:0;border-radius:12px;background:none;color:#fff;display:grid;place-items:center;transition:background-color .18s}
+.rvh button svg{width:20px;height:20px}.rvh button:active{background:#17391f}
+.rvs{list-style:none;margin:0;padding:0 12px 12px;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 12px;scrollbar-width:none;overscroll-behavior-x:contain}.rvs::-webkit-scrollbar{display:none}
+.rvs li{flex:0 0 100%;scroll-snap-align:start;display:flex;flex-direction:column;background:#fffdf8;color:var(--ink);border-radius:4px 14px 14px 14px;padding:14px 16px}
+.rvs blockquote{flex:1;font-size:15.5px;line-height:1.5;overflow-wrap:anywhere}.rvs blockquote p+p{margin-top:4px}
+.rvs .by{margin-top:10px;display:grid;grid-template-columns:26px minmax(0,1fr) auto;column-gap:10px;align-items:center;font-size:13px;line-height:1.35;color:var(--mute)}
+.rvs .by svg{width:24px;height:24px;color:var(--leaf)}.rvs .ig svg{color:var(--wine)}
+.rvs .by b{display:block;color:var(--ink);font-weight:600;font-size:13.5px}.rvs time{font-weight:600;color:#1f4a28;white-space:nowrap}
+.dl{background:#1c1a17;color:#fff}
+.dl .wrap{display:flex;align-items:center;gap:12px;padding:12px 0}
+.dl svg{flex:none;width:30px;height:30px;color:#f0c56a}
+.dl p{flex:1;font-size:13.5px;line-height:1.35;color:#d8d0c3}.dl p b{display:block;color:#fff;font-size:16px;font-weight:600}
+.dl .t{flex:none;text-align:right;font-size:12.5px;line-height:1.35;color:#d8d0c3}.dl .t b{display:block;color:#f0c56a;font-size:17px;font-variant-numeric:tabular-nums}
+.dl ul{display:none}
+html.pre .dl{display:none}
+@media (max-width:859px){.rvs blockquote{flex:none}.rvs .by{margin-top:auto;padding-top:10px}.rvs li:not(.open) blockquote{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.rvs li:not(.open) blockquote p{display:inline}.rvs li:not(.open) blockquote p:after{content:" "}.rvs li{cursor:pointer}}
+@media (hover:hover){.rvh button:hover{background:#17391f}}
+@media (min-width:860px){
+  .top0 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:40px;align-items:center;padding:36px 0}
+  .top0 h1{font-size:clamp(64px,7.4vw,96px)}
+  .top0:after{left:27%;right:0;background-position:left bottom;background-size:auto 210px;opacity:.3}
+  .rv{margin:0}.rvh{padding:14px 12px 12px 20px}.rvh h2{font-size:17px}
+  .rvs{padding:0 14px 14px;scroll-padding:0 14px;gap:14px}.rvs li{padding:18px 20px}.rvs blockquote{font-size:16.5px;min-height:150px}
+  .dl .wrap{padding:14px 0;gap:16px}.dl p{flex:none}.dl p b{font-size:18px}.dl .t{padding-left:22px;border-left:1px solid #45403a;text-align:left}.dl .t b{font-size:19px}
+  .dl ul{list-style:none;padding:0;margin-left:auto;display:flex;gap:10px}
+  .dl li{border:1px solid #45403a;border-radius:12px;padding:7px 14px;font-size:12.5px;line-height:1.4;color:#d8d0c3}.dl li b{display:block;color:#fff;font-size:14.5px;font-weight:600}
+  .dl li.on{border-color:#f0c56a}
+}
 /* room kept for parts that the script fills, so the page does not jump while it loads */
 :root{--tabh:83px}@media(min-width:860px){:root{--tabh:87px}}
 #bf:empty{min-height:62px}#list:empty{min-height:900px}
@@ -315,12 +339,28 @@ if(seen)return;e.hidden=false;window.PF_INTRO=Date.now();setTimeout(function(){i
   <span style="display:flex;gap:8px"><button class="boxbtn" type="button" id="myBtn" hidden>My orders <b id="myN" hidden>0</b></button><button class="boxbtn" type="button" id="hdBox" aria-label="Open your cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-4.5L21 8v8.5L12 21l-9-4.5z"/><path d="M3 8l9 4.5L21 8M12 12.5V21"/></svg>Cart <b id="hdN">0</b></button></span>
 </div></header>
 <section class="top0" aria-labelledby="t0"><div class="wrap">
+  <div>
   <h1 id="t0">Pakka <em>Fresh</em></h1>
   <p class="cap">Cut fresh. Never frozen.</p>
   <div class="go"><button type="button" class="pnow" id="pnow">Pre-order now<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
   <p class="when">Deliveries start <b>Friday, 25 December</b><span class="te" lang="te">డిసెంబర్ 25 నుంచి డెలివరీ</span></p></div>
+  </div>
+  <aside class="rv" id="reviews" aria-labelledby="t8">
+    <div class="rvh"><h2 id="t8">What our customers say</h2><button type="button" data-rv="-1" aria-label="Previous review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-rv="1" aria-label="Next review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <ul class="rvs" id="rvs" tabindex="0" aria-label="Customer reviews">
+      <li><blockquote><p>The Natukodi you sent was extremely fresh and tasted really good! We loved the quality. Please continue providing the same freshness and quality.</p><p>The delivery was also right on time. Wishing you great success.</p></blockquote><div class="by"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-4A8.2 8.2 0 1 1 8.300 18.900z"/><path d="M8.500 11.800h7M8.500 14.600h4.500M8.500 9h7" stroke-linecap="round"/></svg><span><b>Natu kodi customer, KPHB</b>WhatsApp message</span><time datetime="2026-12-27">27 Dec 2026</time></div></li>
+      <li><blockquote><p>The quality of the chicken was very good, and having it delivered exactly at 9am is truly appreciable.</p><p>Im definitely going to order regularly from your website and will suggest to people around me.</p><p>All the best</p></blockquote><div class="by"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-4A8.2 8.2 0 1 1 8.300 18.900z"/><path d="M8.500 11.800h7M8.500 14.600h4.500M8.500 9h7" stroke-linecap="round"/></svg><span><b>Chicken customer, Manikonda</b>WhatsApp message</span><time datetime="2026-12-26">26 Dec 2026</time></div></li>
+      <li><blockquote><p>Highly recommended @pakkafresh.hyd they deliver on time. Thank you guys - pakka fresh will reach more people...</p></blockquote><div class="by ig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.500"/><circle cx="12" cy="12" r="3.700"/><circle cx="16.400" cy="7.600" r=".6" fill="currentColor"/></svg><span><b>@bhuvanchandra970</b>Instagram comment</span><time datetime="2026-12-26">26 Dec 2026</time></div></li>
+      <li><blockquote><p>Today I ordered first time as my friend suggest me so I thought to try and I ordered 250 grams botti and 250 gramsmutton liver ur mutton meat is fresh so continue the same quality u will get more orders</p></blockquote><div class="by"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-4A8.2 8.2 0 1 1 8.300 18.900z"/><path d="M8.500 11.800h7M8.500 14.600h4.500M8.500 9h7" stroke-linecap="round"/></svg><span><b>Boti and liver customer, Manikonda</b>WhatsApp message</span><time datetime="2026-12-27">27 Dec 2026</time></div></li>
+    </ul>
+  </aside>
 </div></section>
-<p class="strip">Pre-orders only. Order by 4 AM for 6–9 AM, by 7 AM for 9 AM–12 PM, by 2 PM for 3–7:30 PM.</p>
+<section class="dl" aria-label="Next delivery"><div class="wrap">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+  <p>Next delivery<b id="dlS">6–9 AM, 9 AM–12 PM, 3–7:30 PM</b></p>
+  <p class="t" id="dlT" hidden>Order within<b id="dlC"></b></p>
+  <ul id="dlL"><li><b>6–9 AM</b>Order by 4 AM</li><li><b>9 AM–12 PM</b>Order by 7 AM</li><li><b>3–7:30 PM</b>Order by 2 PM</li></ul>
+</div></section>
 
 <!-- ============ RATES + BOX ============ -->
 <div id="rates">
@@ -344,16 +384,6 @@ if(seen)return;e.hidden=false;window.PF_INTRO=Date.now();setTimeout(function(){i
 </div>
 
 <!-- ============ HOW IT'S PACKED + AREAS + FOOTER ============ -->
-<section class="rv" id="reviews" aria-labelledby="t8"><div class="wrap">
-  <h2 id="t8">What our customers say</h2>
-  <p class="note">Real messages from our customers, in their own words.</p>
-  <ul class="rvs">
-    <li><blockquote><p>The Natukodi you sent was extremely fresh and tasted really good! We loved the quality. Please continue providing the same freshness and quality.</p><p>The delivery was also right on time. Wishing you great success.</p></blockquote><p class="by"><b>Natu kodi customer, KPHB</b><span>WhatsApp message</span><time datetime="2026-12-27">27 December 2026</time></p></li>
-    <li><blockquote><p>Today I ordered first time as my friend suggest me so I thought to try and I ordered 250 grams botti and 250 gramsmutton liver ur mutton meat is fresh so continue the same quality u will get more orders</p></blockquote><p class="by"><b>Mutton boti and liver customer, Manikonda</b><span>WhatsApp message</span><time datetime="2026-12-27">27 December 2026</time></p></li>
-    <li><blockquote><p>The quality of the chicken was very good, and having it delivered exactly at 9am is truly appreciable.</p><p>Im definitely going to order regularly from your website and will suggest to people around me.</p><p>All the best</p></blockquote><p class="by"><b>Chicken curry cut customer, Manikonda</b><span>WhatsApp message</span><time datetime="2026-12-26">26 December 2026</time></p></li>
-    <li><blockquote><p>Highly recommended @pakkafresh.hyd they deliver on time. Thank you guys - pakka fresh will reach more people...</p></blockquote><p class="by"><b>@bhuvanchandra970</b><span>Instagram comment</span><time datetime="2026-12-26">26 December 2026</time></p></li>
-  </ul>
-</div></section>
 <div class="skyl" aria-hidden="true"></div>
 <section class="ar" aria-labelledby="t9"><div class="wrap">
   <h2 id="t9">Fresh meat delivery in Hyderabad</h2>
@@ -670,6 +700,27 @@ async function bulkSend(){
 }
 
 $('#today').textContent=dd(new Date());
+/* next delivery slot still open, and the time left to order for it (same cut-offs as checkout) */
+(function nextSlot(){
+  const n=new Date(),m=n.getHours()*60+n.getMinutes(),L=['6–9 AM','9 AM–12 PM','3–7:30 PM'];
+  let i=PF.CUTOFF.findIndex(c=>m<c),d=0;if(i<0){i=0;d=1}
+  const left=PF.CUTOFF[i]+d*1440-m,h=Math.floor(left/60);
+  $('#dlS').textContent=(d?'Tomorrow, ':'Today, ')+L[i];$('#dlC').textContent=(h?h+' h ':'')+left%60+' min';$('#dlT').hidden=false;
+  [...$('#dlL').children].forEach((e,k)=>e.classList.toggle('on',k===i));
+  setTimeout(nextSlot,60000-Date.now()%60000);
+})();
+/* customer reviews: arrows, swipe, and a slow move to the next one until the visitor touches it */
+(function(){
+  const r=$('#rvs'),n=r.children.length;let auto=!RM,seen=true;
+  const at=()=>Math.round(r.scrollLeft/(r.children[1].offsetLeft-r.children[0].offsetLeft));
+  const go=k=>r.scrollTo({left:r.children[(k+n)%n].offsetLeft-r.children[0].offsetLeft,behavior:RM?'auto':'smooth'});
+  document.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{auto=false;go(at()+ +b.dataset.rv)});
+  r.addEventListener('click',e=>{const l=e.target.closest('li');if(l){auto=false;l.classList.toggle('open')}});
+  ['pointerdown','keydown','wheel','focusin'].forEach(t=>r.addEventListener(t,()=>{auto=false},{passive:true}));
+  let over=false;const box=$('#reviews');box.onmouseenter=()=>{over=true};box.onmouseleave=()=>{over=false};
+  if('IntersectionObserver' in window)new IntersectionObserver(([e])=>{seen=e.isIntersecting}).observe(r);
+  setInterval(()=>{if(auto&&seen&&!over&&!document.hidden)go(at()+1)},7000);
+})();
 $('#pnow').onclick=()=>$('#rates').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'});
 $('#sea').innerHTML=PF.seaNote()[0]+`<span class="te" lang="te">${PF.seaNote()[1]}</span>`;
 /* rail gets its own background only once it is stuck under the header */
