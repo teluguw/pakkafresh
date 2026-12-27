@@ -876,23 +876,26 @@ app.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.sel) { ui.sel = null; ui.rej = null; ui.chDriver = null; render(); } });
 /* Cashfree: ask the payment server about orders that are not marked paid yet. Covers a customer who paid and closed the page, or cancelled after paying */
-const cfSeen = {}; let cfBusy = false;
-async function cfSweep() { const raw = PF.get(); if (cfBusy || !(PF.gwLive || PF.gwTest) || !raw.ready || !raw.me || !raw.me.approved) return; cfBusy = true;
+/* every check costs database reads (free plan: 50,000 a day), so an unpaid order is checked often while it is new and rarely later:
+   first 30 minutes: every 2 minutes; up to 6 hours: every 20 minutes; up to 48 hours: every 3 hours. Nothing but "I have paid" orders is checked while the page is not on screen */
+const cfEvery = age => age < 18e5 ? 12e4 : age < 216e5 ? 12e5 : 108e5;
+const cfSeen = {}; let cfBusy = false, cfRest = 0;
+async function cfSweep(now) { const raw = PF.get(); if (cfBusy || (!now && Date.now() < cfRest) || !(PF.gwLive || PF.gwTest) || !raw.ready || !raw.me || !raw.me.approved) return; cfBusy = true;
   try { const t = Date.now(), said = o => o.pay.status === 'VERIFY' && o.pay.method === 'cashfree';
-    const list = view(raw), l = list.orders.concat(list.pending).filter(o => said(o) || (o.pay.status === 'UNPAID' && t - o.created < 48*36e5)).filter(o => t - ((cfSeen[o.id] || {}).t || 0) > (said(o) ? 9e3 : 12e4)).sort((a,b) => said(b) - said(a)).slice(0, 15);
-    for (const o of l) { const r = await PF.gwCall('/status', o.id); cfSeen[o.id] = Object.assign({t:Date.now()}, r); if (r.paid) await PF.act.gatewayPaid(o.id, r); }
+    const list = view(raw), l = list.orders.concat(list.pending).filter(o => said(o) || (o.pay.status === 'UNPAID' && t - o.created < 48*36e5 && (now || !document.hidden))).filter(o => t - ((cfSeen[o.id] || {}).t || 0) > (said(o) ? 9e3 : cfEvery(t - o.created))).sort((a,b) => said(b) - said(a)).slice(0, 15);
+    for (const o of l) { const r = await PF.gwCall('/status', o.id); cfSeen[o.id] = Object.assign({t:Date.now()}, r); if (r.error === 'database') { cfRest = Date.now() + 3e5; break; } cfRest = 0; if (r.paid) await PF.act.gatewayPaid(o.id, r); }
     if (l.some(said)) render();
   } finally { cfBusy = false; } }
-setInterval(cfSweep, 10000);
+setInterval(() => cfSweep(), 10000);
 /* Refresh button: latest orders, partners and rates from the server, then unpaid orders checked with Cashfree again. The open page, order and typed text stay */
 async function refreshAll() { if (ui.rfBusy) return; ui.rfBusy = true; render(); let ok = true;
-  try { await PF.refresh(); Object.keys(cfSeen).forEach(k => delete cfSeen[k]); await Promise.race([cfSweep().catch(() => {}), new Promise(r => setTimeout(r, 8000))]); }
+  try { await PF.refresh(); Object.keys(cfSeen).forEach(k => delete cfSeen[k]); await Promise.race([cfSweep(true).catch(() => {}), new Promise(r => setTimeout(r, 8000))]); }
   catch (e) { ok = false; }
   /* a listener that stopped with an error only comes back with a page load */
   if (ok && PF.get().error) return location.reload();
   ui.rfBusy = false; render(); toast(ok ? 'Updated at ' + new Date().toLocaleTimeString('en-IN', {hour:'numeric', minute:'2-digit'}) : 'Could not refresh. Check your internet and try again.'); }
 /* an alert reached this device: check that order with Cashfree now, not at the next round */
-if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { const id = e.data && e.data.pfPaid; if (!id) return; delete cfSeen[id]; cfSweep(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { const id = e.data && e.data.pfPaid; if (!id) return; delete cfSeen[id]; cfSweep(true); });
 let alAsked = false;
 /* new orders: a toast and a beep when one lands, then a ring every few seconds until it is accepted */
 let seen = null;
