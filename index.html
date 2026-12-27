@@ -300,16 +300,6 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 .rvs .by b{display:block;color:var(--ink);font-weight:600;font-size:13.5px}.rvs time{font-weight:600;color:#1f4a28;white-space:nowrap}
 .rvc{min-width:0}.rvc .pnow{width:100%;justify-content:center;margin-top:14px}
 html:not(.cdn) .top0 .go{display:none}
-.dl{background:#1c1a17;color:#fff}
-.dl .wrap{display:flex;align-items:center;gap:12px;padding:12px 0}
-.dl svg{flex:none;width:30px;height:30px;color:#f0c56a}
-.dl p{flex:1;font-size:13.5px;line-height:1.35;color:#d8d0c3}.dl p b{display:block;color:#fff;font-size:16px;font-weight:600}
-.dl .t{flex:none;text-align:right;font-size:12.5px;line-height:1.35;color:#d8d0c3}.dl .t b{display:block;color:#f0c56a;font-size:17px;font-variant-numeric:tabular-nums}
-.dl ul{list-style:none;padding:0;display:flex;gap:10px}
-.dl li{border:1px solid #45403a;border-radius:12px;padding:7px 14px;font-size:12.5px;line-height:1.4;color:#d8d0c3}.dl li b{display:block;color:#fff;font-size:14.5px;font-weight:700;white-space:nowrap}
-.dl li.on{border-color:#f0c56a}
-@media (max-width:859px){.dl .wrap{flex-wrap:wrap}.dl ul{flex:0 0 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.dl li{padding:8px 2px;text-align:center;font-size:clamp(11px,3.2vw,12.5px);white-space:nowrap}.dl li b{font-size:clamp(12.5px,3.7vw,14.5px)}}
-html.pre .dl{display:none}
 @media (max-width:859px){.rvs blockquote{flex:none}.rvs .by{margin-top:auto;padding-top:10px}.rvs li:not(.open) blockquote{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.rvs li:not(.open) blockquote p{display:inline}.rvs li:not(.open) blockquote p:after{content:" "}.rvs li{cursor:pointer}}
 @media (hover:hover){.rvh button:hover{background:#17391f}}
 @media (min-width:860px){
@@ -318,8 +308,6 @@ html.pre .dl{display:none}
   .top0:after{left:24%;right:0;background-position:left bottom;background-size:auto 160px;opacity:.3}
   .rv{margin:0}.rvh{padding:14px 12px 12px 20px}.rvh h2{font-size:17px}
   .rvs{padding:0 14px 14px;scroll-padding:0 14px;gap:14px}.rvs li{padding:18px 20px}.rvs blockquote{font-size:16.5px;min-height:150px}
-  .dl .wrap{padding:14px 0;gap:16px}.dl p{flex:none}.dl p b{font-size:18px}.dl .t{padding-left:22px;border-left:1px solid #45403a;text-align:left}.dl .t b{font-size:19px}
-  .dl ul{margin-left:auto}
 }
 /* room kept for parts that the script fills, so the page does not jump while it loads */
 :root{--tabh:83px}@media(min-width:860px){:root{--tabh:87px}}
@@ -359,12 +347,6 @@ if(seen)return;e.hidden=false;window.PF_INTRO=Date.now();setTimeout(function(){i
   </aside>
   <button type="button" class="pnow" id="pnow">Pre-order now<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
   </div>
-</div></section>
-<section class="dl" aria-label="Next delivery"><div class="wrap">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
-  <p>Next delivery<b id="dlS">6–9 AM, 9 AM–12 PM, 3–7:30 PM</b></p>
-  <p class="t" id="dlT" hidden>Order within<b id="dlC"></b></p>
-  <ul id="dlL"><li><b>6–9 AM</b>Order by 4 AM</li><li><b>9 AM–12 PM</b>Order by 7 AM</li><li><b>3–7:30 PM</b>Order by 2 PM</li></ul>
 </div></section>
 
 <!-- ============ RATES + BOX ============ -->
@@ -705,15 +687,6 @@ async function bulkSend(){
 }
 
 $('#today').textContent=dd(new Date());
-/* next delivery slot still open, and the time left to order for it (same cut-offs as checkout) */
-(function nextSlot(){
-  const n=new Date(),m=n.getHours()*60+n.getMinutes(),L=['6–9 AM','9 AM–12 PM','3–7:30 PM'];
-  let i=PF.CUTOFF.findIndex(c=>m<c),d=0;if(i<0){i=0;d=1}
-  const left=PF.CUTOFF[i]+d*1440-m,h=Math.floor(left/60);
-  $('#dlS').textContent=(d?'Tomorrow, ':'Today, ')+L[i];$('#dlC').textContent=(h?h+' h ':'')+left%60+' min';$('#dlT').hidden=false;
-  [...$('#dlL').children].forEach((e,k)=>e.classList.toggle('on',k===i));
-  setTimeout(nextSlot,60000-Date.now()%60000);
-})();
 /* customer reviews: arrows, swipe, and a slow move to the next one until the visitor touches it */
 (function(){
   const r=$('#rvs'),n=r.children.length;let auto=!RM,seen=true;
