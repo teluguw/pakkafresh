@@ -305,7 +305,10 @@ html:not(.cdn) .top0 .go{display:none}
 .dl svg{flex:none;width:30px;height:30px;color:#f0c56a}
 .dl p{flex:1;font-size:13.5px;line-height:1.35;color:#d8d0c3}.dl p b{display:block;color:#fff;font-size:16px;font-weight:600}
 .dl .t{flex:none;text-align:right;font-size:12.5px;line-height:1.35;color:#d8d0c3}.dl .t b{display:block;color:#f0c56a;font-size:17px;font-variant-numeric:tabular-nums}
-.dl ul{display:none}
+.dl ul{list-style:none;padding:0;display:flex;gap:10px}
+.dl li{border:1px solid #45403a;border-radius:12px;padding:7px 14px;font-size:12.5px;line-height:1.4;color:#d8d0c3}.dl li b{display:block;color:#fff;font-size:14.5px;font-weight:700;white-space:nowrap}
+.dl li.on{border-color:#f0c56a}
+@media (max-width:859px){.dl .wrap{flex-wrap:wrap}.dl ul{flex:0 0 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.dl li{padding:8px 2px;text-align:center;font-size:clamp(11px,3.2vw,12.5px);white-space:nowrap}.dl li b{font-size:clamp(12.5px,3.7vw,14.5px)}}
 html.pre .dl{display:none}
 @media (max-width:859px){.rvs blockquote{flex:none}.rvs .by{margin-top:auto;padding-top:10px}.rvs li:not(.open) blockquote{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.rvs li:not(.open) blockquote p{display:inline}.rvs li:not(.open) blockquote p:after{content:" "}.rvs li{cursor:pointer}}
 @media (hover:hover){.rvh button:hover{background:#17391f}}
@@ -316,9 +319,7 @@ html.pre .dl{display:none}
   .rv{margin:0}.rvh{padding:14px 12px 12px 20px}.rvh h2{font-size:17px}
   .rvs{padding:0 14px 14px;scroll-padding:0 14px;gap:14px}.rvs li{padding:18px 20px}.rvs blockquote{font-size:16.5px;min-height:150px}
   .dl .wrap{padding:14px 0;gap:16px}.dl p{flex:none}.dl p b{font-size:18px}.dl .t{padding-left:22px;border-left:1px solid #45403a;text-align:left}.dl .t b{font-size:19px}
-  .dl ul{list-style:none;padding:0;margin-left:auto;display:flex;gap:10px}
-  .dl li{border:1px solid #45403a;border-radius:12px;padding:7px 14px;font-size:12.5px;line-height:1.4;color:#d8d0c3}.dl li b{display:block;color:#fff;font-size:14.5px;font-weight:600}
-  .dl li.on{border-color:#f0c56a}
+  .dl ul{margin-left:auto}
 }
 /* room kept for parts that the script fills, so the page does not jump while it loads */
 :root{--tabh:83px}@media(min-width:860px){:root{--tabh:87px}}
