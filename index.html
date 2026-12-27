@@ -286,6 +286,14 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 #intro.out{opacity:0;visibility:hidden;pointer-events:none}
 #intro img{height:clamp(170px,34vh,300px);width:auto;max-width:78vw;animation:introIn .9s cubic-bezier(.2,.8,.2,1) both}
 @keyframes introIn{from{opacity:.2;transform:translateY(10px) scale(.97)}}
+/* customer reviews: real messages, word for word */
+.rv{padding:12px 0 8px}.rv h2{font-size:28px;margin-bottom:4px}
+.rvs{list-style:none;padding:0;margin-top:18px;display:grid;gap:12px}
+.rvs li{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px}
+.rvs blockquote{flex:1;font-size:16.5px;line-height:1.55;overflow-wrap:anywhere}.rvs blockquote p+p{margin-top:6px}
+.rvs .by{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:13.5px;color:var(--mute)}
+.rvs .by b{flex-basis:100%;color:var(--ink);font-size:14.5px;font-weight:600}.rvs time{font-weight:600;color:#1f4a28}
+@media (min-width:860px){.rv h2{font-size:34px}.rvs{grid-template-columns:1fr 1fr;gap:14px}.rvs li{padding:22px 24px 18px}}
 /* room kept for parts that the script fills, so the page does not jump while it loads */
 :root{--tabh:83px}@media(min-width:860px){:root{--tabh:87px}}
 #bf:empty{min-height:62px}#list:empty{min-height:900px}
@@ -336,6 +344,16 @@ if(seen)return;e.hidden=false;window.PF_INTRO=Date.now();setTimeout(function(){i
 </div>
 
 <!-- ============ HOW IT'S PACKED + AREAS + FOOTER ============ -->
+<section class="rv" id="reviews" aria-labelledby="t8"><div class="wrap">
+  <h2 id="t8">What our customers say</h2>
+  <p class="note">Real messages from our customers, in their own words.</p>
+  <ul class="rvs">
+    <li><blockquote><p>The Natukodi you sent was extremely fresh and tasted really good! We loved the quality. Please continue providing the same freshness and quality.</p><p>The delivery was also right on time. Wishing you great success.</p></blockquote><p class="by"><b>Natu kodi customer, KPHB</b><span>WhatsApp message</span><time datetime="2026-12-27">27 December 2026</time></p></li>
+    <li><blockquote><p>Today I ordered first time as my friend suggest me so I thought to try and I ordered 250 grams botti and 250 gramsmutton liver ur mutton meat is fresh so continue the same quality u will get more orders</p></blockquote><p class="by"><b>Mutton boti and liver customer, Manikonda</b><span>WhatsApp message</span><time datetime="2026-12-27">27 December 2026</time></p></li>
+    <li><blockquote><p>The quality of the chicken was very good, and having it delivered exactly at 9am is truly appreciable.</p><p>Im definitely going to order regularly from your website and will suggest to people around me.</p><p>All the best</p></blockquote><p class="by"><b>Chicken curry cut customer, Manikonda</b><span>WhatsApp message</span><time datetime="2026-12-26">26 December 2026</time></p></li>
+    <li><blockquote><p>Highly recommended @pakkafresh.hyd they deliver on time. Thank you guys - pakka fresh will reach more people...</p></blockquote><p class="by"><b>@bhuvanchandra970</b><span>Instagram comment</span><time datetime="2026-12-26">26 December 2026</time></p></li>
+  </ul>
+</div></section>
 <div class="skyl" aria-hidden="true"></div>
 <section class="ar" aria-labelledby="t9"><div class="wrap">
   <h2 id="t9">Fresh meat delivery in Hyderabad</h2>
