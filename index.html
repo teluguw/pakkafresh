@@ -28,20 +28,20 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@500;600&display=swap" rel="stylesheet"></noscript>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Noto+Sans+Telugu:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Noto+Sans+Telugu:wght@600;700&display=swap" rel="stylesheet"></noscript>
 <style>
 /* IDEA: a fine butcher's counter on a phone. One dark photo, then the rate card with an Add button on every line; nothing between the customer and the order.
    LAYOUT: sticky header, hero photo, rate list (box summary beside it on wide screens), areas, footer; checkout and order status are full-screen layers. Light only, by choice. */
-:root{--bg:#fff;--paper:#faf7f2;--ink:#1c1a17;--mute:#6b655d;--wine:#8e1b2c;--wine2:#6f1422;--leaf:#2f6b3a;--leafbg:#e9f2ea;--line:#ebe5db;
-  --ez:cubic-bezier(.22,1,.36,1);--display:"Playfair Display",Georgia,"Times New Roman",serif;--body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+:root{--bg:#fff;--paper:#faf7f2;--ink:#1c1a17;--mute:#544e46;--wine:#8e1b2c;--wine2:#6f1422;--leaf:#2f6b3a;--leafbg:#e9f2ea;--line:#ebe5db;
+  --ez:cubic-bezier(.22,1,.36,1);--display:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--body:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
 *{box-sizing:border-box;margin:0}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 html.lock,html.lock body{overflow:hidden}
-body{background:var(--bg);color:var(--ink);font:400 16.5px/1.5 var(--body);-webkit-font-smoothing:antialiased;min-height:100vh;min-height:100dvh}
+body{background:var(--bg);color:var(--ink);font:500 16.5px/1.5 var(--body);-webkit-font-smoothing:antialiased;min-height:100vh;min-height:100dvh}
 img,video{max-width:100%;display:block}
 button,select{font:inherit;color:inherit;-webkit-appearance:none;appearance:none;margin:0}button{cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
-h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.12;text-wrap:balance;letter-spacing:-.01em}
+h1,h2,h3{font-family:var(--display);font-weight:800;line-height:1.15;text-wrap:balance;letter-spacing:-.02em}
 .wm{font:800 22px var(--body);letter-spacing:-.035em;text-transform:lowercase;font-weight:700}.wm b{color:var(--wine)}.wm i{color:var(--leaf);font-style:normal}
 .wrap{width:min(1120px,100% - 32px);margin-inline:auto}
 .eye{font-size:12.5px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;color:var(--leaf)}
@@ -88,7 +88,7 @@ html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{dis
 .tabs.stuck{background:#f5eee2;border-color:#e4dac8}
 .rail{position:relative;display:flex;width:max-content;gap:2px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:4px;vertical-align:top}
 .rail i{position:absolute;left:0;top:4px;bottom:4px;width:1px;border-radius:14px;background:var(--ink);transition:transform .38s var(--ez),width .38s var(--ez)}
-.rail button{position:relative;display:flex;align-items:center;gap:10px;text-align:left;font-weight:600;font-size:15px;line-height:1.2;border:0;background:none;border-radius:14px;padding:4px 16px;min-height:52px;white-space:nowrap;flex:none;transition:color .25s}
+.rail button{position:relative;display:flex;align-items:center;gap:10px;text-align:left;font-weight:700;font-size:15px;line-height:1.2;border:0;background:none;border-radius:14px;padding:4px 16px;min-height:52px;white-space:nowrap;flex:none;transition:color .25s}
 .rail small{display:block;font:500 12.5px/1.5 "Noto Sans Telugu",var(--body);color:var(--mute);transition:color .25s}
 .rail button[aria-selected=true]{color:#fff}.rail button[aria-selected=true] small{color:#d8d0c3}
 .list{list-style:none;padding:0}
@@ -108,9 +108,9 @@ html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{dis
 .im img.ld{opacity:0}
 .im .ph{display:grid;place-items:center;color:var(--wine)}.im .ph svg{width:34px;height:34px}
 .tx{grid-column:2;grid-row:1;min-width:0}
-.it h3{font:600 17px/1.3 var(--body);letter-spacing:0;text-wrap:wrap}
+.it h3{font:700 17px/1.3 var(--body);letter-spacing:-.005em;text-wrap:wrap}
 .it .tn{display:block;font-size:13.5px;line-height:1.5;color:#5a544c}
-.it .r{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin-top:4px;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}.it .r small{font-weight:400;font-size:14px;color:var(--mute)}
+.it .r{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin-top:4px;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}.it .r small{font-weight:600;font-size:14px;color:var(--mute)}
 .it .ds{font-size:13.5px;line-height:1.45;color:var(--mute);margin-top:4px}
 .sea{margin:0 0 14px;padding:10px 14px;border-radius:12px;background:var(--leafbg);border:1px solid #bfd9c3;color:#1f4a28;font-weight:600;font-size:14.5px;line-height:1.45}.sea .te{display:block;font-size:13.5px}
 .vr.sun{color:#1f4a28;font-weight:600}
@@ -190,9 +190,9 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;back
 .top0:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--leaf) 0 50%,var(--wine) 50% 100%)}
 .top0:after{content:"";position:absolute;inset:0;z-index:-1;opacity:.26;pointer-events:none;background:url(/assets/img/sketch-city.svg) right -10px bottom/auto 118px no-repeat}
 .top0 .wrap{padding:24px 0 22px}
-.top0 h1{font:700 clamp(46px,14.6vw,60px)/1 var(--display);letter-spacing:-.02em;color:#1f4a28}
-.top0 h1 em{font-style:italic;color:var(--wine)}
-.top0 .cap{margin-top:8px;font-size:18px;font-weight:500;line-height:1.35;color:#3b362f}
+.top0 h1{font:800 clamp(42px,13.2vw,56px)/1.02 var(--display);letter-spacing:-.04em;color:#1f4a28}
+.top0 h1 em{font-style:normal;color:var(--wine)}
+.top0 .cap{margin-top:8px;font-size:18px;font-weight:600;line-height:1.35;color:#3b362f}
 .top0 .go{display:flex;align-items:center;gap:14px;margin-top:18px}
 .pnow{flex:none;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:14px;background:var(--wine);color:#fff;font-weight:700;font-size:16.5px;min-height:52px;padding:0 18px;box-shadow:0 14px 24px -14px rgba(142,27,44,.85);transition:background-color .16s,transform .14s}
 .pnow:active{transform:scale(.97);background:var(--wine2)}
@@ -289,7 +289,7 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 /* top band: words on the left, customer reviews in the top right corner, delivery bar below */
 .rv{min-width:0;margin-top:18px;border-radius:20px;overflow:hidden;background:#1f4a28;color:#fff;box-shadow:0 22px 40px -26px rgba(20,50,28,.9)}
 .rvh{display:flex;align-items:center;gap:8px;padding:10px 8px 10px 16px}
-.rvh h2{flex:1;font:600 15.5px/1.3 var(--body);letter-spacing:0}
+.rvh h2{flex:1;font:700 15.5px/1.3 var(--body);letter-spacing:0}
 .rvh button{width:44px;height:44px;margin:-4px 0;border:0;border-radius:12px;background:none;color:#fff;display:grid;place-items:center;transition:background-color .18s}
 .rvh button svg{width:20px;height:20px}.rvh button:active{background:#17391f}
 .rvs{list-style:none;margin:0;padding:0 12px 12px;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 12px;scrollbar-width:none;overscroll-behavior-x:contain}.rvs::-webkit-scrollbar{display:none}
@@ -298,6 +298,8 @@ dl.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15.5px
 .rvs .by{margin-top:10px;display:grid;grid-template-columns:26px minmax(0,1fr) auto;column-gap:10px;align-items:center;font-size:13px;line-height:1.35;color:var(--mute)}
 .rvs .by svg{width:24px;height:24px;color:var(--leaf)}.rvs .ig svg{color:var(--wine)}
 .rvs .by b{display:block;color:var(--ink);font-weight:600;font-size:13.5px}.rvs time{font-weight:600;color:#1f4a28;white-space:nowrap}
+.rvc{min-width:0}.rvc .pnow{width:100%;justify-content:center;margin-top:14px}
+html:not(.cdn) .top0 .go{display:none}
 .dl{background:#1c1a17;color:#fff}
 .dl .wrap{display:flex;align-items:center;gap:12px;padding:12px 0}
 .dl svg{flex:none;width:30px;height:30px;color:#f0c56a}
@@ -310,7 +312,7 @@ html.pre .dl{display:none}
 @media (min-width:860px){
   .top0 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:40px;align-items:center;padding:36px 0}
   .top0 h1{font-size:clamp(64px,7.4vw,96px)}
-  .top0:after{left:20.5%;right:0;background-position:left bottom;background-size:auto 210px;opacity:.3}
+  .top0:after{left:24%;right:0;background-position:left bottom;background-size:auto 160px;opacity:.3}
   .rv{margin:0}.rvh{padding:14px 12px 12px 20px}.rvh h2{font-size:17px}
   .rvs{padding:0 14px 14px;scroll-padding:0 14px;gap:14px}.rvs li{padding:18px 20px}.rvs blockquote{font-size:16.5px;min-height:150px}
   .dl .wrap{padding:14px 0;gap:16px}.dl p{flex:none}.dl p b{font-size:18px}.dl .t{padding-left:22px;border-left:1px solid #45403a;text-align:left}.dl .t b{font-size:19px}
@@ -342,9 +344,9 @@ if(seen)return;e.hidden=false;window.PF_INTRO=Date.now();setTimeout(function(){i
   <div>
   <h1 id="t0">Pakka <em>Fresh</em></h1>
   <p class="cap">Cut fresh. Never frozen.</p>
-  <div class="go"><button type="button" class="pnow" id="pnow">Pre-order now<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
-  <p class="when">Deliveries start <b>Friday, 25 December</b><span class="te" lang="te">డిసెంబర్ 25 నుంచి డెలివరీ</span></p></div>
+  <div class="go"><p class="when">Deliveries start <b>Friday, 25 December</b><span class="te" lang="te">డిసెంబర్ 25 నుంచి డెలివరీ</span></p></div>
   </div>
+  <div class="rvc">
   <aside class="rv" id="reviews" aria-labelledby="t8">
     <div class="rvh"><h2 id="t8">What our customers say</h2><button type="button" data-rv="-1" aria-label="Previous review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-rv="1" aria-label="Next review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
     <ul class="rvs" id="rvs" tabindex="0" aria-label="Customer reviews">
@@ -354,6 +356,8 @@ if(seen)return;e.hidden=false;window.PF_INTRO=Date.now();setTimeout(function(){i
       <li><blockquote><p>Today I ordered first time as my friend suggest me so I thought to try and I ordered 250 grams botti and 250 gramsmutton liver ur mutton meat is fresh so continue the same quality u will get more orders</p></blockquote><div class="by"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-4A8.2 8.2 0 1 1 8.300 18.900z"/><path d="M8.500 11.800h7M8.500 14.600h4.500M8.500 9h7" stroke-linecap="round"/></svg><span><b>Boti and liver customer, Manikonda</b>WhatsApp message</span><time datetime="2026-12-27">27 Dec 2026</time></div></li>
     </ul>
   </aside>
+  <button type="button" class="pnow" id="pnow">Pre-order now<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+  </div>
 </div></section>
 <section class="dl" aria-label="Next delivery"><div class="wrap">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
