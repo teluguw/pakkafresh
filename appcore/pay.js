@@ -42,8 +42,7 @@ function html(o) {
   recheck(o);
   if (!PF.payOpen(o)) return wrap('bad', `<h3>This slot has closed</h3><p>Please do not pay for this order. Cancel it and book a new slot. If you have already paid, call ${esc(phoneTxt())}.</p>`);
   if (!PF.payOn(PF.get())) return wrap('wt', `<h3>Payment is not available right now</h3><p>Your order is saved. Try again in a while, or call ${esc(phoneTxt())}.</p>`);
-  /* Cashfree refused this order: show only the outlet's own UPI, bank or link, when one is saved */
-  const all = tabs(t), own = all.filter(k => k[0] !== 'cashfree'), tb = x.down && own.length ? own : all, tab = tb.some(k => k[0] === x.tab) ? x.tab : tb[0][0], b = t.bank || {}, u = t.upi ? upiUrl(t, o.bill.total, o.id) : '';
+  const tb = tabs(t), tab = tb.some(k => k[0] === x.tab) ? x.tab : tb[0][0], b = t.bank || {}, u = t.upi ? upiUrl(t, o.bill.total, o.id) : '';
   const how = tab === 'upi' ? `<div class="qr" role="img" aria-label="UPI QR code for ${amt}">${qrSvg(u)}</div><p class="q" style="text-align:center">Scan with Google Pay, PhonePe, Paytm or any UPI app</p>
       ${phone && !wv ? `<a class="go" href="${esc(u)}">Open a UPI app</a>` : ''}${phone ? `<button type="button" class="go o" data-pfp="saveqr">Save the QR to pay from your gallery</button>` : ''}<div style="margin-top:12px">${row('UPI ID', t.upi)}${t.name ? `<div class="rw"><div><small>Paying to</small><b>${esc(t.name)}</b></div></div>` : ''}</div>`
     : tab === 'bank' ? `<div style="margin-top:12px">${row('Account name', b.name || '')}${row('Account number', b.acc)}${row('IFSC', b.ifsc)}${b.bank ? `<div class="rw"><div><small>Bank</small><b>${esc(b.bank)}</b></div></div>` : ''}${row('Write this in the remarks', o.id)}</div>`
@@ -66,9 +65,7 @@ async function settled(id) { const r = await PF.gwCall('/status', id); if (r.pai
 async function payCf(id) {
   const x = S(id); if (x.busy) return; x.busy = true; x.err = ''; x.app = ''; x.run = null; repaint(id);
   try { const r = await PF.gwCall('/start', id);
-    if (r.error === 'gateway') x.down = true;
-    if (r.error === 'gateway' && tabs(PF.get().settings.payTo || {}).length > 1) x.err = '';
-    else if (r.error) x.err = SAY[r.error] || 'Payment could not be started. Please try again, or call ' + phoneTxt() + '.';
+    if (r.error) x.err = SAY[r.error] || 'Payment could not be started. Please try again, or call ' + phoneTxt() + '.';
     else { let out = {}; if (!r.paid) { await loadCf(); out = await window.Cashfree({mode:r.mode}).checkout({paymentSessionId:r.session, /* phones: a full page, so the browser is free to open PhonePe, Google Pay or Paytm; Cashfree then brings the customer back to the order */ redirectTarget:phone && !wv ? '_self' : '_modal'}) || {}; }
       const s = await settled(id); if (!s.paid) x.err = s.error ? 'We could not check your payment yet. If money left your account, do not pay again: refresh this page in a minute.' : out.error || s.state === 'ACTIVE' ? 'The payment was not completed. If money left your account, do not pay again: refresh this page in a minute.' : 'The payment did not go through. Please try again.'; }
   } catch (e) { console.error(e); x.err = SAY.offline; }
@@ -98,7 +95,7 @@ const APPS = {phonepe:'PhonePe', gpay:'Google Pay', paytm:'Paytm'};
 const appNote = x => !x.app ? '' : `<div class="sq" role="status" style="background:#E3F0E7;border-color:#BFDCC9"><b>${x.slow ? APPS[x.app] + ' did not open?' : 'Opening ' + APPS[x.app] + '…'}</b><p class="q">${x.slow ? 'It may not be on this phone. Choose another way to pay.' : 'Finish the payment there and come back here. This page updates by itself.'} If money left your account, do not pay again.</p>${x.slow ? '<button type="button" class="go o" data-pfp="cashfree">See all ways to pay</button>' : ''}</div>`;
 const note = id => { const n = document.querySelector('.pfp[data-pay="' + id + '"] [data-cfmsg]'); if (n) { n.innerHTML = appNote(S(id)); if (n.firstChild) n.scrollIntoView({block:'nearest'}); } };
 /* tell Cashfree about the order as soon as its payment box is on screen (no payment attempt is logged), so that asking about it later never answers 'order not found' */
-const begin = id => S(id).began || (S(id).began = PF.gwCall('/start', id).then(r => { if (r.error === 'gateway') { S(id).down = true; repaint(id); } return r; }));
+const begin = id => S(id).began || (S(id).began = PF.gwCall('/start', id));
 async function prepApps(id) {
   const x = S(id); if (x.apps) return; x.apps = {};
   try { const r = await begin(id); if (r.error || !r.session) return; await loadCf();
