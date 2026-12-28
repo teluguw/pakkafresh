@@ -29,8 +29,6 @@ const qrSvg = text => qr(text).createSvgTag({cellSize:4, margin:8, scalable:true
 const phoneTxt = () => (window.PF_BIZ && window.PF_BIZ.phone) || '+91 90597 99938';
 const row = (label, v) => `<div class="rw"><div><small>${label}</small><b>${esc(v)}</b></div><button type="button" class="cp" data-pfp="copy" data-v="${esc(v)}">Copy</button></div>`;
 const tabs = t => [PF.gwOn(PF.get()) && ['cashfree','Pay online'], t.on && t.upi && ['upi','UPI'], t.on && t.bank && t.bank.acc && t.bank.ifsc && ['bank','Bank transfer'], t.on && t.link && ['link','Payment link']].filter(Boolean);
-/* where money goes: what the dashboard has saved. Cashfree refused this order and nothing is saved: the backup UPI ID from config.js */
-const payTo = x => { const t = PF.get().settings.payTo || {}, u = (window.PF_PAY || {}).backupUpi; return x.down && t.on && u && !t.upi && !t.link && !(t.bank && t.bank.acc) ? Object.assign({}, t, {upi:u, backup:true}) : t; };
 function html(o) {
   const p = o.pay, x = S(o.id), wrap = (c, h) => `<div class="pfp ${c}" data-pay="${esc(o.id)}">${h}</div>`, amt = money(o.bill.total);
   if (p.status === 'VERIFY' && p.method === 'cashfree') return wrap('wt', `<h3>Confirming your payment</h3><p>We are confirming ${amt} with Cashfree. You do not need to do anything, and please do not pay again. This page updates by itself.</p>`);
@@ -40,14 +38,14 @@ function html(o) {
   if (p.status === 'REFUNDED' && !p.test) return wrap('ok', `<h3>Refund sent</h3><p>${money(PF.refundOf(o))} was sent back to you.${p.refundRef ? ' Reference <b>' + esc(p.refundRef) + '</b>.' : ''}</p>`);
   if ((p.status === 'PAID' || p.status === 'COLLECTED') && !p.test) return o.status === 'CANCELLED' ? '' : wrap('ok', `<h3>Payment received · ${amt}</h3><p>${esc(p.label)}${p.ref ? ' · ' + esc(p.ref) : ''}</p><button type="button" class="go o" data-pfp="bill">View your bill</button>`);
   if (o.status !== 'PAYMENT_PENDING') return '';
-  const t = payTo(x);
+  const t = PF.get().settings.payTo || {};
   recheck(o);
   if (!PF.payOpen(o)) return wrap('bad', `<h3>This slot has closed</h3><p>Please do not pay for this order. Cancel it and book a new slot. If you have already paid, call ${esc(phoneTxt())}.</p>`);
   if (!PF.payOn(PF.get())) return wrap('wt', `<h3>Payment is not available right now</h3><p>Your order is saved. Try again in a while, or call ${esc(phoneTxt())}.</p>`);
   /* Cashfree refused this order: show only the outlet's own UPI, bank or link, when one is saved */
   const all = tabs(t), own = all.filter(k => k[0] !== 'cashfree'), tb = x.down && own.length ? own : all, tab = tb.some(k => k[0] === x.tab) ? x.tab : tb[0][0], b = t.bank || {}, u = t.upi ? upiUrl(t, o.bill.total, o.id) : '';
   const how = tab === 'upi' ? `<div class="qr" role="img" aria-label="UPI QR code for ${amt}">${qrSvg(u)}</div><p class="q" style="text-align:center">Scan with Google Pay, PhonePe, Paytm or any UPI app</p>
-      ${phone && !wv ? `<a class="go" href="${esc(u)}">Open a UPI app</a>` : ''}${phone ? `<button type="button" class="go o" data-pfp="saveqr">Save the QR to pay from your gallery</button>` : ''}<div style="margin-top:12px">${row('UPI ID', t.upi)}${t.backup ? '<p class="q">Your UPI app will show the account holder’s name, not Pakka Fresh. That is correct.</p>' : ''}${t.name ? `<div class="rw"><div><small>Paying to</small><b>${esc(t.name)}</b></div></div>` : ''}</div>`
+      ${phone && !wv ? `<a class="go" href="${esc(u)}">Open a UPI app</a>` : ''}${phone ? `<button type="button" class="go o" data-pfp="saveqr">Save the QR to pay from your gallery</button>` : ''}<div style="margin-top:12px">${row('UPI ID', t.upi)}${t.name ? `<div class="rw"><div><small>Paying to</small><b>${esc(t.name)}</b></div></div>` : ''}</div>`
     : tab === 'bank' ? `<div style="margin-top:12px">${row('Account name', b.name || '')}${row('Account number', b.acc)}${row('IFSC', b.ifsc)}${b.bank ? `<div class="rw"><div><small>Bank</small><b>${esc(b.bank)}</b></div></div>` : ''}${row('Write this in the remarks', o.id)}</div>`
     : `<p class="q" style="margin-top:12px">Pay exactly ${amt} and write ${esc(o.id)} in the note.</p><a class="go" href="${esc(t.link)}" target="_blank" rel="noopener">Open the payment page</a>`;
   if (tab === 'cashfree') return wrap('', `<h3>Pay to confirm your order</h3><div class="amt">${amt}</div><p class="q">Order ${esc(o.id)}. We start on it only after your payment reaches us.</p>${PF.gwTest ? '<p class="er">Test mode: no real money is taken.</p>' : ''}
@@ -69,7 +67,7 @@ async function payCf(id) {
   const x = S(id); if (x.busy) return; x.busy = true; x.err = ''; x.app = ''; x.run = null; repaint(id);
   try { const r = await PF.gwCall('/start', id);
     if (r.error === 'gateway') x.down = true;
-    if (r.error === 'gateway' && tabs(payTo(x)).length > 1) x.err = '';
+    if (r.error === 'gateway' && tabs(PF.get().settings.payTo || {}).length > 1) x.err = '';
     else if (r.error) x.err = SAY[r.error] || 'Payment could not be started. Please try again, or call ' + phoneTxt() + '.';
     else { let out = {}; if (!r.paid) { await loadCf(); out = await window.Cashfree({mode:r.mode}).checkout({paymentSessionId:r.session, /* phones: a full page, so the browser is free to open PhonePe, Google Pay or Paytm; Cashfree then brings the customer back to the order */ redirectTarget:phone && !wv ? '_self' : '_modal'}) || {}; }
       const s = await settled(id); if (!s.paid) x.err = s.error ? 'We could not check your payment yet. If money left your account, do not pay again: refresh this page in a minute.' : out.error || s.state === 'ACTIVE' ? 'The payment was not completed. If money left your account, do not pay again: refresh this page in a minute.' : 'The payment did not go through. Please try again.'; }
@@ -147,7 +145,7 @@ document.addEventListener('click', async e => {
   if (a === 'cashfree') return b.dataset.app ? payApp(id, b.dataset.app) : payCf(id);
   if (a === 'qragain') return mountQr(b.closest('[data-cfqr]'));
   if (a === 'tab') { x.tab = b.dataset.v; x.err = ''; x.ref = ''; return repaint(id); }
-  if (a === 'saveqr') { const q = qr(upiUrl(payTo(x), o.bill.total, o.id)), n = q.getModuleCount(), c = document.createElement('canvas'), k = 12, m = 4*k; c.width = c.height = n*k + 2*m; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000'; for (let r = 0; r < n; r++) for (let i = 0; i < n; i++) if (q.isDark(r, i)) g.fillRect(m + i*k, m + r*k, k, k);
+  if (a === 'saveqr') { const q = qr(upiUrl(PF.get().settings.payTo, o.bill.total, o.id)), n = q.getModuleCount(), c = document.createElement('canvas'), k = 12, m = 4*k; c.width = c.height = n*k + 2*m; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000'; for (let r = 0; r < n; r++) for (let i = 0; i < n; i++) if (q.isDark(r, i)) g.fillRect(m + i*k, m + r*k, k, k);
     const l = document.createElement('a'); l.href = c.toDataURL('image/png'); l.download = 'PakkaFresh-' + o.id + '.png'; document.body.appendChild(l); l.click(); l.remove(); return; }
   if (a === 'sent') { const how = b.dataset.how, ref = x.ref.replace(/\s/g, '').toUpperCase();
     x.err = how === 'upi' ? (/^\d{12}$/.test(ref) ? '' : 'Enter all 12 digits of the UTR.') : (/^[A-Z0-9_-]{6,30}$/.test(ref) ? '' : 'Enter the reference number from your receipt.');

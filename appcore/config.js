@@ -11,6 +11,4 @@ window.PF_FIREBASE = {
 /* Cashfree checkout. api = address of the payment server (cashfree-server/worker.js). Empty = checkout is off.
    mode 'sandbox': only a browser opened once with ?cftest=1 sees it, and no real money moves. mode 'production': every customer sees it.
    Never put the Cashfree secret key here: this file is public. */
-window.PF_PAY = {api:"https://pakkafresh-pay.teluguvartha24.workers.dev", mode:"production",
-  /* the owner's UPI ID, shown at checkout only while Cashfree refuses orders and no payment details are saved in the dashboard. Remove it to stop that */
-  backupUpi:"9010570537@kotakbank"};
+window.PF_PAY = {api:"https://pakkafresh-pay.teluguvartha24.workers.dev", mode:"production"};
