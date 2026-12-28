@@ -173,7 +173,7 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <script src="../assets/biz.js"></script>
 <script src="../appcore/core.js?v=20261227cal"></script>
 <script src="../appcore/lib/qrcode.js"></script>
-<script src="../appcore/pay.js?v=20261228qr"></script>
+<script src="../appcore/pay.js?v=20261226bill"></script>
 <script src="../appcore/map.js?v=20261226fast"></script>
 <script src="../appcore/print.js?v=20261226bill"></script>
 <script src="../appcore/xlsx.js?v=20261226xl"></script>
@@ -879,16 +879,11 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.sel) { 
 /* every check costs database reads (free plan: 50,000 a day), so an unpaid order is checked often while it is new and rarely later:
    first 30 minutes: every 2 minutes; up to 6 hours: every 20 minutes; up to 48 hours: every 3 hours. Nothing but "I have paid" orders is checked while the page is not on screen */
 const cfEvery = age => age < 18e5 ? 12e4 : age < 216e5 ? 12e5 : 108e5;
-/* Cashfree has no record of the order (the customer never reached payment). While its slot is open it may still be paid, so it is asked about every 3 hours after the first 30 minutes.
-   Once the slot's order time has passed it can never be paid: this device never asks again */
-const cfNone = new Set((() => { try { return JSON.parse(localStorage.getItem('pf.cfNone')) || []; } catch (e) { return []; } })());
-const cfDead = id => { cfNone.add(id); try { localStorage.setItem('pf.cfNone', JSON.stringify([...cfNone].slice(-300))); } catch (e) {} };
-const cfWait = o => { const age = Date.now() - o.created; return (cfSeen[o.id] || {}).state === 'NONE' && age >= 18e5 ? 108e5 : cfEvery(age); };
 const cfSeen = {}; let cfBusy = false, cfRest = 0;
 async function cfSweep(now) { const raw = PF.get(); if (cfBusy || (!now && Date.now() < cfRest) || !(PF.gwLive || PF.gwTest) || !raw.ready || !raw.me || !raw.me.approved) return; cfBusy = true;
   try { const t = Date.now(), said = o => o.pay.status === 'VERIFY' && o.pay.method === 'cashfree';
-    const list = view(raw), l = list.orders.concat(list.pending).filter(o => said(o) || (o.pay.status === 'UNPAID' && !cfNone.has(o.id) && t - o.created < 48*36e5 && (now || !document.hidden))).filter(o => t - ((cfSeen[o.id] || {}).t || 0) > (said(o) ? 9e3 : cfWait(o))).sort((a,b) => said(b) - said(a)).slice(0, 15);
-    for (const o of l) { const r = await PF.gwCall('/status', o.id); cfSeen[o.id] = Object.assign({t:Date.now()}, r); if (r.error === 'database') { cfRest = Date.now() + 3e5; break; } cfRest = 0; if (r.state === 'NONE' && !said(o) && !PF.payOpen(o)) cfDead(o.id); if (r.paid) await PF.act.gatewayPaid(o.id, r); }
+    const list = view(raw), l = list.orders.concat(list.pending).filter(o => said(o) || (o.pay.status === 'UNPAID' && t - o.created < 48*36e5 && (now || !document.hidden))).filter(o => t - ((cfSeen[o.id] || {}).t || 0) > (said(o) ? 9e3 : cfEvery(t - o.created))).sort((a,b) => said(b) - said(a)).slice(0, 15);
+    for (const o of l) { const r = await PF.gwCall('/status', o.id); cfSeen[o.id] = Object.assign({t:Date.now()}, r); if (r.error === 'database') { cfRest = Date.now() + 3e5; break; } cfRest = 0; if (r.paid) await PF.act.gatewayPaid(o.id, r); }
     if (l.some(said)) render();
   } finally { cfBusy = false; } }
 setInterval(() => cfSweep(), 10000);
