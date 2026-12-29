@@ -1,0 +1,28 @@
+# Keeps the rates written in the pages the same as the dashboard. See tools/bake-rates.js
+name: Update rates in pages
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '40 18 * * *'         # 12:10 AM IST: new date
+    - cron: '20 0-16/2 * * *'     # every 2 hours, 5:50 AM to 9:50 PM IST
+permissions:
+  contents: write
+  pages: write
+concurrency: rates
+jobs:
+  rates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tools/bake-rates.js
+      - name: Publish if anything changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet; then echo "Rates unchanged"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Rates: update pages from the dashboard"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh api -X POST "repos/${{ github.repository }}/pages/builds"

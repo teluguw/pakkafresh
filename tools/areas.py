@@ -47,6 +47,8 @@ def page(slug, title, desc, crumbs, body):
 join = lambda L: L[0] if len(L) == 1 else ', '.join(L[:-1]) + ' and ' + L[-1]
 def item(id, img, name, te, href):
     return f'<li><img src="/assets/img/g-p-{img}-240.webp" width="240" height="240" alt="{name}" loading="lazy"><div class="b"><h3><a href="{href}">{name}</a></h3><span class="te" lang="te">{te}</span><span class="r" data-rate="{id}">See today’s rate</span></div></li>'
+# real customer messages, shown only on the page of the area they came from
+REV = {'kphb': '<div class="card"><h2>What a customer said</h2>\n<blockquote style="margin:0"><p>The Natukodi you sent was extremely fresh and tasted really good! We loved the quality. Please continue providing the same freshness and quality.</p><p>The delivery was also right on time. Wishing you great success.</p></blockquote>\n<p class="note">Natu kodi customer, KPHB. WhatsApp message, 27 December 2026</p></div>\n', 'manikonda': '<div class="card"><h2>What a customer said</h2>\n<blockquote style="margin:0"><p>The quality of the chicken was very good, and having it delivered exactly at 9am is truly appreciable.</p><p>Im definitely going to order regularly from your website and will suggest to people around me.</p></blockquote>\n<p class="note">Chicken customer, Manikonda. WhatsApp message, 26 December 2026</p></div>\n<div class="card"><h2>What a customer said</h2>\n<blockquote style="margin:0"><p>Today I ordered first time as my friend suggest me so I thought to try and I ordered 250 grams botti and 250 gramsmutton liver ur mutton meat is fresh so continue the same quality u will get more orders</p></blockquote>\n<p class="note">Boti and liver customer, Manikonda. WhatsApp message, 27 December 2026</p></div>\n'}
 ITEMS = '\n'.join([item('chicken-curry-cut','chicken-curry-cut','Chicken curry cut, with skin','చికెన్ కర్రీ కట్, చర్మంతో','/chicken/curry-cut/'), item('chicken-curry-skinless','chicken-curry-skinless','Chicken curry cut, skinless','చికెన్ కర్రీ కట్, స్కిన్‌లెస్','/chicken/skinless/'),
   item('chicken-boneless','chicken-boneless','Chicken boneless','బోన్‌లెస్ చికెన్','/chicken/boneless/'), item('mutton-curry-cut','mutton-curry-cut','Mutton curry cut','మటన్ కర్రీ కట్','/mutton/curry-cut/'),
   item('natu-curry-cut','natu-curry-cut','Natu kodi, whole bird','నాటు కోడి','/natu-kodi/'), item('eggs-farm','eggs-farm','Farm eggs','ఫారం కోడి గుడ్లు','/eggs/')])
@@ -73,7 +75,7 @@ for k, (slug, name, te, _) in A.items():
 {SLOTS}
 <p>Delivery is <span data-fee>₹49</span> on every order. The minimum order is ₹250 of items. <a href="/delivery/">Delivery policy</a></p></div>
 </div>
-<h2 class="sec">Nearby areas we also serve</h2>
+{REV.get(k, '')}<h2 class="sec">Nearby areas we also serve</h2>
 <ul class="more">{''.join(f'<li><a href="/areas/{A[x][0]}/">{A[x][1]}</a></li>' for x in near)}<li><a href="/areas/">All areas</a></li></ul>
 <p class="note" style="margin-top:28px;font-size:13px">Place names © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap contributors</a></p>''')
 page('', 'Areas We Deliver Fresh Meat in Hyderabad | Pakka Fresh', 'Pakka Fresh delivers fresh chicken, mutton, natu kodi and eggs across west and central Hyderabad. Find your area and see the delivery slots.',
