@@ -62,6 +62,9 @@ const CATALOG = [
   ['mutton-liver','mutton','Mutton Liver',800,'Cleaned and sliced, ready for fry.','kg','boneless','మటన్ లివర్ (కలేజీ)',1],
   ['mutton-head','mutton','Mutton Head (Talakaya)',450,'Singed, cleaned and cut into pieces for talakaya kura. Minimum 500 g.','kg','bone','తలకాయ',1],
   ['mutton-boti','mutton','Mutton Boti',330,'Cleaned thoroughly and cut, ready for boti curry and fry.','kg','boneless','బోటి',1],
+  ['mutton-brain','mutton','Mutton Brain (Bheja)',130,'Whole goat brain, cleaned, for bheja fry and masala. Sold by the piece.','piece','boneless','మటన్ బ్రెయిన్ (మెదడు)',0],
+  ['mutton-kidney','mutton','Mutton Kidney',840,'Cleaned and trimmed, ready for fry and masala. Minimum 250 g.','kg','boneless','మటన్ కిడ్నీ',0],
+  ['mutton-paya','mutton','Mutton Paya (Trotters)',105,'Singed and cleaned trotters for paya soup. Sold by the piece; a full set is 4.','piece','bone','మేక కాళ్లు (పాయా)',0],
   ['mutton-soup-bones','mutton','Mutton Bones for Soup',450,'Marrow and joint bones, cut to size for bone soup.','kg','bone','సూప్ కోసం మటన్ బొక్కలు',1],
   ['fish-rohu','fish','Rohu',240,'Cleaned and cut into curry pieces or fry slices.','kg','','రోహు చేప',1],
   ['fish-katla','fish','Katla',260,'Curry pieces. Head on request.','kg','','బొచ్చె చేప',1],
@@ -80,23 +83,27 @@ const CATALOG = [
   ['pickle-mutton-gongura','pickles','Gongura Mutton Pickle',2360,'Boneless mutton with tangy gongura.','kg','','గోంగూర మటన్ పచ్చడి',1],
   ['pickle-prawns-regular','pickles','Prawns Pickle',1780,'Prawns in Andhra pickle masala.','kg','','రొయ్యల పచ్చడి','pickle-prawns'],
   ['pickle-prawns-gongura','pickles','Gongura Prawns Pickle',2060,'Prawns with tangy gongura.','kg','','గోంగూర రొయ్యల పచ్చడి',1]
-].map(a => ({id:a[0], cat:a[1], name:a[2], price:a[3], note:a[4], sell:a[5], bone:a[6], te:a[7], img:a[8] ? '/assets/img/g-p-' + (a[8] === 1 ? a[0] : a[8]) + '.webp?v=2' : '', soon:false, unit:a[5] === 'egg' ? 'per egg' : a[5] === 'bird' ? 'per bird' : 'per kg'}));
+].map(a => ({id:a[0], cat:a[1], name:a[2], price:a[3], note:a[4], sell:a[5], bone:a[6], te:a[7], img:a[8] ? '/assets/img/g-p-' + (a[8] === 1 ? a[0] : a[8]) + '.webp?v=2' : '', soon:false, unit:a[5] === 'egg' ? 'per egg' : a[5] === 'bird' ? 'per bird' : a[5] === 'piece' ? 'per piece' : 'per kg'}));
 const ITEM = {}; CATALOG.forEach(i => ITEM[i.id] = i);
 /* how each item is sold: weight in grams (kg items) or a count (eggs) */
 const wt = g => g < 1000 ? g + ' g' : (g/1000) + ' kg';
 const birds = q => (q/1000) + (q === 1000 ? ' bird' : ' birds');
+const pieces = q => (q/1000) + (q === 1000 ? ' piece' : ' pieces');
 const UNITS = {
   kg:{step:250, min:250, max:5000, def:500, opts:[250,500,1000], fmt:wt, per:'/kg', amt:(r,q) => r*q/1000},
   /* sold by the bird, average weight. Quantity is kept as 1000 per bird, so the payment server (rate x quantity / 1000) needs no change */
   bird:{step:1000, min:1000, max:5000, def:1000, opts:[1000,2000,3000], fmt:q => birds(q), per:'/bird', amt:(r,q) => r*q/1000},
+  /* brain and paya, sold by the piece: 1000 per piece, for the same reason */
+  piece:{step:1000, min:1000, max:20000, def:1000, opts:[1000,2000,4000], fmt:q => pieces(q), per:'/piece', amt:(r,q) => r*q/1000},
   egg:{step:6, min:6, max:60, def:6, opts:[6,12,30], fmt:q => q + ' eggs', per:'/egg', amt:(r,q) => r*q}
 };
 UNITS.pickle = Object.assign({}, UNITS.kg, {def:250});   /* one tap on Add is one 250 g jar */
 UNITS.head = Object.assign({}, UNITS.kg, {step:500, min:500, opts:[500,1000]});   /* talakaya: half kg or 1 kg, then half kg steps */
-const U = id => id === 'mutton-head' ? UNITS.head : (ITEM[id] || {}).cat === 'pickles' ? UNITS.pickle : UNITS[(ITEM[id] || {}).sell] || UNITS.kg;
+UNITS.paya = Object.assign({}, UNITS.piece, {def:4000});   /* one tap on Add is a full set of 4 */
+const U = id => id === 'mutton-paya' ? UNITS.paya : id === 'mutton-head' ? UNITS.head : (ITEM[id] || {}).cat === 'pickles' ? UNITS.pickle : UNITS[(ITEM[id] || {}).sell] || UNITS.kg;
 const lineAmt = x => x.amt != null ? x.amt : (x.qty || 0) * (x.price || 0);
 const lineQty = x => x.wt || ((x.qty || 0) + ' × ' + (x.unit || ''));
-const rateTxt = (id, r) => ITEM[id] && ITEM[id].sell === 'egg' ? '₹' + (+r).toFixed(2).replace(/\.00$/,'') + '/egg' : ITEM[id] && ITEM[id].cat === 'pickles' ? money(Math.round(r/4)) + '/250 g' : money(r) + (ITEM[id] && ITEM[id].sell === 'bird' ? '/bird' : '/kg');
+const rateTxt = (id, r) => ITEM[id] && ITEM[id].sell === 'egg' ? '₹' + (+r).toFixed(2).replace(/\.00$/,'') + '/egg' : ITEM[id] && ITEM[id].cat === 'pickles' ? money(Math.round(r/4)) + '/250 g' : money(r) + (ITEM[id] && ITEM[id].sell === 'bird' ? '/bird' : ITEM[id] && ITEM[id].sell === 'piece' ? '/piece' : '/kg');
 
 const SLOTS = ['6:00 – 9:00 AM','9:00 AM – 12:00 PM','3:00 – 7:30 PM'];
 /* last time to order for each slot on the same day (minutes after midnight): 4 AM, 7 AM, 2 PM */
@@ -166,12 +173,12 @@ const NO_FREE = 99999999, FEES0 = {delivery:49, freeAt:NO_FREE, handling:0, min:
 /* smallest order: the items must come to this much before delivery. Set in the dashboard under Settings */
 const minOrder = s => { const m = ((s && s.settings && s.settings.fees) || {}).min; return m == null ? FEES0.min : +m || 0; };
 function defaults() { const d = {items:{}, areas:{}, partners:[], settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true}, fees:Object.assign({}, FEES0)}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
-/* rates changed since the dashboard last saved (26 Dec 2026: every chicken item up by 10). Used until the dashboard has saved them once (settings.rateRev); after that only the dashboard decides */
-const RATE_REV = 2026122601, NEW_RATES = {'chicken-curry-cut':270,'chicken-curry-skinless':318,'chicken-boneless':430,'chicken-drumsticks':296,'chicken-wings':380,'chicken-keema':390};
+/* rates changed since the dashboard last saved (29 Dec 2026: brain, kidney and paya added; they go on sale once the dashboard has saved their rates, because the payment server only accepts saved rates). Used until the dashboard has saved them once (settings.rateRev); after that only the dashboard decides */
+const RATE_REV = 2026122901, NEW_RATES = {'mutton-brain':130,'mutton-kidney':840,'mutton-paya':105};
 function setShared(sh) { const d = defaults(); sh = sh || {}; const st = sh.settings || {};
   mem.items = Object.assign(d.items, sh.items); mem.areas = Object.assign(d.areas, sh.areas && sh.areas._v === 2 ? sh.areas : {});
   mem.ratesUnsaved = (+st.rateRev || 0) < RATE_REV;
-  if (mem.ratesUnsaved) Object.keys(NEW_RATES).forEach(k => { mem.items[k] = Object.assign({}, mem.items[k], {price:NEW_RATES[k]}); });
+  if (mem.ratesUnsaved) Object.keys(NEW_RATES).forEach(k => { mem.items[k] = Object.assign({}, mem.items[k], {price:NEW_RATES[k], stock:false}); });
   /* resetAt: the dashboard only counts orders placed after this moment (set from Settings > Start fresh) */
   mem.settings = {gateway:st.gateway || d.settings.gateway, methods:Object.assign(d.settings.methods, st.methods), fees:Object.assign(d.settings.fees, st.fees), resetAt:+st.resetAt || 0, rateRev:RATE_REV, payTo:Object.assign({on:false, upi:'', name:'', bank:{}, link:''}, st.payTo)};
   delete mem.settings.methods.cod; /* every order is prepaid: there is no cash on delivery */
@@ -486,7 +493,7 @@ const act = {
   issue: (id, text) => ord(id, o => { o.issue = {text, t:now(), open:true}; }),
   refund: id => ord(id, o => { if (o.issue) o.issue.open = false; if (o.pay.status === 'PAID' || o.pay.status === 'COLLECTED') { o.pay.status = 'REFUNDED'; o.pay.refundAt = now(); } }),
   closeIssue: id => ord(id, o => { if (o.issue) o.issue.open = false; }),
-  saveRates: () => guard(drv.shared(sh => { Object.keys(NEW_RATES).forEach(k => { sh.items[k] = Object.assign({}, sh.items[k], {price:NEW_RATES[k]}); }); sh.settings = Object.assign({}, sh.settings, {rateRev:RATE_REV}); })),
+  saveRates: () => guard(drv.shared(sh => { Object.keys(NEW_RATES).forEach(k => { sh.items[k] = Object.assign({stock:true}, sh.items[k], {price:NEW_RATES[k]}); }); sh.settings = Object.assign({}, sh.settings, {rateRev:RATE_REV}); })),
   setItem: (id, patch) => guard(drv.shared(sh => { sh.items[id] = Object.assign({price:ITEM[id].price, stock:!ITEM[id].soon}, sh.items[id], patch); })),
   setArea: (id, on) => guard(drv.shared(sh => { if (!sh.areas || sh.areas._v !== 2) sh.areas = defaults().areas; sh.areas[id] = on; })),
   setSettings: fn => guard(drv.shared(sh => fn(sh.settings))),
@@ -618,7 +625,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   act.register(p).then(r => { gateBusy = false; if (r === 'error') gateErr = 'Could not register. Check your internet and try again.'; emit(); }); });
 function beep() { try { const C = window.AudioContext || window.webkitAudioContext, c = beep.c || (beep.c = new C()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); } catch (e) {} }
 
-window.PF = {refundOf, LATE, cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, BOOK_DAYS, DAYS, dayIso, dateLabel, calendar, pickleNote, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, slotEnd, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
+window.PF = {refundOf, LATE, cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, BOOK_DAYS, DAYS, dayIso, dateLabel, calendar, pickleNote, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, slotEnd, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, pieces, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, signedIn:() => drv.signedIn(), quick:() => drv.quick(), get, refresh:async () => { if (drv.refresh) await drv.refresh(); }, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();

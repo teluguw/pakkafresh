@@ -10,7 +10,7 @@
     return JSON.stringify({'@context':'https://schema.org','@type':'Product',name:i.name,description:i.note,image:B+i.img.split('?')[0],sku:id,brand:{'@type':'Brand',name:'Pakka Fresh'},
       offers:{'@type':'Offer',url:url,price:it.price,priceCurrency:'INR',itemCondition:'https://schema.org/NewCondition',
         availability:'https://schema.org/'+(PF.canSell(s,id)?'InStock':'OutOfStock'),
-        priceSpecification:{'@type':'UnitPriceSpecification',price:it.price,priceCurrency:'INR',referenceQuantity:{'@type':'QuantitativeValue',value:1,unitCode:'KGM'}},
+        priceSpecification:{'@type':'UnitPriceSpecification',price:it.price,priceCurrency:'INR',referenceQuantity:{'@type':'QuantitativeValue',value:1,unitCode:i.sell==='piece'?'C62':'KGM'}},
         shippingDetails:{'@type':'OfferShippingDetails',shippingRate:{'@type':'MonetaryAmount',value:PF.fees(s,1000).delivery,currency:'INR'},shippingDestination:{'@type':'DefinedRegion',addressCountry:'IN',addressRegion:'TG'}},
         seller:{'@id':B+'/#business'}}});
   };

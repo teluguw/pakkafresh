@@ -24,7 +24,7 @@ const has = (t, re) => re.test(t);
 const R = {
   pickle:/pickle|pachad|pachal|పచ్చ[డళ]|achaa?r|अचार|पिकल/, gongura:/gongura|గోంగూర|गोंगूर/, egg:/\begg|guddu|gudlu|గుడ్|ఎగ్|\banda\b|\bande\b|अंड|एग/, natu:/natu|naatu|nattu|country|desi|నాటు|देसी|देशी|नाटु|नाटू|कंट्री/, fish:/\bfish|chepa|rohu|katla|bocche|murrel|korameenu|korrameenu|pomfret|vanjaram|seer|చేప|కొర్రమీను|వంజరం|సీ ?ఫుడ్|sea ?food|mach+h?li|mach+hi|मछली|मच्छी|फिश/, prawn:/prawn|shrimp|royya|రొయ్య|jhinga|झींगा|प्रॉन/,
   mutton:/mutton|muttan|goat|\bmeka\b|meka mamsam|మటన|మేక|పొట్టేలు|gosht|bakr[ai]|मटन|गोश्त|बकर/, chicken:/chicken|chiken|chikken|chickn|kodi|చికెన|కోడి|murg|चिकन|मुर्ग/,
-  keema:/ke+ma|khe+ma|kima|mince|kaima|ఖీమా|కీమా|ఖైమా|కైమా|कीमा|खीमा|कैमा/, liver:/\bliver|kaleji|karjam|లివర్|కాలేయ|కార్జం|कलेजी|लिवर/, boti:/\bbott?[iy]e?\b|బోట[ిీ]|बोटी/, head:/talaka[iy]a?|\bhead\b|తలకాయ|\bsiri\b|सिरी/, bones:/soup|bokka|బొక్క|సూప్|\bbones\b|haddi|हड्डी|सूप/, boneless:/bone ?less|without bone|no bone|బోన్.?లెస్|ఎముకలు లేకుండా|bina haddi|बिना हड्डी|बोन ?ले?स/,
+  keema:/ke+ma|khe+ma|kima|mince|kaima|ఖీమా|కీమా|ఖైమా|కైమా|कीमा|खीमा|कैमा/, liver:/\bliver|kaleji|karjam|లివర్|కాలేయ|కార్జం|कलेजी|लिवर/, boti:/\bbott?[iy]e?\b|బోట[ిీ]|बोटी/, head:/talaka[iy]a?|\bhead\b|తలకాయ|\bsiri\b|सिरी/, brain:/\bbrain|bh?eja|medadu|మెదడు|బ్రెయిన్|भेजा/, kidney:/kidney|gurda|కిడ్నీ|गुर्दा|किडनी/, paya:/\bpa+ya\b|trotter|పాయా|కాళ్లు|पाया/, bones:/soup|bokka|బొక్క|సూప్|\bbones\b|haddi|हड्डी|सूप/, boneless:/bone ?less|without bone|no bone|బోన్.?లెస్|ఎముకలు లేకుండా|bina haddi|बिना हड्डी|बोन ?ले?स/,
   noskin:/skin ?less|without skin|no skin|skin lekunda|స్కిన్.?లెస్|చర్మం లేకుండా|bina (?:skin|chamd[ai])|बिना (?:स्किन|चमड)|स्किन ?ले?स/, skin:/with skin|skin tho|skinto|చర్మంతో|స్కిన్‌? ?తో|skin (?:wala|ke sa+th)|(?:स्किन|चमडी) (?:वाला|वाली|के साथ)/, leg:/drum ?stick|\blegs?\b|లెగ్|డ్రమ్|लेग|ड्रम/, wings:/wing|వింగ్స్|विंग/, curry:/curry|kura|కర్రీ|కూర|(?:^|\s)करी/
 };
 /* one phrase -> an item id, or a question with choices, or a reason we cannot */
@@ -37,7 +37,7 @@ function match(t) {
   if (nat) return {id:'natu-curry-cut'};
   if (has(t, R.liver) && c && !m) return {no:'Chicken liver is not on our list now. We have mutton liver.', of:['mutton-liver']};
   if (has(t, R.keema)) return c && !m ? {id:'chicken-keema'} : m ? {id:'mutton-keema'} : {ask:'Which keema?', of:['chicken-keema', 'mutton-keema']};
-  if (!c || m) { for (const [k, id] of [['liver', 'mutton-liver'], ['boti', 'mutton-boti'], ['head', 'mutton-head']]) if (has(t, R[k])) return {id};
+  if (!c || m) { for (const [k, id] of [['liver', 'mutton-liver'], ['boti', 'mutton-boti'], ['head', 'mutton-head'], ['brain', 'mutton-brain'], ['kidney', 'mutton-kidney'], ['paya', 'mutton-paya']]) if (has(t, R[k])) return {id};
     if (has(t, R.bones) && !has(t, R.boneless)) return {id:'mutton-soup-bones'}; }
   if (m) return has(t, R.boneless) ? {id:'mutton-boneless'} : has(t, R.curry) ? {id:'mutton-curry-cut'} : {ask:'Which mutton cut?', of:['mutton-curry-cut', 'mutton-boneless', 'mutton-keema']};
   if (has(t, R.wings)) return {id:'chicken-wings'};
@@ -70,6 +70,7 @@ function amount(id, q, U) {
   const u = U(id); if (!q) return {v:u.def}; if (q.v) return {v:q.v};
   let v, note = '';
   if (id === 'natu-curry-cut') { if (q.g) { v = Math.max(1, Math.round(q.g / 950)) * 1000; note = 'Natu kodi is sold as a whole bird, about 950 g after cleaning.'; } else v = Math.max(1, Math.round(q.n)) * 1000; }
+  else if (id === 'mutton-brain' || id === 'mutton-paya') { if (q.g) { v = u.def; note = 'This is sold by the piece.'; } else v = Math.max(1, Math.round(q.n)) * 1000; }
   else if (id.startsWith('eggs-')) { v = q.n || u.def; const r = Math.max(6, Math.ceil(v / 6) * 6); if (r !== v) note = 'Eggs are sold in sixes.'; v = r; }
   else { const g = q.g || (q.n >= 50 ? q.n : q.n * 1000), r = Math.max(u.min, Math.round(g / u.step) * u.step); if (r !== g) note = 'Nearest pack is ' + u.fmt(r) + '.'; v = r; }
   if (v > u.max) { v = u.max; note = 'The most in one order is ' + u.fmt(u.max) + '. For more, use "Ask for a bulk rate" on this page.'; }
@@ -133,7 +134,7 @@ function step() {
   const id = job.id, u = PF.U(id);
   if (!can(id)) { say(esc(nm(id)) + tr(' is not available today.', ' ఈరోజు అందుబాటులో లేదు.', ' आज उपलब्ध नहीं है।')); return next(); }
   if (!job.q) {
-    job.ask = 'qty'; const egg = id.startsWith('eggs-'), bird = PF.ITEM[id].sell === 'bird', kg = !egg && !bird && !id.startsWith('pickle');
+    job.ask = 'qty'; const egg = id.startsWith('eggs-'), bird = PF.ITEM[id].sell === 'bird', piece = PF.ITEM[id].sell === 'piece', kg = !egg && !bird && !piece && !id.startsWith('pickle');
     say((egg ? tr('How many eggs do you need?', 'ఎన్ని గుడ్లు కావాలి?', 'कितने अंडे चाहिए?') : bird ? tr('How many birds do you need?', 'ఎన్ని కోళ్లు కావాలి?', 'कितनी मुर्गियां चाहिए?') : esc(nm(id)) + tr(': how much do you need?', ' ఎంత కావాలి?', ' कितना चाहिए?')) + `<small>${rate(id)}</small>`);
     const o = (kg ? [250, 500, 1000, 2000].filter(g => g >= u.min) : u.opts).map(v => [`${u.fmt(v)}, ${PF.money(P.amt(id, v))}`, {v}]);
     if (kg) o.push([tr('By number of people', 'ఎంత మందికో చెబుతాను', 'लोगों के हिसाब से'), 'people']);
