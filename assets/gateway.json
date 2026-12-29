@@ -1,0 +1,24 @@
+{
+"runs": [
+{
+"t": 1798537920000,
+"state": "ok",
+"note": "Cashfree accepted a test order"
+},
+{
+"t": 1798536720000,
+"state": "ok",
+"note": "Cashfree accepted a test order"
+},
+{
+"t": 1798534140000,
+"state": "down",
+"note": "Cashfree refused the order"
+},
+{
+"t": 1798533300000,
+"state": "down",
+"note": "Cashfree refused the order"
+}
+]
+}
