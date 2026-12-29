@@ -63,8 +63,8 @@ const CATALOG = [
   ['mutton-head','mutton','Mutton Head (Talakaya)',450,'Singed, cleaned and cut into pieces for talakaya kura. Minimum 500 g.','kg','bone','తలకాయ',1],
   ['mutton-boti','mutton','Mutton Boti',330,'Cleaned thoroughly and cut, ready for boti curry and fry.','kg','boneless','బోటి',1],
   ['mutton-brain','mutton','Mutton Brain (Bheja)',130,'Whole goat brain, cleaned, for bheja fry and masala. Sold by the piece.','piece','boneless','మటన్ బ్రెయిన్ (మెదడు)',0],
-  ['mutton-kidney','mutton','Mutton Kidney',840,'Cleaned and trimmed, ready for fry and masala. Minimum 250 g.','kg','boneless','మటన్ కిడ్నీ',0],
-  ['mutton-paya','mutton','Mutton Paya (Trotters)',105,'Singed and cleaned trotters for paya soup. Sold by the piece; a full set is 4.','piece','bone','మేక కాళ్లు (పాయా)',0],
+  ['mutton-kidney','mutton','Mutton Kidney',1000,'Cleaned and trimmed, ready for fry and masala. Minimum 250 g.','kg','boneless','మటన్ కిడ్నీ',0],
+  ['mutton-paya','mutton','Mutton Paya (Trotters)',100,'Singed and cleaned trotters for paya soup. Sold by the piece; a full set is 4.','piece','bone','మేక కాళ్లు (పాయా)',0],
   ['mutton-soup-bones','mutton','Mutton Bones for Soup',450,'Marrow and joint bones, cut to size for bone soup.','kg','bone','సూప్ కోసం మటన్ బొక్కలు',1],
   ['fish-rohu','fish','Rohu',240,'Cleaned and cut into curry pieces or fry slices.','kg','','రోహు చేప',1],
   ['fish-katla','fish','Katla',260,'Curry pieces. Head on request.','kg','','బొచ్చె చేప',1],
@@ -174,7 +174,7 @@ const NO_FREE = 99999999, FEES0 = {delivery:49, freeAt:NO_FREE, handling:0, min:
 const minOrder = s => { const m = ((s && s.settings && s.settings.fees) || {}).min; return m == null ? FEES0.min : +m || 0; };
 function defaults() { const d = {items:{}, areas:{}, partners:[], settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true}, fees:Object.assign({}, FEES0)}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
 /* rates changed since the dashboard last saved (29 Dec 2026: brain, kidney and paya added; they go on sale once the dashboard has saved their rates, because the payment server only accepts saved rates). Used until the dashboard has saved them once (settings.rateRev); after that only the dashboard decides */
-const RATE_REV = 2026122901, NEW_RATES = {'mutton-brain':130,'mutton-kidney':840,'mutton-paya':105};
+const RATE_REV = 2026122901, NEW_RATES = {'mutton-brain':130,'mutton-kidney':1000,'mutton-paya':100};
 function setShared(sh) { const d = defaults(); sh = sh || {}; const st = sh.settings || {};
   mem.items = Object.assign(d.items, sh.items); mem.areas = Object.assign(d.areas, sh.areas && sh.areas._v === 2 ? sh.areas : {});
   mem.ratesUnsaved = (+st.rateRev || 0) < RATE_REV;
