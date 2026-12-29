@@ -3,7 +3,7 @@ name: Payment gateway test
 on:
   workflow_dispatch:
   schedule:
-    - cron: '7 1-22/3 * * *'      # 6:37 AM, 9:37 AM, 12:37 PM ... IST
+    - cron: '9 1-22/3 * * *'      # 6:39 AM, 9:39 AM, 12:39 PM ... IST
 permissions:
   contents: write
   pages: write
