@@ -25,7 +25,7 @@ const R = {
   pickle:/pickle|pachad|pachal|పచ్చ[డళ]|achaa?r|अचार|पिकल/, gongura:/gongura|గోంగూర|गोंगूर/, egg:/\begg|guddu|gudlu|గుడ్|ఎగ్|\banda\b|\bande\b|अंड|एग/, natu:/natu|naatu|nattu|country|desi|నాటు|देसी|देशी|नाटु|नाटू|कंट्री/, fish:/\bfish|chepa|rohu|katla|bocche|murrel|korameenu|korrameenu|pomfret|vanjaram|seer|చేప|కొర్రమీను|వంజరం|సీ ?ఫుడ్|sea ?food|mach+h?li|mach+hi|मछली|मच्छी|फिश/, prawn:/prawn|shrimp|royya|రొయ్య|jhinga|झींगा|प्रॉन/,
   mutton:/mutton|muttan|goat|\bmeka\b|meka mamsam|మటన|మేక|పొట్టేలు|gosht|bakr[ai]|मटन|गोश्त|बकर/, chicken:/chicken|chiken|chikken|chickn|kodi|చికెన|కోడి|murg|चिकन|मुर्ग/,
   keema:/ke+ma|khe+ma|kima|mince|kaima|ఖీమా|కీమా|ఖైమా|కైమా|कीमा|खीमा|कैमा/, liver:/\bliver|kaleji|karjam|లివర్|కాలేయ|కార్జం|कलेजी|लिवर/, boti:/\bbott?[iy]e?\b|బోట[ిీ]|बोटी/, head:/talaka[iy]a?|\bhead\b|తలకాయ|\bsiri\b|सिरी/, brain:/\bbrain|bh?eja|medadu|మెదడు|బ్రెయిన్|भेजा/, kidney:/kidney|gurda|కిడ్నీ|गुर्दा|किडनी/, paya:/\bpa+ya\b|trotter|పాయా|కాళ్లు|पाया/, bones:/soup|bokka|బొక్క|సూప్|\bbones\b|haddi|हड्डी|सूप/, boneless:/bone ?less|without bone|no bone|బోన్.?లెస్|ఎముకలు లేకుండా|bina haddi|बिना हड्डी|बोन ?ले?स/,
-  noskin:/skin ?less|without skin|no skin|skin lekunda|స్కిన్.?లెస్|చర్మం లేకుండా|bina (?:skin|chamd[ai])|बिना (?:स्किन|चमड)|स्किन ?ले?स/, skin:/with skin|skin tho|skinto|చర్మంతో|స్కిన్‌? ?తో|skin (?:wala|ke sa+th)|(?:स्किन|चमडी) (?:वाला|वाली|के साथ)/, leg:/drum ?stick|\blegs?\b|లెగ్|డ్రమ్|लेग|ड्रम/, wings:/wing|వింగ్స్|विंग/, curry:/curry|kura|కర్రీ|కూర|(?:^|\s)करी/
+  noskin:/skin ?less|without skin|no skin|skin lekunda|స్కిన్.?లెస్|చర్మం లేకుండా|bina (?:skin|chamd[ai])|बिना (?:स्किन|चमड)|स्किन ?ले?स/, skin:/with skin|skin tho|skinto|చర్మంతో|స్కిన్‌? ?తో|skin (?:wala|ke sa+th)|(?:स्किन|चमडी) (?:वाला|वाली|के साथ)/, leg:/drum ?stick|\blegs?\b|లెగ్|డ్రమ్|लेग|ड्रम/, wings:/wing|వింగ్స్|विंग/, lolli:/lol+[iy] ?pop|lolipop|లాలీ? ?పాప్|లాలిపాప్|लॉ?ली ?पॉ?प/, biryani:/bir+[iy]+ani|biriyani|briyani|బిర్యాని|బిర్యానీ|बिरयानी/, curry:/curry|kura|కర్రీ|కూర|(?:^|\s)करी/
 };
 /* one phrase -> an item id, or a question with choices, or a reason we cannot */
 function match(t) {
@@ -40,6 +40,8 @@ function match(t) {
   if (!c || m) { for (const [k, id] of [['liver', 'mutton-liver'], ['boti', 'mutton-boti'], ['head', 'mutton-head'], ['brain', 'mutton-brain'], ['kidney', 'mutton-kidney'], ['paya', 'mutton-paya']]) if (has(t, R[k])) return {id};
     if (has(t, R.bones) && !has(t, R.boneless)) return {id:'mutton-soup-bones'}; }
   if (m) return has(t, R.boneless) ? {id:'mutton-boneless'} : has(t, R.curry) ? {id:'mutton-curry-cut'} : {ask:'Which mutton cut?', of:['mutton-curry-cut', 'mutton-boneless', 'mutton-keema']};
+  if (has(t, R.lolli)) return {id:'chicken-lollipop'};
+  if (has(t, R.biryani) && !has(t, R.boneless)) return {id:'chicken-biryani-cut'};
   if (has(t, R.wings)) return {id:'chicken-wings'};
   if (has(t, R.leg)) return {id:'chicken-drumsticks'};
   if (c && has(t, R.boneless)) return {id:'chicken-boneless'};

@@ -51,9 +51,11 @@ const CATS = [['chicken','Chicken','కోడి మాంసం'],['natu','Natu
 const CATALOG = [
   ['chicken-curry-cut','chicken','Chicken Curry Cut, with Skin',270,'Bone-in pieces with skin. The everyday cut for curry and biryani.','kg','bone','చికెన్ కర్రీ కట్, చర్మంతో',1],
   ['chicken-curry-skinless','chicken','Chicken Curry Cut, Skinless',318,'Bone-in pieces with the skin removed. Lighter, cleaner gravy.','kg','bone','చికెన్ కర్రీ కట్, స్కిన్‌లెస్',1],
+  ['chicken-biryani-cut','chicken','Chicken Biryani Cut, Skinless',370,'Large bone-in pieces with the skin removed, sized for dum biryani.','kg','bone','చికెన్ బిర్యానీ కట్',1],
   ['chicken-boneless','chicken','Chicken Boneless',430,'Breast and thigh cubes for fry, tikka, chilli chicken and kebabs.','kg','boneless','బోన్‌లెస్ చికెన్',1],
   ['chicken-drumsticks','chicken','Chicken Drumsticks',296,'Whole leg pieces for tandoori, leg fry and roast.','kg','bone','చికెన్ లెగ్ పీసెస్',1],
   ['chicken-wings','chicken','Chicken Wings',380,'Whole wings for lollipops, wings fry and starters.','kg','bone','చికెన్ వింగ్స్',1],
+  ['chicken-lollipop','chicken','Chicken Lollipop',450,'Wing pieces shaped into lollipops, raw and ready for your masala.','kg','bone','చికెన్ లాలీపాప్',1],
   ['chicken-keema','chicken','Chicken Keema',390,'Freshly minced. For kheema curry, cutlets and samosa.','kg','boneless','చికెన్ ఖీమా',1],
   ['natu-curry-cut','natu','Natu Kodi Curry Cut, Whole Bird',690,'One full bird cut into curry pieces, skin on, singed and cleaned. Average bird: 1.5 kg live, about 950 g after cleaning.','bird','bone','నాటు కోడి కూర ముక్కలు',1],
   ['mutton-curry-cut','mutton','Mutton Curry Cut',1150,'Bone-in pieces from leg and shoulder. The classic Sunday curry cut.','kg','bone','మటన్ కూర ముక్కలు',1],
@@ -173,8 +175,8 @@ const NO_FREE = 99999999, FEES0 = {delivery:49, freeAt:NO_FREE, handling:0, min:
 /* smallest order: the items must come to this much before delivery. Set in the dashboard under Settings */
 const minOrder = s => { const m = ((s && s.settings && s.settings.fees) || {}).min; return m == null ? FEES0.min : +m || 0; };
 function defaults() { const d = {items:{}, areas:{}, partners:[], settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true}, fees:Object.assign({}, FEES0)}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
-/* rates changed since the dashboard last saved (29 Dec 2026: brain, kidney and paya added; they go on sale once the dashboard has saved their rates, because the payment server only accepts saved rates). Used until the dashboard has saved them once (settings.rateRev); after that only the dashboard decides */
-const RATE_REV = 2026122901, NEW_RATES = {'mutton-brain':150,'mutton-kidney':1200,'mutton-paya':125};
+/* rates changed since the dashboard last saved (29 Dec 2026: chicken biryani cut and lollipop added; they go on sale once the dashboard has saved their rates, because the payment server only accepts saved rates). Used until the dashboard has saved them once (settings.rateRev); after that only the dashboard decides */
+const RATE_REV = 2026122902, NEW_RATES = {'chicken-biryani-cut':370,'chicken-lollipop':450};
 function setShared(sh) { const d = defaults(); sh = sh || {}; const st = sh.settings || {};
   mem.items = Object.assign(d.items, sh.items); mem.areas = Object.assign(d.areas, sh.areas && sh.areas._v === 2 ? sh.areas : {});
   mem.ratesUnsaved = (+st.rateRev || 0) < RATE_REV;
