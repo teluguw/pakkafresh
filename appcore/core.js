@@ -82,7 +82,7 @@ const CATALOG = [
   ['pickle-chicken-bone','pickles','Chicken Pickle, with Bone',1260,'Bone-in chicken pieces in Andhra pickle masala.','kg','','బోన్ చికెన్ పచ్చడి','pickle-chicken'],
   ['pickle-chicken-boneless','pickles','Chicken Pickle, Boneless',1480,'Boneless chicken in Andhra pickle masala.','kg','','బోన్‌లెస్ చికెన్ పచ్చడి','pickle-chicken'],
   ['pickle-chicken-gongura','pickles','Gongura Chicken Pickle',1720,'Boneless chicken with tangy gongura.','kg','','గోంగూర చికెన్ పచ్చడి',1],
-  ['pickle-mutton-boneless','pickles','Mutton Pickle, Boneless',2220,'Boneless mutton in Andhra pickle masala.','kg','','బోన్‌లెస్ మటన్ పచ్చడి','pickle-mutton'],
+  ['pickle-mutton-boneless','pickles','Mutton Pickle, Boneless',2320,'Boneless mutton in Andhra pickle masala.','kg','','బోన్‌లెస్ మటన్ పచ్చడి','pickle-mutton'],
   ['pickle-mutton-gongura','pickles','Gongura Mutton Pickle',2720,'Boneless mutton with tangy gongura.','kg','','గోంగూర మటన్ పచ్చడి',1],
   ['pickle-prawns-regular','pickles','Prawns Pickle',1920,'Prawns in Andhra pickle masala.','kg','','రొయ్యల పచ్చడి','pickle-prawns'],
   ['pickle-prawns-gongura','pickles','Gongura Prawns Pickle',2060,'Prawns with tangy gongura.','kg','','గోంగూర రొయ్యల పచ్చడి',1]
