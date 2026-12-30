@@ -79,11 +79,12 @@ const CATALOG = [
   ['eggs-farm','eggs','Farm Eggs, White',7.25,'Fresh white farm eggs, checked and packed in a tray.','egg','','ఫారం కోడి గుడ్లు',1],
   ['eggs-natu','eggs','Natu Kodi Eggs',18,'Country chicken eggs, checked and packed.','egg','','నాటు కోడి గుడ్లు',1],
   /* pickles: rate per kg, shown per 250 g. On sale since 23 Dec 2026; switch an item off under stock in the dashboard */
+  ['pickle-chicken-bone','pickles','Chicken Pickle, with Bone',1260,'Bone-in chicken pieces in Andhra pickle masala.','kg','','బోన్ చికెన్ పచ్చడి','pickle-chicken'],
   ['pickle-chicken-boneless','pickles','Chicken Pickle, Boneless',1480,'Boneless chicken in Andhra pickle masala.','kg','','బోన్‌లెస్ చికెన్ పచ్చడి','pickle-chicken'],
   ['pickle-chicken-gongura','pickles','Gongura Chicken Pickle',1720,'Boneless chicken with tangy gongura.','kg','','గోంగూర చికెన్ పచ్చడి',1],
   ['pickle-mutton-boneless','pickles','Mutton Pickle, Boneless',2220,'Boneless mutton in Andhra pickle masala.','kg','','బోన్‌లెస్ మటన్ పచ్చడి','pickle-mutton'],
-  ['pickle-mutton-gongura','pickles','Gongura Mutton Pickle',2360,'Boneless mutton with tangy gongura.','kg','','గోంగూర మటన్ పచ్చడి',1],
-  ['pickle-prawns-regular','pickles','Prawns Pickle',1780,'Prawns in Andhra pickle masala.','kg','','రొయ్యల పచ్చడి','pickle-prawns'],
+  ['pickle-mutton-gongura','pickles','Gongura Mutton Pickle',2720,'Boneless mutton with tangy gongura.','kg','','గోంగూర మటన్ పచ్చడి',1],
+  ['pickle-prawns-regular','pickles','Prawns Pickle',1920,'Prawns in Andhra pickle masala.','kg','','రొయ్యల పచ్చడి','pickle-prawns'],
   ['pickle-prawns-gongura','pickles','Gongura Prawns Pickle',2060,'Prawns with tangy gongura.','kg','','గోంగూర రొయ్యల పచ్చడి',1]
 ].map(a => ({id:a[0], cat:a[1], name:a[2], price:a[3], note:a[4], sell:a[5], bone:a[6], te:a[7], img:a[8] ? '/assets/img/g-p-' + (a[8] === 1 ? a[0] : a[8]) + '.webp?v=2' : '', soon:false, unit:a[5] === 'egg' ? 'per egg' : a[5] === 'bird' ? 'per bird' : a[5] === 'piece' ? 'per piece' : 'per kg'}));
 const ITEM = {}; CATALOG.forEach(i => ITEM[i.id] = i);
@@ -175,8 +176,8 @@ const NO_FREE = 99999999, FEES0 = {delivery:49, freeAt:NO_FREE, handling:0, min:
 /* smallest order: the items must come to this much before delivery. Set in the dashboard under Settings */
 const minOrder = s => { const m = ((s && s.settings && s.settings.fees) || {}).min; return m == null ? FEES0.min : +m || 0; };
 function defaults() { const d = {items:{}, areas:{}, partners:[], settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true}, fees:Object.assign({}, FEES0)}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
-/* rates changed since the dashboard last saved (29 Dec 2026: chicken biryani cut and lollipop added; they go on sale once the dashboard has saved their rates, because the payment server only accepts saved rates). Used until the dashboard has saved them once (settings.rateRev); after that only the dashboard decides */
-const RATE_REV = 2026122902, NEW_RATES = {'chicken-biryani-cut':370,'chicken-lollipop':450};
+/* rates changed since the dashboard last saved (30 Dec 2026: chicken pickle with bone added; it goes on sale once the dashboard has saved their rates, because the payment server only accepts saved rates). Used until the dashboard has saved them once (settings.rateRev); after that only the dashboard decides */
+const RATE_REV = 2026123001, NEW_RATES = {'pickle-chicken-bone':1260};
 function setShared(sh) { const d = defaults(); sh = sh || {}; const st = sh.settings || {};
   mem.items = Object.assign(d.items, sh.items); mem.areas = Object.assign(d.areas, sh.areas && sh.areas._v === 2 ? sh.areas : {});
   mem.ratesUnsaved = (+st.rateRev || 0) < RATE_REV;

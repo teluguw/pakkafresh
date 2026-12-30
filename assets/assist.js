@@ -31,6 +31,7 @@ const R = {
 function match(t) {
   const m = has(t, R.mutton), nat = has(t, R.natu), pr = has(t, R.prawn), c = has(t, R.chicken);
   if (has(t, R.pickle)) { const k = m ? 'mutton' : pr ? 'prawns' : c ? 'chicken' : ''; if (!k) return {ask:'Which pickle?', of:['pickle-chicken-boneless', 'pickle-mutton-boneless', 'pickle-prawns-regular']};
+    if (k === 'chicken' && !has(t, R.gongura) && !has(t, R.boneless)) return /\bbones?\b|బోన్|ఎముక|haddi|हड्डी/.test(t) ? {id:'pickle-chicken-bone'} : {ask:'With bone or boneless?', of:['pickle-chicken-bone', 'pickle-chicken-boneless']};
     return {id:'pickle-' + k + '-' + (has(t, R.gongura) ? 'gongura' : k === 'prawns' ? 'regular' : 'boneless')}; }
   if (has(t, R.egg)) return {id:nat ? 'eggs-natu' : 'eggs-farm'};
   if (pr || has(t, R.fish)) return {sea:1};
@@ -162,7 +163,7 @@ function answer(text, t, items) {
     if (no || /pay|checkout|slot|పే చే|पेमेंट/.test(t)) { finish(); return true; } if (/^\s*(yes|avunu|haan?|ha|అవును|కావాలి|हां)[\s.!]*$/.test(t)) { say(tr('Tell me what you need.', 'ఏం కావాలో చెప్పండి.', 'क्या चाहिए, बताएं।')); return true; } return false; }
   if (no) { next(); return true; }
   if (sizeOf(t)) job.size = sizeOf(t);
-  if (a === 'cut') { const m = match(t) || {}, all = match(t + ' ' + (/^mutton/.test(job.m.of[0]) ? 'mutton' : /^pickle/.test(job.m.of[0]) ? 'pickle' : 'chicken')) || {}, id = m.id && job.m.of.some(o => o.split('-')[0] === m.id.split('-')[0]) ? m.id : all.id; if (id && items.length < 2) { job.id = id; if (q) job.q = q; step(); return true; } return false; }
+  if (a === 'cut') { const m = match(t) || {}, all = match(t + ' ' + (/^mutton/.test(job.m.of[0]) ? 'mutton' : job.m.of[0] === 'pickle-chicken-bone' ? 'chicken pickle' : /^pickle/.test(job.m.of[0]) ? 'pickle' : 'chicken')) || {}, id = m.id && job.m.of.some(o => o.split('-')[0] === m.id.split('-')[0]) ? m.id : all.id; if (id && items.length < 2) { job.id = id; if (q) job.q = q; step(); return true; } return false; }
   if (items.length && !(items.length === 1 && items[0].m.id === job.id)) return false;
   const n = q && q.n;
   const g = [/ఇద్దరి|ఇద్దరు|iddari/, /ముగ్గురి|ముగ్గురు|muggur/, /నలుగురి|నలుగురు|nalugur/, /ఐదుగురి|ఐదుగురు|aidugur/, /ఆరుగురి|ఆరుగురు|aarugur/].findIndex(r => r.test(t));
