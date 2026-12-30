@@ -96,9 +96,9 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261230live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261230pickle2"></script>
+<script src="../appcore/core.js?v=20261230limit"></script>
 <script src="../appcore/lib/qrcode.js"></script>
-<script src="../appcore/pay.js?v=20261230live"></script>
+<script src="../appcore/pay.js?v=20261230limit"></script>
 <script src="../appcore/map.js?v=20261226fast"></script>
 <script>
 (() => {
@@ -117,7 +117,8 @@ const isoDay = i => { const t = new Date(PF.dayTime(i)); return t.getFullYear() 
 const dayLabel = i => PF.dateLabel(isoDay(i));
 /* a day is open only if everything in the cart can be delivered on it: seafood goes out on Sundays only */
 const inCart = () => Object.keys(cart).filter(k => cart[k] > 0 && PF.canSell(PF.get(), k));
-const open = (y, i) => PF.dayFits(inCart(), y) && PF.slotOpen(y, i);
+const inC = id => cart[id], gone = y => PF.soldDay(inCart(), y, inC);
+const open = (y, i) => PF.dayFits(inCart(), y, inC) && PF.slotOpen(y, i);
 /* keep the chosen slot bookable: past a slot's cut-off it moves to the next open one */
 /* the saved choice is a date (d.date), so it stays the same day when the app is opened again tomorrow */
 function syncDay() { const k = PF.DAYS.find(y => isoDay(y) === d.date), was = !d.date || k != null; d.day = k || 0; return was; }
@@ -137,11 +138,11 @@ function stepper(id, s) {
   if (PF.soon(s, id)) return PF.pill('Coming soon','mut');
   if (!it.stock) return PF.pill('Sold out today','crit');
   if (PF.noRate(id)) return PF.pill('Opens in January','mut');
-  if (!PF.canSell(s, id)) return PF.pill('Opens Saturday','mut');
+  if (!PF.canSell(s, id)) return PF.limitOf(id) ? PF.pill('Sold out','crit') : PF.pill('Opens Saturday','mut');
   return q ? `<div class="step"><button data-a="dec" data-id="${id}" aria-label="Less">−</button><span class="num" style="min-width:58px;text-align:center">${u.fmt(q)}</span><button data-a="inc" data-id="${id}" aria-label="More">+</button></div>` : `<button class="add" data-a="inc" data-id="${id}">Add</button>`;
 }
 function shop(s) {
-  const rows = CATALOG.filter(i => i.cat === ui.cat).map(i => `<div class="rate"><div class="grow"><h3>${esc(i.name)}${i.te ? ` <span class="small mut" lang="te">${esc(i.te)}</span>` : ''}</h3><div class="small mut">${esc(i.note)}${i.bone ? ' · ' + (i.bone === 'bone' ? 'With bone' : 'Boneless') : ''}</div>${PF.noRate(i.id) ? '<div class="small" style="color:var(--leaf);font-weight:600">Available from the first week of January</div>' : PF.isPickle(i.id) ? `<div class="small" style="color:var(--leaf);font-weight:600">${PF.PICKLE_NOTE[0]}<br><span lang="te">${PF.PICKLE_NOTE[1]}</span></div>` : PF.sunOnly(i.id) ? `<div class="small" style="color:var(--leaf);font-weight:600">Sundays only. ${PF.sunOpen() ? 'Delivery on' : 'Next delivery'} ${PF.sunNext()}</div>` : ''}${PF.noRate(i.id) ? '' : `<div class="price num" style="margin-top:4px">${PF.rateTxt(i.id, s.items[i.id].price)}</div>`}</div>${stepper(i.id, s)}</div>`).join('');
+  const rows = CATALOG.filter(i => i.cat === ui.cat).map(i => `<div class="rate"><div class="grow"><h3>${esc(i.name)}${i.te ? ` <span class="small mut" lang="te">${esc(i.te)}</span>` : ''}</h3><div class="small mut">${esc(i.note)}${i.bone ? ' · ' + (i.bone === 'bone' ? 'With bone' : 'Boneless') : ''}</div>${PF.noRate(i.id) ? '<div class="small" style="color:var(--leaf);font-weight:600">Available from the first week of January</div>' : PF.isPickle(i.id) ? `<div class="small" style="color:var(--leaf);font-weight:600">${PF.PICKLE_NOTE[0]}<br><span lang="te">${PF.PICKLE_NOTE[1]}</span></div>` : PF.sunOnly(i.id) ? `<div class="small" style="color:var(--leaf);font-weight:600">Sundays only. ${PF.sunOpen() ? 'Delivery on' : 'Next delivery'} ${PF.sunNext()}</div>` : ''}${s.items[i.id].stock && PF.canSell(s, i.id) && PF.soldNote(i.id) ? `<div class="small" style="color:#A3161F;font-weight:600">${PF.soldNote(i.id)}</div>` : ''}${PF.noRate(i.id) ? '' : `<div class="price num" style="margin-top:4px">${PF.rateTxt(i.id, s.items[i.id].price)}</div>`}</div>${stepper(i.id, s)}</div>`).join('');
   return `${plc ? '' : `<button class="btn pri block" data-a="place">Use my current location</button>`}
   <p class="small mut" style="margin:0">Pre-order now. We cut it fresh and deliver in your slot. Today's rates.</p>
   <p class="small" style="margin:10px 0 0;color:var(--leaf);font-weight:600">${PF.seaNote()[0]}<br><span lang="te">${PF.seaNote()[1]}</span></p>
@@ -156,7 +157,7 @@ function cartView(s) {
   return `<div class="rates">${items}</div>
   <h2 class="sec">1. Delivery slot</h2>
   <p style="margin:0 0 8px;font-weight:700">Date: ${dayLabel(d.day)}</p>
-  ${PF.calendar((i, inner, label) => `<button class="opt ${d.day===i?'on':''}" data-a="day" data-i="${i}" aria-label="${label}" aria-pressed="${d.day===i}" ${SLOTS.some((x, k) => open(i, k)) ? '' : 'disabled'}>${inner}</button>`)}${inCart().some(PF.sunOnly) ? '<p class="small mut" style="margin:8px 0 0">Seafood is delivered on Sundays only.</p>' : ''}
+  ${PF.calendar((i, inner, label) => `<button class="opt ${d.day===i?'on':''}" data-a="day" data-i="${i}" aria-label="${label}${gone(i) ? ', sold out' : ''}" aria-pressed="${d.day===i}" ${SLOTS.some((x, k) => open(i, k)) ? '' : 'disabled'}>${gone(i) && SLOTS.some((x, k) => PF.slotOpen(i, k)) ? inner.replace(/<small>.*<\/small>/, '<small style="font-size:10px;line-height:1.05;color:#A3161F;font-weight:700">Sold out</small>') : inner}</button>`)}${inCart().some(PF.sunOnly) ? '<p class="small mut" style="margin:8px 0 0">Seafood is delivered on Sundays only.</p>' : ''}
   <p style="margin:16px 0 0;font-weight:700">Time</p>
   <div class="seg slots" style="margin-top:8px">${SLOTS.map((x,i) => { const ok = open(d.day, i); return `<button class="opt ${d.slot===i?'on':''}" data-a="slot" data-i="${i}" ${ok?'':'disabled'}>${x}<small>${ok ? PF.orderBy(d.day, i) : 'Closed for today'}</small></button>`; }).join('')}</div>
   ${ids.some(PF.isPickle) ? `<p class="small" style="margin:8px 0 0;color:var(--leaf);font-weight:600">${PF.pickleNote(isoDay(d.day), !ids.every(PF.isPickle))}</p>` : ''}
@@ -209,7 +210,7 @@ function render() {
   if (!filled) { filled = true; const m = s.me; if (!d.name) d.name = m.name || ''; if (!d.phone) d.phone = (m.phone || '').replace(/\s/g,''); }
   if (plc && !s.areas[plc.area]) plc = null;
   /* an item that closed since it was added drops out of the cart */
-  if (s.ready) Object.keys(cart).forEach(k => { if (s.items[k] && !PF.canSell(s, k)) delete cart[k]; });
+  if (s.ready) Object.keys(cart).forEach(k => { if (s.items[k] && !PF.canSell(s, k)) delete cart[k]; else if (cart[k] > PF.maxQty(k)) cart[k] = PF.maxQty(k); });
   fixSlot();
   const n = count(), b = PF.bill(s, cart, ''), v = ui.view;
   const body = v === 'shop' ? shop(s) : v === 'cart' ? cartView(s) : v === 'track' ? track(s) : orders(s);
@@ -225,7 +226,7 @@ app.addEventListener('click', e => {
   if (a === 'go') { ui.view = t.dataset.v; ui.err = ''; }
   else if (a === 'place') return choose();
   else if (a === 'cat') ui.cat = t.dataset.c;
-  else if (a === 'inc') { const u = PF.U(t.dataset.id), q = cart[t.dataset.id] || 0; cart[t.dataset.id] = q ? Math.min(u.max, q + u.step) : u.def; }
+  else if (a === 'inc') { const u = PF.U(t.dataset.id), q = cart[t.dataset.id] || 0; const mx = PF.maxQty(t.dataset.id), g = q ? q + u.step : u.def; cart[t.dataset.id] = Math.min(mx, g); if (g > mx && mx < u.max) toast('Only ' + u.fmt(mx) + ' available on one day'); }
   else if (a === 'dec') { const u = PF.U(t.dataset.id), q = (cart[t.dataset.id] || 0) - u.step; if (q < u.min) delete cart[t.dataset.id]; else cart[t.dataset.id] = q; }
   else if (a === 'day') { d.day = +t.dataset.i; d.date = isoDay(d.day); }
   else if (a === 'slot') d.slot = +t.dataset.i;
@@ -238,7 +239,7 @@ app.addEventListener('click', e => {
       const live = {}, to = plc; Object.keys(cart).forEach(k => { if (cart[k] > 0 && PF.canSell(s, k)) live[k] = cart[k]; });
       ui.busy = true; render();
       PF.signedIn().then(on => on ? act.place(live, '', Object.assign({name:d.name.trim(), phone:d.phone.replace(/(\d{5})/, '$1 ')}, to), {day:dayLabel(d.day), label:SLOTS[d.slot], date:isoDay(d.day), i:d.slot}, 'upi', '', 'app', d.note) : null).then(id => {
-        ui.busy = false; if (!id) { ui.err = 'Could not place the order. Check your internet and try again.'; render(); const n = app.querySelector('[role=alert]'); if (n) n.scrollIntoView({block:'center'}); return; }
+        ui.busy = false; if (!id) { ui.err = s.why || 'Could not place the order. Check your internet and try again.'; render(); const n = app.querySelector('[role=alert]'); if (n) n.scrollIntoView({block:'center'}); return; }
         act.saveProfile({line:to.line, landmark:to.landmark, area:to.area});
         cart = {}; d.note = ''; keep(); ui.view = 'track'; ui.track = id; render(); }).catch(e => { console.error(e); ui.busy = false; ui.err = 'Could not place the order. Check your internet and try again.'; render(); });
     }

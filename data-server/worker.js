@@ -2,7 +2,7 @@
    Logins stay on Firebase Authentication: every call carries the visitor's Firebase sign-in token, checked here with Google's public keys.
    The access rules are the same as firestore/firestore.rules: a customer sees only their own orders, a partner only the ones given to him, an approved admin everything,
    and only an admin can say an order is paid.
-   GET  /rates            rates, stock, areas and settings (public)
+   GET  /rates            rates, stock, areas and settings, and how much of each limited item is booked per delivery date (public)
    GET  /doc?path=        one record, if the caller may see it (the payment server uses this)
    POST /write            one change
    GET  /export           everything (approved admins), for backups
@@ -58,6 +58,14 @@ export function riderMay(was, now) {
   return only(was, now, ['status', 'timeline', 'packed', 'trip', 'track', 'unreachable']) && [was.status, 'OUT_FOR_DELIVERY', 'DELIVERED', 'COMPLETED'].includes(now.status) && was.status !== 'CANCELLED';
 }
 
+/* ---------- items with a daily limit: how much can be booked per delivery date (1000 = one piece), Sundays and other days.
+   The dashboard saves its own numbers in settings.limits; these are used until it does. Same list in appcore/core.js ---------- */
+const LIMITS = {'mutton-brain':{sun:10000, day:5000}}, HOLD = 20*60e3;   /* an unpaid order keeps its pieces for 20 minutes */
+const DATE = /^\d{4}-\d\d-\d\d$/;
+export const limitFor = (l, date) => +(new Date(date + 'T00:00:00Z').getUTCDay() === 0 ? l.sun : l.day) || 0;
+/* does this order take up stock now */
+export const holds = (o, t) => o.status !== 'CANCELLED' && (o.status !== 'PAYMENT_PENDING' || o.follow === true || Math.abs(t - o.created) < HOLD);
+
 /* ---------- the database ---------- */
 const PATH = /^(shared\/main|meta\/owner|(orders|customers|riders|admins)\/[\w-]{1,128})$/, BIG = 60000;
 export class Store extends DurableObject {
@@ -65,12 +73,32 @@ export class Store extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS docs (path TEXT PRIMARY KEY, col TEXT NOT NULL, uid TEXT, rid TEXT, created INTEGER, v INTEGER NOT NULL, data TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS by_new ON docs (col, created); CREATE INDEX IF NOT EXISTS by_uid ON docs (col, uid, created); CREATE INDEX IF NOT EXISTS by_rid ON docs (col, rid, created);`);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
+  limits() { return ((this.data('shared/main') || {}).settings || {}).limits || LIMITS; }
+  /* the orders that contain a limited item, read once and then kept up to date by put() */
+  booked() { if (!this.book) { this.book = new Map(); const l = this.limits(); this.bookOf = Object.keys(l);
+      if (this.bookOf.length) for (const r of this.sql.exec("SELECT path, data FROM docs WHERE col = 'orders' AND created > ?", Date.now() - 45*864e5)) this.note(r.path, JSON.parse(r.data)); }
+    return this.book; }
+  note(path, o) { const q = {}; for (const x of Array.isArray(o.items) ? o.items : []) if (x && this.bookOf.includes(x.id)) q[x.id] = (q[x.id] || 0) + (+x.qty || 0);
+    const date = (o.slot || {}).date; if (o.kind === 'enquiry' || !Object.keys(q).length || !DATE.test(date || '')) return this.book.delete(path);
+    this.book.set(path, {q, date, status:o.status, follow:o.follow, created:+o.created || 0}); return true; }
+  /* {item:{date:quantity booked}} from yesterday on */
+  sold() { const t = Date.now(), from = new Date(t - 864e5).toISOString().slice(0, 10), out = {};
+    for (const o of this.booked().values()) if (o.date >= from && holds(o, t)) for (const id in o.q) { out[id] = out[id] || {}; out[id][o.date] = (out[id][o.date] || 0) + o.q[id]; }
+    return out; }
+  /* tell every open page when the numbers changed. An unpaid order lets go of its pieces by itself, so wake up for that */
+  async tellSold() { const now = JSON.stringify(this.sold()); if (now !== this.soldWas) { this.soldWas = now; const m = '{"t":"sold","data":' + now + '}';
+      for (const ws of this.ctx.getWebSockets()) { const a = ws.deserializeAttachment(); if (a && a.uid) try { ws.send(m); } catch (e) {} } }
+    const t = Date.now(), next = [...this.booked().values()].filter(o => o.status === 'PAYMENT_PENDING' && !o.follow && holds(o, t)).map(o => o.created + HOLD + 1000);
+    if (next.length) await this.ctx.storage.setAlarm(Math.max(t + 1000, Math.min(...next))); }
+  async alarm() { await this.tellSold(); }
   row(path) { const r = this.sql.exec('SELECT v, data FROM docs WHERE path = ?', path).toArray()[0]; return r ? {v:r.v, data:JSON.parse(r.data)} : null; }
   data(path) { const r = this.row(path); return r && r.data; }
   put(path, d) { const col = path.split('/')[0], text = JSON.stringify(d); if (text.length > (col === 'shared' ? 500000 : BIG)) throw new Stop(413, 'too-big');
     const v = ((this.row(path) || {}).v || 0) + 1;
     this.sql.exec('INSERT INTO docs (path, col, uid, rid, created, v, data) VALUES (?,?,?,?,?,?,?) ON CONFLICT(path) DO UPDATE SET uid=excluded.uid, rid=excluded.rid, created=excluded.created, v=excluded.v, data=excluded.data',
-      path, col, d.uid || null, d.riderId || null, +d.created || 0, v, text); return v; }
+      path, col, d.uid || null, d.riderId || null, +d.created || 0, v, text);
+    if (path === 'shared/main') this.book = null; else if (col === 'orders' && this.book) this.note(path, d);
+    return v; }
   del(path) { this.sql.exec('DELETE FROM docs WHERE path = ?', path); }
   list(where, ...a) { return this.sql.exec('SELECT path, v, data FROM docs WHERE ' + where, ...a).toArray().map(r => ({id:r.path.slice(r.path.indexOf('/') + 1), v:r.v, data:JSON.parse(r.data)})); }
   ok(kind, uid) { return (this.data(kind + '/' + uid) || {}).approved === true; }
@@ -100,6 +128,10 @@ export class Store extends DurableObject {
       else if (!was ? !((mine && (now.approved === false || owner === uid)) || admin) : !admin) no();
     } else { /* orders */
       if (now.id !== id) throw new Stop(400, 'data');
+      /* a new order for more than what is left of a limited item that day is refused, also when two customers press the button together */
+      if (!was && now.kind !== 'enquiry') { const l = this.limits(), sold = this.sold(), date = (now.slot || {}).date, q = {};
+        for (const x of Array.isArray(now.items) ? now.items : []) if (x && Object.hasOwn(l, x.id)) q[x.id] = (q[x.id] || 0) + (+x.qty || 0);
+        for (const i in q) { if (!DATE.test(date || '')) throw new Stop(400, 'data'); if (((sold[i] || {})[date] || 0) + q[i] > limitFor(l[i], date)) throw new Stop(409, 'sold-out', {item:i, date}); } }
       if (!was) { if (!admin) { if (!newOrder(now, uid)) no();
           /* one phone cannot fill the database */
           if (this.sql.exec("SELECT COUNT(*) n FROM docs WHERE col = 'orders' AND uid = ? AND created > ?", uid, Date.now() - 864e5).one().n >= 40) throw new Stop(429, 'too-many'); } }
@@ -111,7 +143,7 @@ export class Store extends DurableObject {
 
   /* everything this login may see */
   all(uid, role) {
-    const col = {customer:'customers', rider:'riders', admin:'admins'}[role], me = this.data(col + '/' + uid), out = {t:'all', shared:this.row('shared/main'), me, owner:(this.data('meta/owner') || {}).uid || null, orders:[]};
+    const col = {customer:'customers', rider:'riders', admin:'admins'}[role], me = this.data(col + '/' + uid), out = {t:'all', sold:this.sold(), shared:this.row('shared/main'), me, owner:(this.data('meta/owner') || {}).uid || null, orders:[]};
     if (role === 'customer') out.orders = this.list("col = 'orders' AND uid = ? ORDER BY created DESC LIMIT 200", uid);
     else if (role === 'rider') { if (this.ok('riders', uid)) out.orders = this.list("col = 'orders' AND rid = ? ORDER BY created DESC LIMIT 500", uid); }
     else if (this.ok('admins', uid)) { out.orders = this.list("col = 'orders' ORDER BY created DESC LIMIT 1000"); out.riders = this.list("col = 'riders'"); out.admins = this.list("col = 'admins'"); }
@@ -136,10 +168,10 @@ export class Store extends DurableObject {
     const url = new URL(req.url), uid = req.headers.get('X-Uid') || '', p = url.pathname;
     try {
       if (p === '/live') { const [c, s] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(s); s.serializeAttachment({at:Date.now()}); return new Response(null, {status:101, webSocket:c}); }
-      if (p === '/rates') { const r = this.row('shared/main'); if (!r) throw new Stop(404, 'empty'); return Response.json(r.data, {headers:{'Cache-Control':'public, max-age=20'}}); }
+      if (p === '/rates') { const r = this.row('shared/main'); if (!r) throw new Stop(404, 'empty'); return Response.json(Object.assign({}, r.data, {sold:this.sold()}), {headers:{'Cache-Control':'public, max-age=20'}}); }
       if (p === '/doc') { const path = url.searchParams.get('path') || ''; if (!PATH.test(path)) throw new Stop(400, 'path'); const d = this.data(path);
         if (!this.sees(uid, path, d)) throw new Stop(d ? 403 : 404, d ? 'permission-denied' : 'gone'); if (!d) throw new Stop(404, 'gone'); return Response.json(d); }
-      if (p === '/write') { const w = await req.json(); return Response.json(this.ctx.storage.transactionSync(() => this.change(uid, w))); }
+      if (p === '/write') { const w = await req.json(), out = this.ctx.storage.transactionSync(() => this.change(uid, w)); if (/^(orders\/|shared\/)/.test(w.path)) await this.tellSold().catch(e => console.log('sold', e.message)); return Response.json(out); }
       if (p === '/export') { if (!this.ok('admins', uid)) throw new Stop(403, 'permission-denied'); const o = {}; for (const r of this.sql.exec('SELECT path, data FROM docs')) o[r.path] = JSON.parse(r.data); return Response.json({at:Date.now(), docs:o}); }
       if (p === '/import' || p === '/seal') {
         if (!this.env.OWNER_UID || uid !== this.env.OWNER_UID) throw new Stop(403, 'permission-denied');

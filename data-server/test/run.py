@@ -77,6 +77,18 @@ try:
     ok('odd paths are refused', w(own, 'merge', 'secrets/x', {})[0] == 400 and w(own, 'merge', 'meta/owner', {'uid':'x'})[0] == 400)
     for i in range(45): last = w(cu2, 'create', 'orders/PF-9%03d' % i, order('PF-9%03d' % i, 'cust2'))[0]
     ok('one phone cannot flood the database', last == 429, last)
+    # --- daily limit on mutton brain: 10 on a Sunday, 5 on any other day
+    import datetime as D
+    td = D.datetime.now(D.timezone(D.timedelta(hours=5.5))).date(); SUN = next(td + D.timedelta(i) for i in range(2, 9) if (td + D.timedelta(i)).weekday() == 6); WK = next(td + D.timedelta(i) for i in range(2, 9) if (td + D.timedelta(i)).weekday() != 6)
+    def bh(i, u, date, n, **k): return order(i, u, **{**dict(items=[{'id':'mutton-brain','name':'Mutton Brain (Bheja)','qty':n*1000,'rate':150,'amt':150*n,'sell':'piece','wt':str(n)}], bill={'total':150*n + 49,'items':150*n,'delivery':49}, slot={'label':'9:00 AM – 12:00 PM','date':str(date),'i':1}), **k})
+    c3, c4 = tok('cust3'), tok('cust4'); sold = lambda d: call('/rates')[1]['sold'].get('mutton-brain', {}).get(str(d), 0)
+    ok('weekday: 4 of 5 can be booked', w(c3, 'create', 'orders/PF-5001', bh('PF-5001', 'cust3', WK, 4))[0] == 200 and sold(WK) == 4000, sold(WK))
+    r = w(c4, 'create', 'orders/PF-5002', bh('PF-5002', 'cust4', WK, 2)); ok('weekday: 2 more are refused', r[0] == 409 and r[1]['error'] == 'sold-out' and r[1]['item'] == 'mutton-brain', r)
+    ok('weekday: the fifth is accepted, the sixth is not', w(c4, 'create', 'orders/PF-5003', bh('PF-5003', 'cust4', WK, 1))[0] == 200 and w(c4, 'create', 'orders/PF-5004', bh('PF-5004', 'cust4', WK, 1))[0] == 409)
+    ok('other items can still be booked that day', w(c4, 'create', 'orders/PF-5005', order('PF-5005', 'cust4', slot={'label':'x','date':str(WK),'i':1}))[0] == 200)
+    ok('Sunday: 10 can be booked, not 11', w(c3, 'create', 'orders/PF-5006', bh('PF-5006', 'cust3', SUN, 11))[0] == 409 and w(c3, 'create', 'orders/PF-5006', bh('PF-5006', 'cust3', SUN, 10))[0] == 200 and w(c4, 'create', 'orders/PF-5007', bh('PF-5007', 'cust4', SUN, 1))[0] == 409)
+    x = call('/doc?path=orders/PF-5006', c3)[1]; ok('a cancelled order gives its pieces back', w(c3, 'set', 'orders/PF-5006', {**x, 'status':'CANCELLED'}, 1)[0] == 200 and sold(SUN) == 0, sold(SUN))
+    ok('an unpaid order older than 20 minutes holds nothing', w(c3, 'create', 'orders/PF-5008', bh('PF-5008', 'cust3', SUN, 3, created=int(time.time()*1000) - 21*60000))[0] == 200 and sold(SUN) == 0, sold(SUN))
     # --- the real pages
     stub = "window.firebase={initializeApp(){},auth:Object.assign(()=>window.__a,{})};window.__a={currentUser:null,signInAnonymously:async()=>{},signOut:async()=>{},onAuthStateChanged(f){this.currentUser={uid:'%s',isAnonymous:%s,email:'',getIdToken:async()=>'%s'};setTimeout(()=>f(this.currentUser),50)}};"
     with sync_playwright() as p:
@@ -102,6 +114,25 @@ try:
         ok('the bill uses the new rate', cs.evaluate("id=>PF.find(id).bill.total", oid) == 359, cs.evaluate("id=>PF.find(id).bill", oid))
         ok('the customer says it is paid', cs.evaluate("id=>PF.act.sentPayment(id,'upi','')", oid) == 'ok'); wait(ad, "id=>PF.find(id).pay.status==='VERIFY'", oid)
         ok('the dashboard confirms the payment', ad.evaluate("id=>PF.act.confirmPay(id,'')", oid) == 'ok'); wait(cs, "id=>PF.find(id).status==='ACCEPTED'", oid); ok('the customer sees it confirmed', True)
+        # the daily limit on the pages: WK is full, SUN is free
+        nm = "()=>({wk:PF.leftOn('mutton-brain','%s'),sun:PF.leftOn('mutton-brain','%s'),max:PF.maxQty('mutton-brain')})" % (WK, SUN)
+        r = cs.evaluate(nm); ok('the website knows what is left', r == {'wk':0,'sun':10000,'max':10000}, r)
+        cs.click('[data-c=mutton]'); cs.wait_for_selector('[data-row=mutton-brain] .vr.out'); ok('the card names the sold out date', 'Sold out' in cs.inner_text('[data-row=mutton-brain] .vr.out'))
+        cs.click('[data-add=mutton-brain]'); cs.click('[data-inc=mutton-brain]'); cs.evaluate("document.querySelector('#sideGo').click()"); cs.wait_for_selector('#days .so')
+        k = (WK - td).days; ok('the sold out date cannot be picked', cs.is_disabled('#days input[value="%d"]' % k) and cs.is_enabled('#days input[value="%d"]' % (SUN - td).days))
+        for z, vw in (('wide', 1200), ('phone', 375)): cs.set_viewport_size({'width':vw,'height':800}); cs.evaluate("document.querySelector('#days').scrollIntoView({block:'center'})"); cs.wait_for_timeout(500); cs.screenshot(path='/tmp/co-%s.png' % z)
+        cs.evaluate("document.querySelector('#coBack').click()"); cs.evaluate("document.querySelector('[data-row=mutton-brain]').scrollIntoView({block:'center'})"); cs.wait_for_timeout(700); cs.screenshot(path='/tmp/card-phone.png'); cs.set_viewport_size({'width':1200,'height':800})
+        ad.evaluate("PF.act.setLimit('mutton-brain',{day:7000})"); wait(cs, "d=>PF.leftOn('mutton-brain',d)===2000", str(WK)); ok('a new limit set in the dashboard reaches the open website', True)
+        ad.evaluate("PF.act.setItem('chicken-keema',{price:391})"); wait(cs, "()=>PF.get().items['chicken-keema'].price===391"); ok('other dashboard changes keep the limit', cs.evaluate("PF.get().settings.limits['mutton-brain']") == {'sun':10000,'day':7000})
+        ad.evaluate("PF.act.setLimit('mutton-brain',{day:5000})"); wait(cs, "d=>PF.leftOn('mutton-brain',d)===0", str(WK))
+        bo = "async d=>{const a={name:'Test',phone:'90000 00000',line:'x',landmark:'',area:'madhapur',gps:{lat:17.4483,lng:78.3915}};const id=await PF.act.place({'mutton-brain':2000},'',a,{day:'',label:PF.SLOTS[1],date:d,i:1},'upi','','website','');return [id,PF.get().why]}"
+        r = cs.evaluate(bo, str(WK)); ok('a late order is told it sold out', r[0] is None and 'sold out' in r[1], r); r = cs.evaluate(bo, str(SUN)); ok('the same order for Sunday goes through', bool(r[0]), r)
+        wait(cs, "d=>PF.leftOn('mutton-brain',d)===8000", str(SUN)); ok('a booking lowers what is left at once', True)
+        ad.click('[data-t=rates]') if ad.query_selector('[data-t=rates]') else ad.get_by_text('Rates and stock').first.click()
+        ad.wait_for_selector('[data-limit=mutton-brain]'); ad.evaluate("document.querySelector('#l-day-mutton-brain').scrollIntoView({block:'center'})"); ad.wait_for_timeout(400); ad.screenshot(path='/tmp/ad.png')
+        ad.fill('#l-day-mutton-brain', '6'); ad.press('#l-day-mutton-brain', 'Tab'); wait(cs, "d=>PF.leftOn('mutton-brain',d)===1000", str(WK)); ok('typing a limit in the dashboard saves it', True)
+        ad.evaluate("PF.act.setLimit('mutton-brain',{day:0,sun:0})"); wait(cs, "()=>!PF.canSell(PF.get(),'mutton-brain')"); cs.wait_for_function("()=>document.querySelector('[data-row=mutton-brain] .soon')?.textContent==='Sold out'"); ok('with every day full the item itself says Sold out', True)
+        ad.evaluate("PF.act.setLimit('mutton-brain',{day:5000,sun:10000})")
         rp = page('rider1', 'rider/', 'rider'); wait(rp, "()=>PF.get().ready&&!!PF.get().me")
         ad.evaluate("id=>PF.act.setDriver(id,{name:'Ravi',phone:'1',pid:'r:rider1'})", oid); wait(rp, "id=>!!PF.find(id)", oid); ok('an assigned order appears in the driver app', True)
         ok('the driver leaves', rp.evaluate("id=>PF.act.riderGo(id,'rider1')", oid) == 'ok'); rp.evaluate("id=>PF.act.riderAt(id,{lat:17.44,lng:78.4,t:Date.now()},0,{})", oid)
@@ -116,6 +147,7 @@ try:
             except Exception: time.sleep(.5)
         call('/write', own, {'op':'patch','path':'orders/' + oid,'data':{'note':'after restart'}}); cs.wait_for_function("id=>PF.find(id).note==='after restart'", arg=oid, timeout=60000); ok('after a server restart nothing is lost and open pages reconnect by themselves', True)
         ap = page('cust8', 'app/', 'customer'); wait(ap, "()=>PF.get().ready"); ok('the customer app opens', True)
+        ap.evaluate("PF.act.register({name:'Test',phone:'90000 00000'})"); ap.wait_for_selector('[data-c=mutton]'); ap.click('[data-c=mutton]'); ap.click('[data-a=inc][data-id=mutton-brain]'); ap.click('.cartbar'); ap.wait_for_selector('.cal'); ok('the app closes the sold out date too', ap.locator('.cal button').nth((WK - td).days).is_disabled()); ap.set_viewport_size({'width':375,'height':800}); ap.screenshot(path='/tmp/app.png')
         ok('no page asks Firestore for anything', not (ad.fs + cs.fs + rp.fs + ap.fs), (ad.fs + cs.fs + rp.fs + ap.fs)[:3]); ok('no script errors', not (ad.errs + cs.errs + rp.errs + ap.errs), ad.errs + cs.errs + rp.errs + ap.errs)
         br.close()
 except Exception as e: ok('the run finished', False, repr(e)); print(open(site + '/w.log').read()[-1500:])

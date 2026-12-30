@@ -63,6 +63,7 @@ function html(o) {
   const t = PF.get().settings.payTo || {};
   recheck(o);
   if (!PF.payOpen(o)) return wrap('bad', `<h3>This slot has closed</h3><p>Please do not pay for this order. Cancel it and book a new slot. If you have already paid, call ${esc(phoneTxt())}.</p>`);
+  if (PF.soldAway(o)) return wrap('bad', `<h3>Sold out</h3><p>An item in this order sold out for ${esc(o.slot.day)} before it was paid. Please do not pay for this order. Cancel it and choose another date. If you have already paid, call ${esc(phoneTxt())}.</p>`);
   if (!PF.payOn(PF.get())) return wrap('wt', `<h3>Payment is not available right now</h3><p>Your order is saved. Try again in a while, or call ${esc(phoneTxt())}.</p>`);
   const own = x.down && ownTo(); if (own) return wrap('', ownHtml(o, x, own, amt));
   const tb = tabs(t), tab = tb.some(k => k[0] === x.tab) ? x.tab : tb[0][0], b = t.bank || {}, u = t.upi ? upiUrl(t, o.bill.total, o.id) : '';

@@ -134,11 +134,26 @@ const sunOpen = () => DAYS.some(d => isSun(d) && SLOTS.some((x, i) => slotOpen(d
 const soon = (s, id) => ITEM[id].soon && !(s.items[id] && s.items[id].stock);
 /* rates taken off the shop for these categories: the items stay listed but show no rate and cannot be ordered. Empty the list to bring them back */
 const NO_RATE_CATS = ['fish','prawns'], noRate = id => !!ITEM[id] && NO_RATE_CATS.includes(ITEM[id].cat);
-const canSell = (s, id) => !noRate(id) && !!(s.items[id] && s.items[id].stock) && (!sunOnly(id) || sunOpen());
+/* items with a daily limit, counted by delivery date (1000 = one piece): so many on a Sunday, so many on any other day. Changed in the dashboard under Rates and stock.
+   mem.sold comes from the data server, which also refuses an order that goes over the limit. Same starting numbers in data-server/worker.js */
+const LIMITS0 = {'mutton-brain':{sun:10000, day:5000}};
+const limitOf = id => ((mem.settings || {}).limits || LIMITS0)[id] || null;
+const soldOn = (id, date) => ((mem.sold || {})[id] || {})[date] || 0;
+const leftOn = (id, date) => { const l = limitOf(id); return l ? Math.max(0, (+(new Date(date + 'T12:00:00').getDay() === 0 ? l.sun : l.day) || 0) - soldOn(id, date)) : Infinity; };
+const openDays = () => DAYS.filter(d => SLOTS.some((x, i) => slotOpen(d, i)));
+/* the most a customer can put in the cart: what the best open day still has */
+const maxQty = id => { const m = U(id).max; return limitOf(id) ? Math.min(m, Math.max(0, ...openDays().map(d => leftOn(id, dayIso(d))))) : m; };
+const lowQty = (id, q) => leftOn(id, q) < U(id).min;
+const soldNote = id => { if (!limitOf(id)) return ''; const l = openDays().map(dayIso).filter(x => lowQty(id, x)); return l.length ? 'Sold out: ' + l.map(x => new Date(x + 'T12:00:00').toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'})).join(' · ') : ''; };
+/* true when a limited item in this cart is what closes day d. qty(id) = how much is in the cart */
+const soldDay = (ids, d, qty) => ids.some(id => leftOn(id, dayIso(d)) < (qty ? qty(id) : U(id).min));
+/* an unpaid order whose 20 minutes are over and whose pieces went to somebody else: do not take money for it */
+const soldAway = o => o.status === 'PAYMENT_PENDING' && !o.follow && now() - o.created > 20*60e3 && !!(o.slot && o.slot.date) && o.items.some(x => limitOf(x.id) && leftOn(x.id, o.slot.date) < x.qty);
+const canSell = (s, id) => !noRate(id) && !!(s.items[id] && s.items[id].stock) && (!sunOnly(id) || sunOpen()) && maxQty(id) >= U(id).min;
 /* the seafood caption. While its rates are off the shop, seafood is announced for the first week of January */
 const seaNote = () => NO_RATE_CATS.length ? ['Seafood (fish and prawns) opens in the first week of January.', 'సీ ఫుడ్ (చేపలు, రొయ్యలు) జనవరి మొదటి వారంలో ప్రారంభం.'] : ['Seafood (fish and prawns) is available on Sundays only.', 'సీ ఫుడ్ (చేపలు, రొయ్యలు) ఆదివారాల్లో మాత్రమే.'];
 /* can everything in this cart be delivered on day d */
-const dayFits = (ids, d) => isSun(d) || !ids.some(sunOnly);
+const dayFits = (ids, d, qty) => (isSun(d) || !ids.some(sunOnly)) && !soldDay(ids, d, qty);
 const sunNext = () => { const t = new Date(Math.max(now(), LAUNCH)); if (t.getDay() === 0 && now() >= LAUNCH && !SLOTS.some((x, i) => slotOpen(0, i))) t.setDate(t.getDate() + 1); t.setDate(t.getDate() + (7 - t.getDay()) % 7); return t.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'short'}); };
 /* pickles are delivered 3 days after the order, in the chosen time slot; if the customer books a later day, they come on that day with the rest */
 const PICKLE_DAYS = 3, isPickle = id => !!ITEM[id] && ITEM[id].cat === 'pickles';
@@ -183,7 +198,7 @@ function setShared(sh) { const d = defaults(); sh = sh || {}; const st = sh.sett
   mem.ratesUnsaved = (+st.rateRev || 0) < RATE_REV;
   if (mem.ratesUnsaved) Object.keys(NEW_RATES).forEach(k => { mem.items[k] = Object.assign({}, mem.items[k], {price:NEW_RATES[k], stock:false}); });
   /* resetAt: the dashboard only counts orders placed after this moment (set from Settings > Start fresh) */
-  mem.settings = {gateway:st.gateway || d.settings.gateway, methods:Object.assign(d.settings.methods, st.methods), fees:Object.assign(d.settings.fees, st.fees), resetAt:+st.resetAt || 0, rateRev:RATE_REV, payTo:Object.assign({on:false, upi:'', name:'', bank:{}, link:''}, st.payTo)};
+  mem.settings = {gateway:st.gateway || d.settings.gateway, methods:Object.assign(d.settings.methods, st.methods), fees:Object.assign(d.settings.fees, st.fees), resetAt:+st.resetAt || 0, rateRev:RATE_REV, limits:Object.assign({}, st.limits || LIMITS0), payTo:Object.assign({on:false, upi:'', name:'', bank:{}, link:''}, st.payTo)};
   delete mem.settings.methods.cod; /* every order is prepaid: there is no cash on delivery */
   mem.partners = Array.isArray(sh.partners) ? sh.partners : []; }
 function setOrders(list) {
@@ -326,9 +341,10 @@ const cloud = (() => {
   function show() { setOrders(clean(Object.keys(docs).map(k => docs[k].data))); if (role === 'admin') { mem.riders = vals('riders'); splitAdmins(vals('admins')); } }
   function setMe(d) { mem.me = d ? Object.assign({uid}, d) : null; if (role === 'customer') lset('pf.me', mem.me); }
   function hear(m) {
-    if (m.t === 'all') { Object.keys(docs).forEach(k => delete docs[k]); m.orders.forEach(d => { docs[d.id] = d; }); ['riders','admins'].forEach(c => { row[c] = {}; (m[c] || []).forEach(d => { row[c][d.id] = d.data; }); });
+    if (m.t === 'all') { Object.keys(docs).forEach(k => delete docs[k]); mem.sold = m.sold || {}; m.orders.forEach(d => { docs[d.id] = d; }); ['riders','admins'].forEach(c => { row[c] = {}; (m[c] || []).forEach(d => { row[c][d.id] = d.data; }); });
       shared = m.shared || {v:0, data:null}; setShared(shared.data); mem.owner = m.owner; setMe(m.me); show(); tries = 0; seen = true; mem.ready = mem.signed = true; mem.error = ''; isIn(); waits.splice(0).forEach(f => f()); }
     else if (m.t === 'shared') { shared = {v:m.v, data:m.data}; setShared(m.data); }
+    else if (m.t === 'sold') mem.sold = m.data;
     else if (m.t === 'me') setMe(m.data);
     else if (m.t === 'doc') { if (m.col === 'orders') { const h = docs[m.id]; if (!h || m.v > h.v) docs[m.id] = {id:m.id, v:m.v, data:m.data}; } else row[m.col][m.id] = m.data; show(); }
     else if (m.t === 'gone') { if (m.col === 'orders') delete docs[m.id]; else delete row[m.col][m.id]; show(); }
@@ -351,7 +367,7 @@ const cloud = (() => {
   const login = { signIn:(e, p) => A().signInWithEmailAndPassword(e, p), signUp:(e, p) => A().createUserWithEmailAndPassword(e, p), resetPw:e => A().sendPasswordResetEmail(e),
     link:async (e, p) => { const r = await A().currentUser.linkWithCredential(firebase.auth.EmailAuthProvider.credential(e, p)); mem.login = {anon:false, email:r.user.email || e}; emit(); return r; }, signOut:() => A().signOut() };
   const keepOrder = id => d => { const h = docs[id]; if (!h || d.v > h.v) { docs[id] = Object.assign({id}, d); show(); emit(); } };
-  async function quick(app) { const r = await fetch(DAPI + '/rates'); if (!r.ok) throw new Error('rates ' + r.status); const d = await r.json(); if (!seen) { setShared(d); mem.quick = true; }
+  async function quick(app) { const r = await fetch(DAPI + '/rates'); if (!r.ok) throw new Error('rates ' + r.status); const d = await r.json(); if (!seen) { mem.sold = d.sold || {}; setShared(d); mem.quick = true; }
     const me = app && !seen && lget('pf.me', null); if (me && me.uid) { mem.me = me; mem.ready = true; } emit(); return mem; }
   return { uid:() => uid, reset() {}, login, quick, token, signedIn:() => { wake(); return Promise.race([inP.then(() => true), new Promise(r => setTimeout(() => r(false), 20000))]); },
     dropUser:() => auth && auth.currentUser ? auth.currentUser.delete().catch(() => {}) : Promise.resolve(),
@@ -451,7 +467,9 @@ const ord = (id, fn) => guard(drv.order(id, fn));
 /* order ID: PF- then day, month and 4 digits (PF-24124821). The customer sees it, and the same number is on the printed bill.
    An ID that is already taken is refused by the database, and the order gets another one */
 const newId = () => { const d = new Date(), p = n => String(n).padStart(2,'0'); return 'PF-' + p(d.getDate()) + p(d.getMonth() + 1) + code(4); };
-async function addNew(o) { for (let i = 0; ; i++) { try { await drv.addOrder(o); return o.id; } catch (e) { if (i > 3 || !['permission-denied','already-exists'].includes(e && e.code)) { await guard(Promise.reject(e)); return null; } o.id = newId(); } } }
+async function addNew(o) { mem.why = ''; for (let i = 0; ; i++) { try { await drv.addOrder(o); return o.id; } catch (e) {
+  if (e && e.code === 'sold-out') { const n = e.now || {}; mem.why = ((ITEM[n.item] || {}).name || 'An item') + ' just sold out for ' + dateLabel(n.date || o.slot.date) + '. Choose another date or change the quantity.'; return null; }
+  if (i > 3 || !['permission-denied','already-exists'].includes(e && e.code)) { await guard(Promise.reject(e)); return null; } o.id = newId(); } } }
 const act = {
   register: p => guard(drv.register(p)),
   saveProfile: patch => mem.me ? guard(drv.member(collName(), mem.me.uid, patch)) : Promise.resolve(),
@@ -561,6 +579,7 @@ const act = {
   closeIssue: id => ord(id, o => { if (o.issue) o.issue.open = false; }),
   saveRates: () => guard(drv.shared(sh => { Object.keys(NEW_RATES).forEach(k => { sh.items[k] = Object.assign({stock:true}, sh.items[k], {price:NEW_RATES[k]}); }); sh.settings = Object.assign({}, sh.settings, {rateRev:RATE_REV}); })),
   setItem: (id, patch) => guard(drv.shared(sh => { sh.items[id] = Object.assign({price:ITEM[id].price, stock:!ITEM[id].soon}, sh.items[id], patch); })),
+  setLimit: (id, p) => guard(drv.shared(sh => { const l = sh.settings.limits = Object.assign({}, sh.settings.limits || LIMITS0); l[id] = Object.assign({}, l[id], p); })),
   setArea: (id, on) => guard(drv.shared(sh => { if (!sh.areas || sh.areas._v !== 2) sh.areas = defaults().areas; sh.areas[id] = on; })),
   setSettings: fn => guard(drv.shared(sh => fn(sh.settings))),
   setRider: (id, patch) => guard(drv.member('riders', id, patch)),
@@ -691,7 +710,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   act.register(p).then(r => { gateBusy = false; if (r === 'error') gateErr = 'Could not register. Check your internet and try again.'; emit(); }); });
 function beep() { try { const C = window.AudioContext || window.webkitAudioContext, c = beep.c || (beep.c = new C()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); } catch (e) {} }
 
-window.PF = {refundOf, LATE, cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, BOOK_DAYS, DAYS, dayIso, dateLabel, calendar, pickleNote, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, slotEnd, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, pieces, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
+window.PF = {refundOf, LATE, cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, BOOK_DAYS, DAYS, dayIso, dateLabel, calendar, pickleNote, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, slotEnd, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, pieces, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, limitOf, soldOn, leftOn, maxQty, soldNote, soldDay, soldAway, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, signedIn:() => drv.signedIn(), quick:() => drv.quick(), get, refresh:async () => { if (drv.refresh) await drv.refresh(); }, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();

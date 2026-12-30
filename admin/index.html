@@ -171,9 +171,9 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261230live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261230pickle2"></script>
+<script src="../appcore/core.js?v=20261230limit"></script>
 <script src="../appcore/lib/qrcode.js"></script>
-<script src="../appcore/pay.js?v=20261230live"></script>
+<script src="../appcore/pay.js?v=20261230limit"></script>
 <script src="../appcore/map.js?v=20261226fast"></script>
 <script src="../appcore/print.js?v=20261226bill"></script>
 <script src="../appcore/xlsx.js?v=20261226xl"></script>
@@ -455,7 +455,7 @@ function detail(s) {
     ${st !== 'done' && st !== 'cx' && (o.addr.gps || o.track) ? PFMap.box(o.id) : ''}${st === 'road' && !o.riderId ? '<div class="small mut">This partner does not use the delivery app, so there is no live location.</div>' : ''}${st === 'done' && o.trip && o.trip.end ? `<div class="${o.trip.end.off > 300 ? 'flag' : 'card small'}">${o.trip.end.lat ? (o.trip.end.off == null ? 'Delivered at ' : 'Marked delivered ' + (o.trip.end.off > 999 ? (o.trip.end.off/1000).toFixed(1) + ' km' : o.trip.end.off + ' m') + ' from the customer’s pin, at ') : 'His phone gave no location at delivery, '}${clock(o.trip.end.t)}. ${o.trip.end.lat ? `<a class="link" style="padding:0" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${o.trip.end.lat},${o.trip.end.lng}">See the spot</a>` : ''}</div>` : ''}
     <div class="card stack"><div class="row between"><b>Customer</b><div class="row" style="gap:8px"><a class="btn sm" href="tel:${digits(o.addr.phone)}">Call</a><a class="btn sm pri" target="_blank" rel="noopener" href="${waLink(o.addr.phone, msgFor(o))}">WhatsApp update</a></div></div>
       <dl class="kv"><dt>Name</dt><dd>${esc(o.addr.name)}</dd><dt>Mobile</dt><dd class="num">${esc(o.addr.phone)}</dd><dt>Address</dt><dd>${esc(o.addr.line)}${NODES[o.addr.area] ? ', ' + esc(NODES[o.addr.area].name) : ''}</dd>${o.addr.landmark ? `<dt>Landmark</dt><dd>${esc(o.addr.landmark)}</dd>` : ''}${o.addr.gps ? `<dt>Location</dt><dd><a class="link" style="padding:0" href="https://www.google.com/maps?q=${o.addr.gps.lat},${o.addr.gps.lng}" target="_blank" rel="noopener">Open in Google Maps</a></dd>` : ''}<dt>Delivery slot</dt><dd>${esc(o.slot.day)}, ${esc(o.slot.label)}</dd></dl>
-      ${(st === 'new' || st === 'acc') && o.src !== 'walkin' ? (o.movedFrom ? '<div class="small mut">The slot was already moved once.</div>' : `<label class="field">Move to another slot<select data-move="${o.id}"><option value="">Choose a slot…</option>${PF.DAYS.flatMap(y => PF.SLOTS.map((l, i) => { const dt = iso(PF.dayTime(y)); return PF.slotOpen(y, i) && !(o.slot.date === dt && o.slot.i === i) ? `<option value="${dt}|${i}">${esc(dayWords(dt))}, ${esc(l)}</option>` : ''; })).join('')}</select></label>`) : ''}
+      ${(st === 'new' || st === 'acc') && o.src !== 'walkin' ? (o.movedFrom ? '<div class="small mut">The slot was already moved once.</div>' : `<label class="field">Move to another slot<select data-move="${o.id}"><option value="">Choose a slot…</option>${PF.DAYS.flatMap(y => PF.SLOTS.map((l, i) => { const dt = iso(PF.dayTime(y)); return PF.slotOpen(y, i) && !(o.slot.date === dt && o.slot.i === i) && (o.slot.date === dt || !o.items.some(x => PF.leftOn(x.id, dt) < x.qty)) ? `<option value="${dt}|${i}">${esc(dayWords(dt))}, ${esc(l)}</option>` : ''; })).join('')}</select></label>`) : ''}
       ${o.src === 'walkin' ? '' : PFPlace.note(o, st !== 'done' && st !== 'cx')}
       ${d && d.phone && st !== 'done' && st !== 'cx' ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(d.phone, 'Delivery ' + o.id + ': ' + o.addr.name + ', ' + o.addr.phone + '. ' + o.addr.line + (NODES[o.addr.area] ? ', ' + NODES[o.addr.area].name : '') + (o.addr.landmark ? ' (near ' + o.addr.landmark + ')' : '') + '. ' + (o.addr.gps ? 'Map: https://www.google.com/maps?q=' + o.addr.gps.lat + ',' + o.addr.gps.lng + '. ' : '') + 'Items: ' + itemsTxt(o) + '. ' + (o.note ? 'Note: ' + o.note + '. ' : '') + 'Paid already.')}">Send address to ${esc(d.name)} on WhatsApp</a>` : ''}</div>
     <div class="card stack"><div class="row between"><b>Bill ${o.id}</b>${o.printed ? pill('Printed ' + clock(o.printed), 'ok') : pill('Not printed', 'mut')}</div>
@@ -513,6 +513,11 @@ function nwLookup(s) { const p = digits(lv.nph); NW.found = null; if (p.length !
   const mine = s.orders.filter(o => digits(o.addr.phone) === p).sort((a,b) => b.created - a.created); if (!mine.length) return;
   const o = mine[0]; NW.found = {n:mine.length, last:new Date(o.created).toLocaleDateString('en-IN', {day:'numeric', month:'short'})};
   if (!lv.nnm) lv.nnm = o.addr.name; if (!lv.nln && o.addr.line && o.src !== 'walkin') { lv.nln = o.addr.line; lv.nlm = o.addr.landmark || ''; if (NODES[o.addr.area] && o.addr.area !== 'outlet') lv.nar = o.addr.area; } }
+/* an item with a daily limit: the two numbers, and what is booked for the coming days */
+function limitRow(i) { const l = PF.limitOf(i.id); if (!l) return '';
+  const inp = (k, t) => `<label class="small" style="display:inline-flex;align-items:center;gap:8px;margin-right:18px">${t}<input class="p num" id="l-${k}-${i.id}" data-limit="${i.id}" data-k="${k}" inputmode="numeric" value="${l[k]/1000}" aria-label="${t} limit for ${esc(i.name)}"></label>`;
+  return `<tr><td colspan="4" style="padding-top:0;border-top:0"><div class="small mut" style="margin-bottom:6px">Limit for each delivery day. Once it is booked, customers see Sold out for that date.</div>${inp('sun', 'Sunday')}${inp('day', 'Other days')}
+    <div class="small" style="margin-top:8px;line-height:1.9">${PF.DAYS.map(d => { const x = PF.dayIso(d), b = PF.soldOn(i.id, x)/1000, m = b + PF.leftOn(i.id, x)/1000; return `<span class="num" style="white-space:nowrap;margin-right:14px;${b >= m ? 'color:#A3161F;font-weight:700' : ''}">${new Date(x + 'T12:00:00').toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'})}: ${b} of ${m}${b >= m ? ' · Sold out' : ''}</span>`; }).join(' ')}</div></td></tr>`; }
 async function nwSave(s) {
   const src = lv.nsrc || 'whatsapp', walk = src === 'walkin', p = digits(lv.nph), name = (lv.nnm || '').trim(), lines = nwLines(s);
   ui.nerr = !walk && p.length !== 10 ? 'Enter the customer\'s 10 digit mobile number.' : !name && !walk ? 'Enter the customer\'s name.' : !walk && !(lv.nln || '').trim() ? 'Enter the delivery address.' : !lines.length ? 'Add at least one item with its kg or eggs.' : !walk && lines.reduce((n,l) => n + l.amt, 0) < PF.minOrder(s) ? 'The minimum order is ' + money(PF.minOrder(s)) + ' of items, before delivery.' : '';
@@ -520,13 +525,15 @@ async function nwSave(s) {
   const cart = {}; lines.forEach(l => cart[l.id] = (cart[l.id] || 0) + l.qty);
   const day = lv.nday || iso(Date.now()), si = +(lv.nslot || 0), pay = walk ? lv.npay || 'cash' : 'upi';
   const items = lines.reduce((n,l) => n + l.amt, 0), f = PF.fees(s, items);
+  const over = lines.map(l => l.id).find(k => PF.leftOn(k, walk ? iso(Date.now()) : day) < cart[k]);
+  if (over) { ui.nerr = ITEM[over].name + ': only ' + PF.leftOn(over, walk ? iso(Date.now()) : day)/1000 + ' left for ' + dayWords(walk ? iso(Date.now()) : day) + '. If you have more, raise the limit in Rates and stock.'; return render(); }
   ui.nbusy = true; render();
   const id = await act.placeManual({cart, src, bulk:NW.bulk || src === 'bulk', note:(lv.nnote || '').trim(), enquiry:NW.enquiry,
     addr:walk ? {name:name || 'Counter customer', phone:p ? p.replace(/(\d{5})/, '$1 ') : '', area:'outlet', line:'Walk-in at the outlet', landmark:''} : {name, phone:p.replace(/(\d{5})/, '$1 '), area:lv.nar || PF.AREA_IDS.find(a => s.areas[a]), line:lv.nln.trim(), landmark:(lv.nlm || '').trim()},
     slot:walk ? {day:dayWords(iso(Date.now())), label:'At the counter', date:iso(Date.now()), i:-1} : {day:dayWords(day), label:PF.SLOTS[si], date:day, i:si},
     method:pay, paid:true, delivery:walk ? 0 : lv.ndel !== undefined && lv.ndel !== '' ? +lv.ndel : f.delivery, handling:lv.nhand !== undefined && lv.nhand !== '' ? +lv.nhand : f.handling, discount:+(lv.ndis || 0) || 0});
   ui.nbusy = false;
-  if (!id) { ui.nerr = 'Could not save. Check your internet and try again.'; return render(); }
+  if (!id) { ui.nerr = PF.get().why || 'Could not save. Check your internet and try again.'; return render(); }
   if (NW.enquiry) act.closeEnquiry(NW.enquiry, 'Order ' + id);
   nwReset(); ui.nerr = ''; ui.sel = id; toast(walk ? 'Counter sale saved' : 'Order ' + id + ' created'); autoPrint(id); render();
 }
@@ -550,7 +557,7 @@ function slotsTab(s) {
 }
 
 function ratesTab(s) {
-  return `<p class="mut small" style="margin:0 0 10px">Change a rate or switch an item off. The website and the app update at once. Meat and fish are per kg; natu kodi is per bird; brain and paya are per piece; eggs are per egg. Fish and prawns open in the first week of January; until then customers see no rate and cannot order them. Pickle rates are per kg and shown to customers per 250 g. Pickles are on sale; switch one off under In stock if it runs out.</p>` + CATS.map(c => `<h2 class="sec">${c[1]} <span class="mut" style="font-weight:500">${c[2] || ''}${PF.SUNDAY_CATS.includes(c[0]) ? ' · Sundays only' : ''}</span></h2><div class="list scroll"><table><thead><tr><th>Item</th><th>Sold</th><th>Rate (₹)</th><th>In stock</th></tr></thead><tbody>${CATALOG.filter(i => i.cat === c[0]).map(i => `<tr><td><b>${esc(i.name)}</b>${i.te ? ` <span class="small mut">${esc(i.te)}</span>` : ''}${i.bone ? `<div class="small mut">${i.bone === 'bone' ? 'With bone' : 'Boneless'}</div>` : ''}</td><td class="mut">${esc(i.unit)}${PF.soon(s, i.id) ? '<div class="small">Coming soon</div>' : ''}</td><td>${`<input class="p num" id="p-${i.id}" data-price="${i.id}" inputmode="decimal" value="${s.items[i.id].price}" aria-label="Rate for ${esc(i.name)}">`}</td><td>${`<button class="sw ${s.items[i.id].stock?'on':''}" data-a="stock" data-id="${i.id}" role="switch" aria-checked="${s.items[i.id].stock}" aria-label="${esc(i.name)} in stock"></button>`}</td></tr>`).join('')}</tbody></table></div>`).join('');
+  return `<p class="mut small" style="margin:0 0 10px">Change a rate or switch an item off. The website and the app update at once. Meat and fish are per kg; natu kodi is per bird; brain and paya are per piece; eggs are per egg. Fish and prawns open in the first week of January; until then customers see no rate and cannot order them. Pickle rates are per kg and shown to customers per 250 g. Pickles are on sale; switch one off under In stock if it runs out.</p>` + CATS.map(c => `<h2 class="sec">${c[1]} <span class="mut" style="font-weight:500">${c[2] || ''}${PF.SUNDAY_CATS.includes(c[0]) ? ' · Sundays only' : ''}</span></h2><div class="list scroll"><table><thead><tr><th>Item</th><th>Sold</th><th>Rate (₹)</th><th>In stock</th></tr></thead><tbody>${CATALOG.filter(i => i.cat === c[0]).map(i => `<tr><td><b>${esc(i.name)}</b>${i.te ? ` <span class="small mut">${esc(i.te)}</span>` : ''}${i.bone ? `<div class="small mut">${i.bone === 'bone' ? 'With bone' : 'Boneless'}</div>` : ''}</td><td class="mut">${esc(i.unit)}${PF.soon(s, i.id) ? '<div class="small">Coming soon</div>' : ''}</td><td>${`<input class="p num" id="p-${i.id}" data-price="${i.id}" inputmode="decimal" value="${s.items[i.id].price}" aria-label="Rate for ${esc(i.name)}">`}</td><td>${`<button class="sw ${s.items[i.id].stock?'on':''}" data-a="stock" data-id="${i.id}" role="switch" aria-checked="${s.items[i.id].stock}" aria-label="${esc(i.name)} in stock"></button>`}</td></tr>${limitRow(i)}`).join('')}</tbody></table></div>`).join('');
 }
 
 /* ---------- Payments: every payment and refund, with totals ---------- */
@@ -787,6 +794,7 @@ function render() {
 }
 app.addEventListener('change', e => { const d = e.target.dataset, id = d.price;
   if (id) { const v = Math.round(+e.target.value * 100) / 100; if (v > 0 && v < 100000) { act.setItem(id, {price:v}); toast(ITEM[id].name + ' is now ' + PF.rateTxt(id, v)); } else render(); }
+  else if (d.limit) { const n = Math.floor(+e.target.value); if (e.target.value.trim() !== '' && n >= 0 && n < 1000) { act.setLimit(d.limit, {[d.k]:n*1000}); toast(ITEM[d.limit].name + ': ' + n + (d.k === 'sun' ? ' on Sundays' : ' on other days')); } else render(); }
   else if (d.assign) { const p = partners(view(PF.get())).find(x => x.pid === e.target.value); if (p) { act.setDriver(d.assign, p); toast(d.assign + ' assigned to ' + p.name); } }
   else if (d.move) { const [dt, i] = e.target.value.split('|'); if (!dt) return; const w = dayWords(dt) + ', ' + PF.SLOTS[+i]; if (!confirm('Move ' + d.move + ' to ' + w + '?')) { e.target.value = ''; return; }
     act.moveSlot(d.move, {day:dayWords(dt), label:PF.SLOTS[+i], date:dt, i:+i}).then(r => toast(r === 'ok' ? d.move + ' moved to ' + w : 'This order cannot be moved now')); }
