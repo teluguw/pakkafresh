@@ -96,7 +96,7 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261230live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261230menu"></script>
+<script src="../appcore/core.js?v=20261230fresh"></script>
 <script src="../appcore/lib/qrcode.js"></script>
 <script src="../appcore/pay.js?v=20261230limit"></script>
 <script src="../appcore/map.js?v=20261226fast"></script>
@@ -257,6 +257,7 @@ const sp = document.querySelector('.splash'); if (sp) { sp.addEventListener('ani
 window.pfBack = () => { const pl = document.querySelector('.pfl [data-x=close]'); if (pl) { pl.click(); return true; } const pb = document.querySelector('.pfb'); if (pb) { pb.remove(); return true; } const to = {cart:'shop', track:'orders', orders:'shop'}[ui.view]; if (to) { ui.view = to; render(); return true; } return false; };
 PF.start('customer', render, {quick:1, now:1, app:1});
 setInterval(() => { if (ui.view === 'track') render(); }, 15000);
+PF.freshen(() => ui.view === 'shop' && !ui.busy && !document.querySelector('.pfl,.pfb')&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName));
 PF.run(() => null);
 })();
 </script>

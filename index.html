@@ -446,7 +446,7 @@ if(seen)return;e.hidden=false;window.PF_INTRO=Date.now();setTimeout(function(){i
 
 
 <script src="/appcore/config.js?v=20261230live"></script>
-<script src="/appcore/core.js?v=20261230menu"></script>
+<script src="/appcore/core.js?v=20261230fresh"></script>
 <script src="/appcore/lib/qrcode.js"></script>
 <script src="/appcore/pay.js?v=20261230limit"></script>
 <script src="/appcore/map.js?v=20261226fast"></script>
@@ -744,6 +744,7 @@ addEventListener('hashchange',()=>{const c=hashCat();if(c&&c!==cat){cat=c;bone='
 /* back from a bank or UPI page: open that order */
 let backTo=(/[?&]paid=(PF-\d+)/.exec(location.search)||[])[1];if(backTo)history.replaceState(null,'','/');
 setInterval(()=>{if(S)trackPaint()},15000);
+PF.freshen(()=>!cart.size&&!document.querySelector('.layer:not([hidden])')&&!document.querySelector('.pfl,.pfb')&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName));
 PF.start('customer',st=>{S=st;if(backTo&&st.ready&&PF.find(backTo)){const b=backTo;backTo='';track(b)}menu();box();if(!$('#co').hidden){fill();areas();pays()}trackPaint();minePaint()},{quick:1,now:!!backTo||PF.local.get('pf.had',0)===1});
 })();
 </script>
