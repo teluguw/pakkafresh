@@ -144,7 +144,12 @@ const openDays = () => DAYS.filter(d => SLOTS.some((x, i) => slotOpen(d, i)));
 /* the most a customer can put in the cart: what the best open day still has */
 const maxQty = id => { const m = U(id).max; return limitOf(id) ? Math.min(m, Math.max(0, ...openDays().map(d => leftOn(id, dayIso(d))))) : m; };
 const lowQty = (id, q) => leftOn(id, q) < U(id).min;
-const soldNote = id => { if (!limitOf(id)) return ''; const l = openDays().map(dayIso).filter(x => lowQty(id, x)); return l.length ? 'Sold out: ' + l.map(x => new Date(x + 'T12:00:00').toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'})).join(' · ') : ''; };
+const shortDay = x => new Date(x + 'T12:00:00').toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'});
+/* what the menu says beside a limited item. today counts even after its last slot has closed */
+const soldDates = id => limitOf(id) ? [...new Set([0, ...openDays()])].map(dayIso).filter(x => lowQty(id, x)) : [];
+const soldNote = id => { const l = soldDates(id); if (!l.length) return ''; const n = soldNext(id); return 'Sold out: ' + l.map(shortDay).join(' · ') + (n ? '. Next available: ' + shortDay(n) : ''); };
+const soldNext = id => { const d = openDays().find(x => !lowQty(id, dayIso(x))); return d === undefined ? '' : dayIso(d); };
+const soldTag = id => { const l = soldDates(id), a = l.includes(dayIso(0)), b = l.includes(dayIso(1)); return a && b ? 'Sold out today and tomorrow' : a ? 'Sold out today' : b ? 'Sold out tomorrow' : ''; };
 /* true when a limited item in this cart is what closes day d. qty(id) = how much is in the cart */
 const soldDay = (ids, d, qty) => ids.some(id => leftOn(id, dayIso(d)) < (qty ? qty(id) : U(id).min));
 /* an unpaid order whose 20 minutes are over and whose pieces went to somebody else: do not take money for it */
@@ -710,7 +715,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   act.register(p).then(r => { gateBusy = false; if (r === 'error') gateErr = 'Could not register. Check your internet and try again.'; emit(); }); });
 function beep() { try { const C = window.AudioContext || window.webkitAudioContext, c = beep.c || (beep.c = new C()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); } catch (e) {} }
 
-window.PF = {refundOf, LATE, cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, BOOK_DAYS, DAYS, dayIso, dateLabel, calendar, pickleNote, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, slotEnd, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, pieces, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, limitOf, soldOn, leftOn, maxQty, soldNote, soldDay, soldAway, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
+window.PF = {refundOf, LATE, cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, BOOK_DAYS, DAYS, dayIso, dateLabel, calendar, pickleNote, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, slotEnd, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, pieces, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, limitOf, soldOn, leftOn, maxQty, soldNote, soldTag, soldNext, soldDay, soldAway, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, signedIn:() => drv.signedIn(), quick:() => drv.quick(), get, refresh:async () => { if (drv.refresh) await drv.refresh(); }, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();
