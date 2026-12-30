@@ -15,7 +15,7 @@ def tok(uid, key=KEY, **k):
     return m + '.' + b64(key.sign(m.encode(), padding.PKCS1v15(), hashes.SHA256()))
 site = tempfile.mkdtemp(); shutil.copytree('.', site + '/s', ignore=shutil.ignore_patterns('.git')); S = site + '/s'
 json.dump({'keys':[{'kty':'RSA','kid':'t','alg':'RS256','use':'sig','n':num(pub.n),'e':num(pub.e)}]}, open(S + '/jwks.json', 'w'))
-c = open(S + '/appcore/config.js').read().replace('window.PF_DATA = {api:"", mode:"test"}', 'window.PF_DATA = {api:"http://localhost:8788", mode:"live"}'); assert '8788' in c; open(S + '/appcore/config.js', 'w').write(c)
+c = open(S + '/appcore/config.js').read().replace('window.PF_DATA = {api:"https://pakkafresh-data.teluguvartha24.workers.dev", mode:"test"}', 'window.PF_DATA = {api:"http://localhost:8788", mode:"live"}'); assert '8788' in c; open(S + '/appcore/config.js', 'w').write(c)
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 web = http.server.ThreadingHTTPServer(('127.0.0.1', 8124), functools.partial(H, directory=S)); threading.Thread(target=web.serve_forever, daemon=True).start()

@@ -6,7 +6,7 @@ compatibility_date = "2026-10-01"
 [vars]
 PROJECT = "pakka-fresh"
 # the Firebase uid of the owner's dashboard login. Only this login may copy data in, or claim an empty database
-OWNER_UID = ""
+OWNER_UID = "tvBfduDZatTYahl3VBCqg7pJcUU2"
 
 [[durable_objects.bindings]]
 name = "STORE"

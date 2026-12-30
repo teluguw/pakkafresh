@@ -17,4 +17,4 @@ window.PF_PAY = {api:"https://pakkafresh-pay.teluguvartha24.workers.dev", mode:"
 
 /* Our own data server on Cloudflare (data-server/). api empty = everything stays on Firestore.
    mode 'test': only a browser opened once with ?newdb=1 uses it. mode 'live': everybody uses it. */
-window.PF_DATA = {api:"", mode:"test"};
+window.PF_DATA = {api:"https://pakkafresh-data.teluguvartha24.workers.dev", mode:"test"};
