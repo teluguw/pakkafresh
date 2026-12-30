@@ -107,7 +107,7 @@ async function mountQr(h) {
     const ready = new Promise((ok, no) => { Promise.all([new Promise(z => q.on('ready', z)), new Promise(z => q.on('complete', z))]).then(ok); q.on('loaderror', no); setTimeout(() => no(new Error('qr timeout')), 15000); });
     q.mount('#' + box.id); await ready; if (!on()) return;
     /* the customer pays on a phone, so also ask by ourselves every few seconds while the QR is on screen */
-    let live = true; const end = Date.now() + 10*60e3; (async () => { while (live && on() && Date.now() < end) { await new Promise(z => setTimeout(z, 5000)); if (live && on() && !document.hidden && (await settled(id)).paid) return; } })();
+    let live = true; const from = Date.now(), end = from + 10*60e3; (async () => { while (live && on() && Date.now() < end) { await new Promise(z => setTimeout(z, Date.now() - from < 2*60e3 ? 5000 : 15000)); if (live && on() && !document.hidden && (await settled(id)).paid) return; } })();
     const out = await cf.pay({paymentMethod:q, paymentSessionId:r.session, returnUrl:location.origin + '/?paid=' + id, redirect:'if_required'}).catch(e => ({error:e}));
     const s = await settled(id); live = false; if (!s.paid && on()) { if (out && out.error) console.warn('qr', out.error); qrNote(h, 'This QR has closed. If money left your account, do not pay again: refresh this page in a minute.', true); }
   } catch (e) { console.error(e); if (on()) noQr(id); } }
@@ -131,7 +131,7 @@ async function payApp(id, k) {
   const run = x.run = {}; x.app = k; x.slow = false; x.err = ''; note(id); let left = false;
   const cur = () => x.run === run, away = () => { if (document.hidden) left = true; else if (left) settled(id).catch(() => {}); };
   document.addEventListener('visibilitychange', away); const slow = setTimeout(() => { if (cur() && !left) { x.slow = true; note(id); } }, 7000);
-  (async () => { const end = Date.now() + 10*60e3; while (cur() && Date.now() < end) { await new Promise(z => setTimeout(z, 4000)); if (!document.hidden) try { if ((await settled(id)).paid) break; } catch (e) {} } document.removeEventListener('visibilitychange', away); })();
+  (async () => { const from = Date.now(), end = from + 10*60e3; while (cur() && Date.now() < end) { await new Promise(z => setTimeout(z, Date.now() - from < 2*60e3 ? 4000 : 12000)); if (!document.hidden) try { if ((await settled(id)).paid) break; } catch (e) {} } document.removeEventListener('visibilitychange', away); })();
   const out = await t.cf.pay({paymentMethod:t.c, paymentSessionId:t.session, returnUrl:location.origin + '/?paid=' + id, redirect:'if_required'}).catch(e => ({error:e}));
   if (!cur() || !out || !out.error) return;
   console.warn('upi app', out.error); clearTimeout(slow);

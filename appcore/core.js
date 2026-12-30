@@ -279,9 +279,9 @@ const live = (() => {
   const signedIn = () => { wake(); return Promise.race([inP.then(() => true), new Promise(r => setTimeout(() => r(false), 20000))]); };
   return { uid:() => uid, reset() {}, login, quick, signedIn, token:() => A().currentUser.getIdToken(),
     dropUser: () => auth && auth.currentUser ? auth.currentUser.delete().catch(() => {}) : Promise.resolve(),
-    /* dashboard refresh: read straight from the server. The open listeners pick up whatever comes back */
+    /* dashboard refresh: the open listeners already bring every change, so only the newest orders are read again. Each order read counts against the database's daily limit */
     async refresh() { const sv = {source:'server'}; let tm;
-      try { await Promise.race([Promise.all([db.collection('orders').orderBy('created','desc').limit(200).get(sv), db.collection('riders').get(sv), db.collection('admins').get(sv), db.doc('shared/main').get(sv)]),
+      try { await Promise.race([Promise.all([db.collection('orders').orderBy('created','desc').limit(15).get(sv), db.doc('shared/main').get(sv)]),
         new Promise((_, no) => { tm = setTimeout(() => no(new Error('timeout')), 12000); })]); } finally { clearTimeout(tm); } },
     async start(o) { try { const v = 'https://www.gstatic.com/firebasejs/10.14.1/';
         /* the website: rates first, then the heavy libraries when the page is calm, or as soon as they are needed */
@@ -292,7 +292,7 @@ const live = (() => {
         auth.onAuthStateChanged(u => { if (!u) { if (role === 'admin') { mem.signedOut = true; mem.ready = true; mem.error = ''; return emit(); } return auth.signInAnonymously().catch(fail); }
           if (uid) return; uid = u.uid; mem.signedOut = false; mem.login = {anon:u.isAnonymous, email:u.email || ''};
           db.doc('shared/main').onSnapshot(d => { setShared(d.exists ? d.data() : null); got.shared = true; ready(); }, fail);
-          db.doc('meta/owner').onSnapshot(d => { mem.owner = d.exists ? d.data().uid : null; emit(); }, () => {});
+          if (role === 'admin') db.doc('meta/owner').onSnapshot(d => { mem.owner = d.exists ? d.data().uid : null; emit(); }, () => {});
           db.doc(collName() + '/' + uid).onSnapshot(d => { mem.me = d.exists ? Object.assign({uid}, d.data()) : null; if (role === 'customer') lset('pf.me', mem.me); got.me = true; attach(); ready(); }, fail); });
       } catch (e) { fail(e); } },
     shared(fn) { const sh = clean({items:mem.items, areas:mem.areas, settings:mem.settings, partners:mem.partners}); fn(sh); return db.doc('shared/main').set(sh); },
