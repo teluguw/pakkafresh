@@ -309,7 +309,70 @@ const live = (() => {
       if (!own.exists) { await db.doc('meta/owner').set({uid}); await ref.set(clean(Object.assign(p, {approved:true, owner:true}))); await db.doc('shared/main').set(clean(defaults()), {merge:true}); }
       else await ref.set(clean(Object.assign(p, {approved:false}))); } };
 })();
-const drv = CFG ? live : local;
+
+/* ---------- cloud driver: our own data server on Cloudflare (data-server/worker.js). Sign-in stays on Firebase Authentication, so every login keeps working ---------- */
+const DATA = Object.assign({api:'', mode:'test'}, window.PF_DATA), DAPI = DATA.api.replace(/\/$/, '');
+{ const m = /[?&]newdb=([01])/.exec((window.location || {}).search || ''); if (m) lset('pf.newdb', m[1] === '1'); }
+const cloud = (() => {
+  let auth, uid = null, ws = null, tries = 0, beat = 0, heard = 0, seen = false, timer = 0, isIn, wake, waits = [];
+  const inP = new Promise(r => { isIn = r; }), awake = new Promise(r => { wake = r; }), docs = {}, row = {riders:{}, admins:{}}; let shared = {v:0, data:null};
+  const err = (code, m) => Object.assign(new Error(m || code), {code});
+  const fail = e => { console.error(e); mem.error = 'Connection problem. Check your internet.'; emit(); };
+  const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); });
+  const A = () => { if (!auth) throw err('auth/network-request-failed', 'Not connected'); return auth; };
+  const token = () => A().currentUser.getIdToken();
+  const vals = c => Object.keys(row[c]).map(k => Object.assign({id:k}, row[c][k]));
+  function show() { setOrders(clean(Object.keys(docs).map(k => docs[k].data))); if (role === 'admin') { mem.riders = vals('riders'); splitAdmins(vals('admins')); } }
+  function setMe(d) { mem.me = d ? Object.assign({uid}, d) : null; if (role === 'customer') lset('pf.me', mem.me); }
+  function hear(m) {
+    if (m.t === 'all') { Object.keys(docs).forEach(k => delete docs[k]); m.orders.forEach(d => { docs[d.id] = d; }); ['riders','admins'].forEach(c => { row[c] = {}; (m[c] || []).forEach(d => { row[c][d.id] = d.data; }); });
+      shared = m.shared || {v:0, data:null}; setShared(shared.data); mem.owner = m.owner; setMe(m.me); show(); tries = 0; seen = true; mem.ready = mem.signed = true; mem.error = ''; isIn(); waits.splice(0).forEach(f => f()); }
+    else if (m.t === 'shared') { shared = {v:m.v, data:m.data}; setShared(m.data); }
+    else if (m.t === 'me') setMe(m.data);
+    else if (m.t === 'doc') { if (m.col === 'orders') { const h = docs[m.id]; if (!h || m.v > h.v) docs[m.id] = {id:m.id, v:m.v, data:m.data}; } else row[m.col][m.id] = m.data; show(); }
+    else if (m.t === 'gone') { if (m.col === 'orders') delete docs[m.id]; else delete row[m.col][m.id]; show(); }
+    emit(); }
+  function again(now) { clearTimeout(timer); if (!uid) return; timer = setTimeout(join, now ? 0 : Math.min(30000, 1000*Math.pow(2, tries++)) * (.7 + Math.random()*.6)); if (tries > 2) fail(new Error('data server: no connection')); }
+  async function join() { clearTimeout(timer); if (!uid || (ws && ws.readyState < 2)) return;
+    let t; try { t = await token(); } catch (e) { return again(); } if (ws && ws.readyState < 2) return;
+    const w = ws = new WebSocket(DAPI.replace(/^http/, 'ws') + '/live'); heard = Date.now();
+    w.onopen = () => w.send(JSON.stringify({token:t, role}));
+    w.onmessage = e => { heard = Date.now(); if (e.data !== 'pong' && w === ws) try { hear(JSON.parse(e.data)); } catch (x) { console.error(x); } };
+    w.onclose = () => { if (w === ws) { ws = null; again(); } }; }
+  /* a phone that slept can keep a dead connection: ask every 25 seconds, and start over when nothing comes back */
+  function pulse() { if (!uid) return; if (ws && ws.readyState === 1) { if (Date.now() - heard > 60000) { const w = ws; ws = null; try { w.close(); } catch (e) {} return again(true); } ws.send('ping'); } }
+  async function call(path, body) { let r; try { r = await fetch(DAPI + path, {method:body ? 'POST' : 'GET', headers:Object.assign({Authorization:'Bearer ' + await token()}, body && {'Content-Type':'application/json'}), body:body && JSON.stringify(body)}); } catch (e) { throw err('unavailable'); }
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(err(j.error || 'unavailable'), {now:j}); return j; }
+  const write = (op, path, data, v) => call('/write', {op, path, data, v});
+  /* read, change, save: when someone else saved in between, the server answers with the newest record and the change is made again on that one */
+  async function turn(path, had, fn, keep) { for (let i = 0; i < 6; i++) { const d = clean(had.data), r = fn(d); 
+      try { const w = await write('set', path, clean(d), had.v); keep({v:w.v, data:clean(d)}); return r; } catch (e) { if (e.code !== 'changed') throw e; had = e.now; } } throw err('aborted'); }
+  const login = { signIn:(e, p) => A().signInWithEmailAndPassword(e, p), signUp:(e, p) => A().createUserWithEmailAndPassword(e, p), resetPw:e => A().sendPasswordResetEmail(e),
+    link:async (e, p) => { const r = await A().currentUser.linkWithCredential(firebase.auth.EmailAuthProvider.credential(e, p)); mem.login = {anon:false, email:r.user.email || e}; emit(); return r; }, signOut:() => A().signOut() };
+  const keepOrder = id => d => { const h = docs[id]; if (!h || d.v > h.v) { docs[id] = Object.assign({id}, d); show(); emit(); } };
+  async function quick(app) { const r = await fetch(DAPI + '/rates'); if (!r.ok) throw new Error('rates ' + r.status); const d = await r.json(); if (!seen) { setShared(d); mem.quick = true; }
+    const me = app && !seen && lget('pf.me', null); if (me && me.uid) { mem.me = me; mem.ready = true; } emit(); return mem; }
+  return { uid:() => uid, reset() {}, login, quick, token, signedIn:() => { wake(); return Promise.race([inP.then(() => true), new Promise(r => setTimeout(() => r(false), 20000))]); },
+    dropUser:() => auth && auth.currentUser ? auth.currentUser.delete().catch(() => {}) : Promise.resolve(),
+    /* dashboard refresh: a new connection brings everything again */
+    refresh:() => new Promise((ok, no) => { const tm = setTimeout(() => no(new Error('timeout')), 12000); waits.push(() => { clearTimeout(tm); ok(); }); const w = ws; ws = null; if (w) try { w.close(); } catch (e) {} join(); }),
+    async start(o) { try { const v = 'https://www.gstatic.com/firebasejs/10.14.1/';
+        if (o && o.quick) { quick(o.app).catch(e => console.warn(e)); if (!o.now) { const calm = () => (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => wake(), {timeout:1500}); if (document.readyState === 'complete') calm(); else window.addEventListener('load', calm); await awake; } }
+        await load(v + 'firebase-app-compat.js'); await load(v + 'firebase-auth-compat.js');
+        const cf = Object.assign({}, CFG); delete cf.authDomain; firebase.initializeApp(cf); auth = firebase.auth(); auth.languageCode = 'en';
+        beat = beat || setInterval(pulse, 25000); addEventListener('online', () => again(true)); document.addEventListener('visibilitychange', () => { if (!document.hidden && uid) { if (!ws) again(true); else pulse(); } });
+        auth.onAuthStateChanged(u => { if (!u) { if (role === 'admin') { mem.signedOut = true; mem.ready = true; mem.error = ''; return emit(); } return auth.signInAnonymously().catch(fail); }
+          if (uid) return; uid = u.uid; mem.signedOut = false; mem.login = {anon:u.isAnonymous, email:u.email || ''}; join(); });
+      } catch (e) { fail(e); } },
+    shared:fn => turn('shared/main', {v:shared.v, data:shared.data || {}}, d => { setShared(clean(d)); Object.assign(d, clean({items:mem.items, areas:mem.areas, settings:mem.settings, partners:mem.partners})); fn(d); }, d => { if (d.v > shared.v) { shared = d; setShared(clean(d.data)); emit(); } }),
+    async order(id, fn) { let h = docs[id]; if (!h) { let d; try { d = await call('/doc?path=orders/' + id); } catch (e) { if (e.code === 'gone') return null; throw e; } h = {v:-1, data:d}; } return turn('orders/' + id, h, d => fn(d, mem), keepOrder(id)); },
+    patch:(id, p) => write('patch', 'orders/' + id, clean(p)),
+    async addOrder(o) { const d = clean(o), w = await write('create', 'orders/' + o.id, d); keepOrder(o.id)({v:w.v, data:d}); },
+    member:(kind, id, patch) => patch === null ? write('delete', kind + '/' + id) : write('merge', kind + '/' + id, clean(patch)),
+    register:p => { p = clean(Object.assign({created:now()}, p)); return write('merge', collName() + '/' + uid, role === 'customer' ? p : Object.assign(p, role === 'rider' ? {approved:false, online:false} : {approved:false})); } };
+})();
+/* mode 'live': every visitor uses the new data server. mode 'test': only a browser opened once with ?newdb=1 (?newdb=0 ends it) */
+const drv = !CFG ? local : DAPI && (DATA.mode === 'live' || lget('pf.newdb', false) === true) ? cloud : live;
 /* friendly text for Firebase sign-in errors */
 function authMsg(e) { const c = (e && e.code) || '';
   return ({'auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'No login with this email. Check the spelling or create a login.','auth/invalid-email':'Enter a valid email address.','auth/email-already-in-use':'This email already has a login. Sign in instead.','auth/credential-already-in-use':'This email already has a login. Use a different email.','auth/weak-password':'Use at least 8 characters for the password.','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.','auth/network-request-failed':'No internet connection. Check it and try again.','auth/operation-not-allowed':'Email login is not switched on yet in Firebase.','auth/requires-recent-login':'Sign in again and retry.','auth/user-disabled':'This login has been switched off.'})[c] || 'Something went wrong. Please try again.'; }

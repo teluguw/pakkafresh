@@ -14,3 +14,7 @@ window.PF_FIREBASE = {
 window.PF_PAY = {api:"https://pakkafresh-pay.teluguvartha24.workers.dev", mode:"production",
   /* the owner's UPI ID. Checkout uses it only while Cashfree refuses orders. Remove it to stop that */
   backupUpi:"9010570537@kotakbank"};
+
+/* Our own data server on Cloudflare (data-server/). api empty = everything stays on Firestore.
+   mode 'test': only a browser opened once with ?newdb=1 uses it. mode 'live': everybody uses it. */
+window.PF_DATA = {api:"", mode:"test"};

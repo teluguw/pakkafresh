@@ -1,0 +1,17 @@
+# Pakka Fresh data server: orders, rates, partners and live updates. Cloudflare Workers, free plan.
+name = "pakkafresh-data"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+
+[vars]
+PROJECT = "pakka-fresh"
+# the Firebase uid of the owner's dashboard login. Only this login may copy data in, or claim an empty database
+OWNER_UID = ""
+
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "Store"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Store"]

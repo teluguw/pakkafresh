@@ -19,7 +19,10 @@ const plain = v => 'stringValue' in v ? v.stringValue : 'integerValue' in v ? +v
   : 'mapValue' in v ? fields(v.mapValue.fields) : 'arrayValue' in v ? (v.arrayValue.values || []).map(plain) : null;
 const fields = f => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, plain(v)]));
 
+let DATA = null;   /* the new data server, once it is connected as a service binding called DATA */
 async function doc(path, token) {
+  if (DATA) { const r = await DATA.fetch('https://data/doc?path=' + path, {headers:{Authorization:'Bearer ' + token}});
+    if (r.status === 404) throw new Stop(404, 'no-order'); if (r.status === 401 || r.status === 403) throw new Stop(403, 'no-access'); if (!r.ok) throw new Stop(502, 'database'); return r.json(); }
   const r = await fetch(FS + path, {headers:{Authorization:'Bearer ' + token}});
   if (r.status === 404) throw new Stop(404, 'no-order');
   if (r.status === 401 || r.status === 403) throw new Stop(403, 'no-access');
@@ -138,6 +141,7 @@ async function alerts(env, token, path, body) {
 
 export default {
   async fetch(req, env, ctx) {
+    DATA = env.DATA || null;
     const origin = req.headers.get('Origin') || '', cors = {'Access-Control-Allow-Origin':SITES.includes(origin) ? origin : SITES[0], 'Access-Control-Allow-Headers':'Authorization, Content-Type', 'Access-Control-Allow-Methods':'POST, OPTIONS', Vary:'Origin'};
     const say = (body, code) => new Response(JSON.stringify(body), {status:code || 200, headers:Object.assign({'Content-Type':'application/json', 'Cache-Control':'no-store'}, cors)});
     if (req.method === 'OPTIONS') return new Response(null, {status:204, headers:cors});
