@@ -111,8 +111,8 @@ const rateTxt = (id, r) => ITEM[id] && ITEM[id].sell === 'egg' ? '₹' + (+r).to
 const SLOTS = ['6:00 – 9:00 AM','9:00 AM – 12:00 PM','3:00 – 7:30 PM'];
 /* last time to order for each slot on the same day (minutes after midnight): 4 AM, 7 AM, 2 PM */
 const CUTOFF = [240, 420, 840], CUTOFF_LABEL = ['4:00 AM','7:00 AM','2:00 PM'];
-/* one-day changes to a slot, by date and slot number. They end by themselves when the date is over. 31 Dec 2026: the last slot takes orders until 7 PM and delivers by 9 PM */
-const DAY_SLOT = {'2026-12-31':{2:{label:'3:00 – 9:00 PM', cut:1140, by:'7:00 PM'}}};
+/* one-day changes to a slot, by date and slot number. They end by themselves when the date is over. 31 Dec 2026: the last slot takes orders until 6 PM and delivers by 9 PM */
+const DAY_SLOT = {'2026-12-31':{2:{label:'3:00 – 9:00 PM', cut:1080, by:'6:00 PM'}}};
 const slotOf = (iso, i) => (DAY_SLOT[iso] || {})[i] || {label:SLOTS[i], cut:CUTOFF[i], by:CUTOFF_LABEL[i]};
 /* the order time of a booked slot, in ms. An order booked before a one-day change keeps the usual time */
 const cutAt = sl => { const x = slotOf(sl.date, sl.i); return Date.parse(sl.date + 'T00:00:00+05:30') + (x.label === sl.label ? x.cut : CUTOFF[sl.i])*60e3; };
