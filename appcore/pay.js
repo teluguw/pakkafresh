@@ -56,14 +56,14 @@ function html(o) {
   if (p.status === 'VERIFY' && p.method === 'cashfree') return wrap('wt', `<h3>Confirming your payment</h3><p>We are confirming ${amt} with Cashfree. You do not need to do anything, and please do not pay again. This page updates by itself.</p>`);
   if (p.status === 'VERIFY') return wrap('wt', `<h3>Checking your payment</h3><p>We are matching ${amt}${p.ref ? ` (reference <b>${esc(p.ref)}</b>)` : ''} with our account. Please do not pay again. Your order is confirmed as soon as we find it, and this page updates by itself.</p>`);
   if (p.status === 'REFUND_DUE') return wrap('wt', `<h3>Refund in progress</h3><p>${p.unconfirmed ? 'We are checking your payment of ' + amt + '. If it reached us, we send it back.' : 'We are sending ' + money(PF.refundOf(o)) + ' back to you' + (PF.refundOf(o) < o.bill.total ? ', out of ' + amt + ' paid.' : '.')} Questions? Call ${esc(phoneTxt())}.</p>`);
-  if (p.status === 'KEPT') return wrap('wt', `<h3>No refund on this order</h3><p>No refund applies under our cancellation policy. Questions? Call ${esc(phoneTxt())}.</p>`);
+  if (p.status === 'KEPT') return wrap('wt', `<h3>No refund on this order</h3><p>No refund applies under our refund policy. Questions? Call ${esc(phoneTxt())}.</p>`);
   if (p.status === 'REFUNDED' && !p.test) return wrap('ok', `<h3>Refund sent</h3><p>${money(PF.refundOf(o))} was sent back to you.${p.refundRef ? ' Reference <b>' + esc(p.refundRef) + '</b>.' : ''}</p>`);
   if ((p.status === 'PAID' || p.status === 'COLLECTED') && !p.test) return o.status === 'CANCELLED' ? '' : wrap('ok', `<h3>Payment received · ${amt}</h3><p>${esc(p.label)}${p.ref ? ' · ' + esc(p.ref) : ''}</p><button type="button" class="go o" data-pfp="bill">View your bill</button>`);
   if (o.status !== 'PAYMENT_PENDING') return '';
   const t = PF.get().settings.payTo || {};
   recheck(o);
-  if (!PF.payOpen(o)) return wrap('bad', `<h3>This slot has closed</h3><p>Please do not pay for this order. Cancel it and book a new slot. If you have already paid, call ${esc(phoneTxt())}.</p>`);
-  if (PF.soldAway(o)) return wrap('bad', `<h3>Sold out</h3><p>An item in this order sold out for ${esc(o.slot.day)} before it was paid. Please do not pay for this order. Cancel it and choose another date. If you have already paid, call ${esc(phoneTxt())}.</p>`);
+  if (!PF.payOpen(o)) return wrap('bad', `<h3>This slot has closed</h3><p>Please do not pay for this order. Remove it and book a new slot. If you have already paid, call ${esc(phoneTxt())}.</p>`);
+  if (PF.soldAway(o)) return wrap('bad', `<h3>Sold out</h3><p>An item in this order sold out for ${esc(o.slot.day)} before it was paid. Please do not pay for this order. Remove it and choose another date. If you have already paid, call ${esc(phoneTxt())}.</p>`);
   if (!PF.payOn(PF.get())) return wrap('wt', `<h3>Payment is not available right now</h3><p>Your order is saved. Try again in a while, or call ${esc(phoneTxt())}.</p>`);
   const own = x.down && ownTo(); if (own) return wrap('', ownHtml(o, x, own, amt));
   const tb = tabs(t), tab = tb.some(k => k[0] === x.tab) ? x.tab : tb[0][0], b = t.bank || {}, u = t.upi ? upiUrl(t, o.bill.total, o.id) : '';
@@ -83,7 +83,7 @@ function html(o) {
     <button type="button" class="go" data-pfp="sent" data-how="${tab}" ${x.busy ? 'disabled' : ''}>${x.busy ? 'Sending…' : 'I have paid ' + amt}</button>`);
 }
 /* Cashfree: open its window, then ask our payment server whether the money really came */
-const SAY = {state:'This order has changed. Refresh the page.', min:'This order is below the minimum order. Please cancel it and add more items.', rate:'Rates changed after you placed this order. Please cancel it and order again.', expired:'The payment window for this order has expired. Please cancel it and order again.', offline:'Could not connect. Check your internet and try again.'};
+const SAY = {state:'This order has changed. Refresh the page.', min:'This order is below the minimum order. Please remove it and add more items.', rate:'Rates changed after you placed this order. Please remove it and order again.', expired:'The payment window for this order has expired. Please remove it and order again.', offline:'Could not connect. Check your internet and try again.'};
 const loadCf = () => window.Cashfree ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://sdk.cashfree.com/js/v3/cashfree.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 async function settled(id) { const r = await PF.gwCall('/status', id); if (r.paid) await act.sentPayment(id, 'cashfree', r.ref || id); return r; }
 async function payCf(id) {

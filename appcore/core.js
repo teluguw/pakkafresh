@@ -430,15 +430,17 @@ const setSt = (o, st) => { o.status = st; o.timeline.push({s:st, t:now()}); };
 const busy = (s, rid) => s.orders.some(o => (o.riderId === rid && idx(o.status) >= 4 && idx(o.status) <= 8) || (o.offerTo === rid && !o.riderId && o.status !== 'CANCELLED'));
 function nextRider(s, o) { const r = s.riders.find(r => r.online && r.approved !== false && !o.declined.includes(r.id) && !busy(s, r.id)); return r ? r.id : null; }
 function offer(o, rid) { o.offerTo = rid || null; o.offerAt = now(); o.noRider = !rid; }
-/* customers can cancel free for 2 hours after paying, or until the slot's order cut-off if that is sooner. After that the outlet cancels it for them with a 50% refund, until it goes out for delivery. An unpaid order can always be cancelled.
-   Orders placed before this rule (25 Dec 2026) keep the old one: until they leave the outlet */
-const CANCEL_MS = 120*60e3, CANCEL_FROM = 1798179405393;
+/* customers can cancel free for 2 hours after paying, or until the slot's order cut-off if that is sooner. After that the outlet cancels it for them with a 50% refund, until it goes out for delivery. An unpaid order can always be removed.
+   Orders placed before this rule (25 Dec 2026) keep the old one: until they leave the outlet.
+   From 31 Dec 2026 (CANCEL_END) a paid order cannot be cancelled by the customer at all; orders placed before that keep the 2 hour rule they were sold under. data-server/worker.js has the same date */
+const CANCEL_MS = 120*60e3, CANCEL_FROM = 1798179405393, CANCEL_END = 1798700536000, noCancel = o => o.created >= CANCEL_END;
 function cancelLeft(o) { if (!o || o.status === 'CANCELLED' || idx(o.status) >= 6) return 0; if (o.status === 'PAYMENT_PENDING' || o.created < CANCEL_FROM) return Infinity;
+  if (noCancel(o)) return 0;
   const p = o.timeline.filter(t => t.s === 'PLACED').pop(); let end = (p ? p.t : o.created) + CANCEL_MS;
   if (o.slot && o.slot.date && o.slot.i >= 0) end = Math.min(end, Date.parse(o.slot.date + 'T00:00:00+05:30') + CUTOFF[o.slot.i]*60e3);
   return Math.max(0, end - now()); }
-const cancelNote = o => { const l = cancelLeft(o); return l === Infinity ? '' : l > 0 ? 'Free cancellation: ' + (m => m >= 60 ? Math.floor(m/60) + ' h ' + m%60 + ' min' : m + ' min')(Math.ceil(l/60e3)) + ' left' : idx(o.status) >= 6 ? '' : 'The free cancellation time is over. If you cancel now, 50% is refunded. Call us on 90597 99938.'; };
-const CANCEL_LINE = 'Free cancellation within 2 hours of payment, or until your slot’s order time closes if that is sooner. After that, 50% is refunded. No refund once it is out for delivery.';
+const cancelNote = o => { const l = cancelLeft(o); return l === Infinity ? '' : l > 0 ? 'Free cancellation: ' + (m => m >= 60 ? Math.floor(m/60) + ' h ' + m%60 + ' min' : m + ' min')(Math.ceil(l/60e3)) + ' left' : idx(o.status) >= 6 ? '' : noCancel(o) ? 'Confirmed orders cannot be cancelled. To change your slot once, call us on 90597 99938 before the slot’s order time closes.' : 'The free cancellation time is over. If you cancel now, 50% is refunded. Call us on 90597 99938.'; };
+const CANCEL_LINE = 'Orders cannot be cancelled after payment. Please check your items, address and slot before you pay.';
 /* a late cancellation can be refunded in part: pay.refundAmt is what goes back. KEPT: cancelled with nothing to send back */
 const refundOf = o => o.pay.refundAmt == null ? o.bill.total : o.pay.refundAmt;
 /* what the outlet refunds when a customer asks to cancel after the free 2 hours */
@@ -725,7 +727,7 @@ function freshen(idle) {
     try { const r = await fetch(location.pathname, {cache:'reload'}); if (!r.ok) return; const v = (V.exec(await r.text()) || [])[1]; if (v && v !== mine) { next = v; go(); } } catch (x) {} };
   document.addEventListener('visibilitychange', look); addEventListener('pageshow', look); setInterval(look, 5*60e3);
 }
-window.PF = {freshen, refundOf, LATE, cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, BOOK_DAYS, DAYS, dayIso, dateLabel, calendar, pickleNote, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, slotEnd, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, pieces, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, limitOf, soldOn, leftOn, maxQty, soldNote, soldTag, soldNext, soldDay, soldAway, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
+window.PF = {freshen, refundOf, LATE, noCancel, cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, BOOK_DAYS, DAYS, dayIso, dateLabel, calendar, pickleNote, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, slotEnd, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, pieces, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, limitOf, soldOn, leftOn, maxQty, soldNote, soldTag, soldNext, soldDay, soldAway, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, signedIn:() => drv.signedIn(), quick:() => drv.quick(), get, refresh:async () => { if (drv.refresh) await drv.refresh(); }, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();

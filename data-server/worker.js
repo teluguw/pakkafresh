@@ -46,9 +46,11 @@ export function newOrder(n, uid) {
   return n.uid === uid && n.driver == null && n.riderId == null && n.by == null
     && ((n.kind === 'enquiry' && n.status === 'OPEN') || ((n.kind == null || n.kind === '') && n.status === 'PAYMENT_PENDING' && st(n) === 'UNPAID'));
 }
+const CANCEL_END = 1798700536000;
 export function customerMay(was, now) {
   const paidClaim = only(was, now, ['status', 'timeline', 'pay']) && was.status === 'PAYMENT_PENDING' && st(was) === 'UNPAID' && now.status === 'PLACED' && st(now) === 'VERIFY';
-  const cancels = only(was, now, ['status', 'timeline', 'cancel', 'pay', 'offerTo', 'riderId', 'noRider'])
+  /* a paid order placed from 31 Dec 2026 cannot be cancelled by the customer (same date as CANCEL_END in appcore/core.js) */
+  const cancels = (was.status === 'PAYMENT_PENDING' || was.created < CANCEL_END) && only(was, now, ['status', 'timeline', 'cancel', 'pay', 'offerTo', 'riderId', 'noRider'])
     && ['PAYMENT_PENDING', 'PLACED', 'ACCEPTED', 'PREPARING', 'RIDER_ASSIGNED', 'RIDER_ARRIVED'].includes(was.status) && now.status === 'CANCELLED'
     && (st(now) === st(was) || (st(now) === 'REFUND_DUE' && (['PAID', 'COLLECTED'].includes(st(was)) || (st(was) === 'VERIFY' && now.pay.unconfirmed === true))) || (st(now) === 'REFUNDED' && was.pay.test === true));
   const feedback = only(was, now, ['rating', 'issue', 'status', 'timeline']) && (now.status === was.status || (was.status === 'DELIVERED' && now.status === 'COMPLETED'));
