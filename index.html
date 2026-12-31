@@ -446,9 +446,9 @@ if(seen)return;e.hidden=false;window.PF_INTRO=Date.now();setTimeout(function(){i
 
 
 <script src="/appcore/config.js?v=20261230live"></script>
-<script src="/appcore/core.js?v=20261231nocx"></script>
+<script src="/appcore/core.js?v=20261231slot"></script>
 <script src="/appcore/lib/qrcode.js"></script>
-<script src="/appcore/pay.js?v=20261231nocx"></script>
+<script src="/appcore/pay.js?v=20261231slot"></script>
 <script src="/appcore/map.js?v=20261226fast"></script>
 <script>
 (()=>{
@@ -610,7 +610,7 @@ function slots(){
   dIso=PF.dayIso(day);
   setH($('#dayT'),'Date: '+PF.dateLabel(dIso));
   setH($('#days'),PF.calendar((d,inner,label)=>{const shut=!SLOTS.some((x,k)=>isOpen(d,k)),why=!shut?'':d===0&&noToday()?', deliveries have not started':gone(d)?', sold out':!fits(d)?', seafood is delivered on Sundays only':', all slots closed';return `<label><input type="radio" name="day" value="${d}" aria-label="${label}${why}"${d===day?' checked':''}${shut?' disabled':''}><span>${shut&&gone(d)?inner.replace(/<small>.*<\/small>/,'<small class="so">Sold out</small>'):inner}</span></label>`})+soldLine()+([...cart.keys()].some(PF.sunOnly)?'<p class="vr sun">Seafood is delivered on Sundays only.</p>':''));
-  setH($('#slots'),SLOTS.map((s,i)=>{const o=isOpen(day,i);return `<label><input type="radio" name="slot" value="${i}"${i===si?' checked':''}${o?'':' disabled'}><span>${s}<small>${o?PF.orderBy(day,i):'Closed for today'}</small></span></label>`}).join(''));
+  setH($('#slots'),SLOTS.map((x,i)=>{const o=isOpen(day,i),s=PF.slotOf(dIso,i).label;return `<label><input type="radio" name="slot" value="${i}"${i===si?' checked':''}${o?'':' disabled'}><span>${s}<small>${o?PF.orderBy(day,i):'Closed for today'}</small></span></label>`}).join(''));
 }
 let plc=PFPlace.saved();
 function areas(){
@@ -625,7 +625,7 @@ function pays(){
 function payLabel(){const t=busy?'Saving your order…':short()?`Add ${inr(short())} more (minimum order ${inr(PF.minOrder(S))})`:`Continue to pay ${inr(bill().t)}`,b=$('#pay');if(b.textContent!==t)b.textContent=t;b.disabled=busy||short()>0||!PF.payOn(S)}
 function fill(){if(filled||!S.me)return;filled=true;const m=S.me;if(!$('#cName').value)$('#cName').value=m.name||'';if(!$('#cPhone').value)$('#cPhone').value=(m.phone||'').replace(/\D/g,'');}
 function wa(){const n=(window.PF_BIZ||{}).whatsapp,a=$('#waOrder');a.hidden=!n||short()>0;if(a.hidden)return;
-  const txt='Hello Pakka Fresh, I would like to order:\n'+[...cart].map(([id,q])=>'- '+qf(id,q)+' '+ITEM[id].name).join('\n')+'\nSlot: '+PF.dateLabel(PF.dayIso(day))+', '+SLOTS[si]+'\nArea: '+(plc?NODES[plc.area].name+'\nAddress: '+plc.line+'\nMap: https://www.google.com/maps?q='+plc.gps.lat+','+plc.gps.lng:'')+($('#cNote').value.trim()?'\nNote: '+$('#cNote').value.trim():'');
+  const txt='Hello Pakka Fresh, I would like to order:\n'+[...cart].map(([id,q])=>'- '+qf(id,q)+' '+ITEM[id].name).join('\n')+'\nSlot: '+PF.dateLabel(PF.dayIso(day))+', '+PF.slotOf(PF.dayIso(day),si).label+'\nArea: '+(plc?NODES[plc.area].name+'\nAddress: '+plc.line+'\nMap: https://www.google.com/maps?q='+plc.gps.lat+','+plc.gps.lng:'')+($('#cNote').value.trim()?'\nNote: '+$('#cNote').value.trim():'');
   a.href='https://wa.me/'+String(n).replace(/\D/g,'')+'?text='+encodeURIComponent(txt)}
 
 /* ---------- placing the order: it lands in the dashboard at once ---------- */
@@ -646,7 +646,7 @@ async function place(){
   if(!S.me){const r=await act.register({name:nm,phone,line:ad,landmark:lm,area:ar});if(r==='error'){busy=false;payLabel();return bad('Could not reach Pakka Fresh. Check your internet and try again.')}}
   else act.saveProfile({name:nm,phone,line:ad,landmark:lm,area:ar});
   const c={};cart.forEach((q,id)=>c[id]=q);
-  const id=await act.place(c,'',Object.assign({name:nm,phone},plc),{day:PF.dateLabel(iso(D)),label:SLOTS[si],date:iso(D),i:si},'upi','','website',$('#cNote').value);
+  const id=await act.place(c,'',Object.assign({name:nm,phone},plc),{day:PF.dateLabel(iso(D)),label:PF.slotOf(iso(D),si).label,date:iso(D),i:si},'upi','','website',$('#cNote').value);
   busy=false;payLabel();
   if(!id){if(S.why){menu();box();slots()}return bad(S.why||'Could not place the order. Check your internet and try again.')}
   cart.clear();$('#cNote').value='';PF.local.set('pf.had',1);menu();show('#co',false);track(id);
@@ -736,7 +736,7 @@ $('#pay').addEventListener('click',place);$('#replay').addEventListener('click',
 /* what the order assistant (assets/assist.js) may use. Private test for now: it loads only with ?assist=1 */
 if(/[?&]assist=1/.test(location.search)){
   window.PFShop={state:()=>S,ready,can:id=>!pre&&PF.canSell(S,id)&&!PF.noRate(id),price,amt,bill,short,cart:()=>[...cart],set:(id,q)=>change(id,q-(cart.get(id)||0)),checkout:()=>co(true),note:x=>{const n=$('#cNote'),k=x.split(':')[0],l=n.value.split('; ').filter(y=>y&&y.split(':')[0]!==k).concat(x.split(':')[1]?x:[]).join('; ');if(l.length<=200)n.value=l},area:id=>!!(S.areas||{})[id]};
-  const z=document.createElement('script');z.src='/assets/assist.js?v=20261230pickle';document.body.appendChild(z);
+  const z=document.createElement('script');z.src='/assets/assist.js?v=20261231slot';document.body.appendChild(z);
 }
 menu();box();
 if(hashCat())requestAnimationFrame(()=>$('#rates').scrollIntoView({block:'start'}));

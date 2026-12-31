@@ -96,9 +96,9 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261230live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261231nocx"></script>
+<script src="../appcore/core.js?v=20261231slot"></script>
 <script src="../appcore/lib/qrcode.js"></script>
-<script src="../appcore/pay.js?v=20261231nocx"></script>
+<script src="../appcore/pay.js?v=20261231slot"></script>
 <script src="../appcore/map.js?v=20261226fast"></script>
 <script>
 (() => {
@@ -159,7 +159,7 @@ function cartView(s) {
   <p style="margin:0 0 8px;font-weight:700">Date: ${dayLabel(d.day)}</p>
   ${PF.calendar((i, inner, label) => `<button class="opt ${d.day===i?'on':''}" data-a="day" data-i="${i}" aria-label="${label}${gone(i) ? ', sold out' : ''}" aria-pressed="${d.day===i}" ${SLOTS.some((x, k) => open(i, k)) ? '' : 'disabled'}>${gone(i) && SLOTS.some((x, k) => PF.slotOpen(i, k)) ? inner.replace(/<small>.*<\/small>/, '<small style="font-size:10px;line-height:1.05;color:#A3161F;font-weight:700">Sold out</small>') : inner}</button>`)}${inCart().some(PF.sunOnly) ? '<p class="small mut" style="margin:8px 0 0">Seafood is delivered on Sundays only.</p>' : ''}
   <p style="margin:16px 0 0;font-weight:700">Time</p>
-  <div class="seg slots" style="margin-top:8px">${SLOTS.map((x,i) => { const ok = open(d.day, i); return `<button class="opt ${d.slot===i?'on':''}" data-a="slot" data-i="${i}" ${ok?'':'disabled'}>${x}<small>${ok ? PF.orderBy(d.day, i) : 'Closed for today'}</small></button>`; }).join('')}</div>
+  <div class="seg slots" style="margin-top:8px">${SLOTS.map((x,i) => { const ok = open(d.day, i); return `<button class="opt ${d.slot===i?'on':''}" data-a="slot" data-i="${i}" ${ok?'':'disabled'}>${PF.slotOf(isoDay(d.day), i).label}<small>${ok ? PF.orderBy(d.day, i) : 'Closed for today'}</small></button>`; }).join('')}</div>
   ${ids.some(PF.isPickle) ? `<p class="small" style="margin:8px 0 0;color:var(--leaf);font-weight:600">${PF.pickleNote(isoDay(d.day), !ids.every(PF.isPickle))}</p>` : ''}
   <h2 class="sec">2. Delivery address</h2>
   <div class="card stack">
@@ -238,7 +238,7 @@ app.addEventListener('click', e => {
     if (!ui.err) {
       const live = {}, to = plc; Object.keys(cart).forEach(k => { if (cart[k] > 0 && PF.canSell(s, k)) live[k] = cart[k]; });
       ui.busy = true; render();
-      PF.signedIn().then(on => on ? act.place(live, '', Object.assign({name:d.name.trim(), phone:d.phone.replace(/(\d{5})/, '$1 ')}, to), {day:dayLabel(d.day), label:SLOTS[d.slot], date:isoDay(d.day), i:d.slot}, 'upi', '', 'app', d.note) : null).then(id => {
+      PF.signedIn().then(on => on ? act.place(live, '', Object.assign({name:d.name.trim(), phone:d.phone.replace(/(\d{5})/, '$1 ')}, to), {day:dayLabel(d.day), label:PF.slotOf(isoDay(d.day), d.slot).label, date:isoDay(d.day), i:d.slot}, 'upi', '', 'app', d.note) : null).then(id => {
         ui.busy = false; if (!id) { ui.err = s.why || 'Could not place the order. Check your internet and try again.'; render(); const n = app.querySelector('[role=alert]'); if (n) n.scrollIntoView({block:'center'}); return; }
         act.saveProfile({line:to.line, landmark:to.landmark, area:to.area});
         cart = {}; d.note = ''; keep(); ui.view = 'track'; ui.track = id; render(); }).catch(e => { console.error(e); ui.busy = false; ui.err = 'Could not place the order. Check your internet and try again.'; render(); });

@@ -111,6 +111,11 @@ const rateTxt = (id, r) => ITEM[id] && ITEM[id].sell === 'egg' ? '₹' + (+r).to
 const SLOTS = ['6:00 – 9:00 AM','9:00 AM – 12:00 PM','3:00 – 7:30 PM'];
 /* last time to order for each slot on the same day (minutes after midnight): 4 AM, 7 AM, 2 PM */
 const CUTOFF = [240, 420, 840], CUTOFF_LABEL = ['4:00 AM','7:00 AM','2:00 PM'];
+/* one-day changes to a slot, by date and slot number. They end by themselves when the date is over. 31 Dec 2026: the last slot takes orders until 7 PM and delivers by 9 PM */
+const DAY_SLOT = {'2026-12-31':{2:{label:'3:00 – 9:00 PM', cut:1140, by:'7:00 PM'}}};
+const slotOf = (iso, i) => (DAY_SLOT[iso] || {})[i] || {label:SLOTS[i], cut:CUTOFF[i], by:CUTOFF_LABEL[i]};
+/* the order time of a booked slot, in ms. An order booked before a one-day change keeps the usual time */
+const cutAt = sl => { const x = slotOf(sl.date, sl.i); return Date.parse(sl.date + 'T00:00:00+05:30') + (x.label === sl.label ? x.cut : CUTOFF[sl.i])*60e3; };
 /* pre-orders open at 6:03 PM on 23 Dec 2026 (same time in index.html). Deliveries start on 25 Dec. ?preview=1 opens ordering early, for a test order */
 const PREVIEW = /[?&]preview=1/.test((window.location || {}).search || ''), OPENS = PREVIEW ? 0 : Date.parse('2026-12-23T18:03:00+05:30'), LAUNCH = Date.parse('2026-12-25T00:00:00+05:30');
 /* the days a customer can pick, counted from today: 0 = today, 1 = tomorrow, up to BOOK_DAYS days ahead */
@@ -125,8 +130,8 @@ const dateLabel = iso => (iso === isoOf(now()) ? 'Today, ' : iso === isoOf(now()
 const calendar = cell => { const lead = new Date(dayTime(0)).getDay();
   return '<div class="cal">' + ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x => '<b aria-hidden="true">' + x + '</b>').join('') + '<i></i>'.repeat(lead) + DAYS.map(d => { const t = new Date(dayTime(d));
     return cell(d, t.getDate() + '<small>' + (d === 0 ? 'Today' : t.toLocaleDateString('en-IN', {month:'short'})) + '</small>', t.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long'})); }).join('') + '</div>'; };
-const orderBy = (d, i) => 'Order by ' + CUTOFF_LABEL[i] + ({Today:' today', Tomorrow:' tomorrow'}[dayName(d)] || ', ' + new Date(dayTime(d)).toLocaleDateString('en-IN', {day:'numeric', month:'short'}));
-const slotOpen = (day, i) => { if (day > 0) return true; if (now() < LAUNCH) return false; const n = new Date(); return n.getHours()*60 + n.getMinutes() < CUTOFF[i]; };
+const orderBy = (d, i) => 'Order by ' + slotOf(dayIso(d), i).by + ({Today:' today', Tomorrow:' tomorrow'}[dayName(d)] || ', ' + new Date(dayTime(d)).toLocaleDateString('en-IN', {day:'numeric', month:'short'}));
+const slotOpen = (day, i) => { if (day > 0) return true; if (now() < LAUNCH) return false; const n = new Date(); return n.getHours()*60 + n.getMinutes() < slotOf(dayIso(0), i).cut; };
 /* seafood (fish and prawns) is delivered on Sundays only: it can be ordered once a Sunday is among the days on offer, until that Sunday's last order time */
 const SUNDAY_CATS = ['fish','prawns'], sunOnly = id => !!ITEM[id] && SUNDAY_CATS.includes(ITEM[id].cat);
 const isSun = d => new Date(dayTime(d)).getDay() === 0;
@@ -437,7 +442,7 @@ const CANCEL_MS = 120*60e3, CANCEL_FROM = 1798179405393, CANCEL_END = 1798700536
 function cancelLeft(o) { if (!o || o.status === 'CANCELLED' || idx(o.status) >= 6) return 0; if (o.status === 'PAYMENT_PENDING' || o.created < CANCEL_FROM) return Infinity;
   if (noCancel(o)) return 0;
   const p = o.timeline.filter(t => t.s === 'PLACED').pop(); let end = (p ? p.t : o.created) + CANCEL_MS;
-  if (o.slot && o.slot.date && o.slot.i >= 0) end = Math.min(end, Date.parse(o.slot.date + 'T00:00:00+05:30') + CUTOFF[o.slot.i]*60e3);
+  if (o.slot && o.slot.date && o.slot.i >= 0) end = Math.min(end, cutAt(o.slot));
   return Math.max(0, end - now()); }
 const cancelNote = o => { const l = cancelLeft(o); return l === Infinity ? '' : l > 0 ? 'Free cancellation: ' + (m => m >= 60 ? Math.floor(m/60) + ' h ' + m%60 + ' min' : m + ' min')(Math.ceil(l/60e3)) + ' left' : idx(o.status) >= 6 ? '' : noCancel(o) ? 'Confirmed orders cannot be cancelled. To change your slot once, call us on 90597 99938 before the slot’s order time closes.' : 'The free cancellation time is over. If you cancel now, 50% is refunded. Call us on 90597 99938.'; };
 const CANCEL_LINE = 'Orders cannot be cancelled after payment. Please check your items, address and slot before you pay.';
@@ -468,7 +473,7 @@ const payOn = s => { const t = (s.settings || {}).payTo || {}; return gwOn(s) ||
 /* when the delivery slot ends, in ms. 0 when the order has no dated slot */
 const slotEnd = o => { const m = o && o.slot && o.slot.date && /(\d+):(\d+)\s*(AM|PM)\s*$/i.exec(o.slot.label || ''); return m ? Date.parse(o.slot.date + 'T00:00:00+05:30') + ((+m[1] % 12 + (/pm/i.test(m[3]) ? 12 : 0))*60 + +m[2])*60e3 : 0; };
 const early = o => !!(o && o.slot && o.slot.date) && now() < Date.parse(o.slot.date + 'T00:00:00+05:30');
-const payOpen = o => !(o.slot && o.slot.date && o.slot.i >= 0) || now() < Date.parse(o.slot.date + 'T00:00:00+05:30') + CUTOFF[o.slot.i]*60e3;
+const payOpen = o => !(o.slot && o.slot.date && o.slot.i >= 0) || now() < cutAt(o.slot);
 const appRider = d => d && String(d.pid || '').startsWith('r:') ? String(d.pid).slice(2) : null;
 const setMan = (o, d) => { o.riderId = appRider(d); o.offerTo = null; o.noRider = false; delete o.track; if (o.trip) delete o.trip.reached; if (!o.riderId) o.rider = null; else o.rider = {name:d.name, phone:d.phone || '', bike:d.bike || ''}; };
 const guard = p => Promise.resolve(p).catch(e => { console.error(e); try { window.dispatchEvent(new CustomEvent('pf-error', {detail:e && e.code === 'permission-denied' ? 'You do not have permission for that.' : 'Could not save. Check your internet and try again.'})); } catch (x) {} return 'error'; });
@@ -727,7 +732,10 @@ function freshen(idle) {
     try { const r = await fetch(location.pathname, {cache:'reload'}); if (!r.ok) return; const v = (V.exec(await r.text()) || [])[1]; if (v && v !== mine) { next = v; go(); } } catch (x) {} };
   document.addEventListener('visibilitychange', look); addEventListener('pageshow', look); setInterval(look, 5*60e3);
 }
-window.PF = {freshen, refundOf, LATE, noCancel, cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, BOOK_DAYS, DAYS, dayIso, dateLabel, calendar, pickleNote, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, slotEnd, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, pieces, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, limitOf, soldOn, leftOn, maxQty, soldNote, soldTag, soldNext, soldDay, soldAway, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
+/* on the pages that list the slots, today's one-day change is written next to the usual time */
+document.addEventListener('DOMContentLoaded', () => { const x = (DAY_SLOT[dayIso(0)] || {})[2]; if (!x || !slotOpen(0, 2)) return;
+  document.querySelectorAll('li').forEach(li => { if (/^\s*3:00 to 7:30 PM/.test(li.textContent)) li.insertAdjacentHTML('beforeend', '. <b>Today only:</b> order by ' + x.by + ', delivered by ' + x.label.split(' – ')[1]); }); });
+window.PF = {freshen, refundOf, LATE, noCancel, cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, BOOK_DAYS, DAYS, dayIso, dateLabel, calendar, pickleNote, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, slotEnd, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, pieces, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOf, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, limitOf, soldOn, leftOn, maxQty, soldNote, soldTag, soldNext, soldDay, soldAway, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, signedIn:() => drv.signedIn(), quick:() => drv.quick(), get, refresh:async () => { if (drv.refresh) await drv.refresh(); }, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();
