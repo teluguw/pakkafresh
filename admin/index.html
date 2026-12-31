@@ -171,11 +171,11 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261230live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261231six"></script>
+<script src="../appcore/core.js?v=20261231eggs"></script>
 <script src="../appcore/lib/qrcode.js"></script>
-<script src="../appcore/pay.js?v=20261231slot"></script>
+<script src="../appcore/pay.js?v=20261231eggs"></script>
 <script src="../appcore/map.js?v=20261226fast"></script>
-<script src="../appcore/print.js?v=20261226bill"></script>
+<script src="../appcore/print.js?v=20261231eggs"></script>
 <script src="../appcore/xlsx.js?v=20261226xl"></script>
 <script>
 (() => {
@@ -215,7 +215,7 @@ const waLink = (phone, text) => 'https://wa.me/91' + digits(phone) + '?text=' + 
 const iso = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0'); };
 const dayWords = date => { const t = iso(Date.now()), m = iso(Date.now() + 864e5), d = new Date(date + 'T12:00:00'); const w = d.toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'}); return (date === t ? 'Today, ' : date === m ? 'Tomorrow, ' : '') + w; };
 const slotDate = o => o.slot && o.slot.date ? o.slot.date : iso(o.created);
-const itemsTxt = o => o.items.map(x => PF.lineQty(x) + ' ' + x.name).join(', ');
+const itemsTxt = o => PF.allItems(o).map(x => PF.lineQty(x) + ' ' + x.name).join(', ');
 const today = t => new Date(t).toDateString() === new Date().toDateString();
 const dayStart = back => { const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() - back); return d.getTime(); };
 const dstamp = t => new Date(t).toLocaleDateString('en-IN', {day:'numeric', month:'short'}) + ', ' + clock(t);
@@ -460,7 +460,7 @@ function detail(s) {
       ${d && d.phone && st !== 'done' && st !== 'cx' ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(d.phone, 'Delivery ' + o.id + ': ' + o.addr.name + ', ' + o.addr.phone + '. ' + o.addr.line + (NODES[o.addr.area] ? ', ' + NODES[o.addr.area].name : '') + (o.addr.landmark ? ' (near ' + o.addr.landmark + ')' : '') + '. ' + (o.addr.gps ? 'Map: https://www.google.com/maps?q=' + o.addr.gps.lat + ',' + o.addr.gps.lng + '. ' : '') + 'Items: ' + itemsTxt(o) + '. ' + (o.note ? 'Note: ' + o.note + '. ' : '') + 'Paid already.')}">Send address to ${esc(d.name)} on WhatsApp</a>` : ''}</div>
     <div class="card stack"><div class="row between"><b>Bill ${o.id}</b>${o.printed ? pill('Printed ' + clock(o.printed), 'ok') : pill('Not printed', 'mut')}</div>
       <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn sm pri" data-a="print" data-id="${o.id}">${o.printed ? 'Print again' : 'Print bill'}</button>${digits(o.addr.phone) ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(o.addr.phone, PFPrint.text(o))}">Send bill on WhatsApp</a>` : ''}<button class="btn sm gh" data-a="bill" data-id="${o.id}">View bill</button></div></div>
-    <div class="card stack"><b>Items</b>${o.items.map(x => `<div class="row between"><span><b>${esc(PF.lineQty(x))}</b> ${esc(x.name)}${x.rate ? ` <span class="small mut">${PF.rateTxt(x.id, x.rate)}</span>` : ''}</span><span class="num">${money(PF.lineAmt(x))}</span></div>`).join('')}
+    <div class="card stack"><b>Items</b>${PF.allItems(o).map(x => `<div class="row between"><span><b>${esc(PF.lineQty(x))}</b> ${esc(x.name)}${x.rate ? ` <span class="small mut">${PF.rateTxt(x.id, x.rate)}</span>` : ''}</span><span class="num">${money(PF.lineAmt(x))}</span></div>`).join('')}
       <dl class="kv num" style="border-top:1px dashed var(--line);padding-top:10px"><dt>Items</dt><dd>${money(o.bill.items)}</dd><dt>Delivery</dt><dd>${o.bill.delivery ? money(o.bill.delivery) : 'Free'}</dd>${o.bill.handling ? `<dt>Handling</dt><dd>${money(o.bill.handling)}</dd>` : ''}${o.bill.discount ? `<dt>Discount</dt><dd>−${money(o.bill.discount)}</dd>` : ''}<dt><b style="color:var(--ink)">Total</b></dt><dd><b>${money(o.bill.total)}</b></dd></dl></div>
     <div class="card stack"><div class="row between"><b>Payment</b>${payTxt(o)}</div><dl class="kv"><dt>Method</dt><dd>${esc(o.pay.label || '–')}</dd>${o.pay.gateway ? `<dt>Gateway</dt><dd>${esc(o.pay.gateway)}${isTest(o) ? ' (test mode)' : ''}</dd>` : ''}${o.pay.ref || o.pay.txn ? `<dt>Reference</dt><dd class="num">${esc(o.pay.ref || o.pay.txn)}</dd>` : ''}${o.pay.confirmedAt ? `<dt>Confirmed</dt><dd>${dstamp(o.pay.confirmedAt)} by ${esc(o.pay.confirmedBy || '')}</dd>` : ''}<dt>Amount</dt><dd class="num">${money(o.bill.total)}</dd></dl>
       ${isTest(o) && isPaid(o) ? `<p class="note" style="margin:0">Test payment: no money was taken for this order.</p>` : ''}</div>
@@ -545,7 +545,7 @@ function slotsTab(s) {
   const forDay = x => s.orders.filter(o => o.status !== 'CANCELLED' && o.src !== 'walkin' && slotDate(o) === x), cnt = x => forDay(x).length;
   const days = PF.DAYS.map(PF.dayIso);
   const os = forDay(day);
-  const sum = list => { const it = {}; list.forEach(o => o.items.forEach(x => { const r = it[x.id || x.name] || (it[x.id || x.name] = {name:x.name, sell:x.sell, q:0, n:0}); r.q += x.sell ? x.qty : 0; r.n++; })); return Object.values(it).sort((a,b) => b.q - a.q); };
+  const sum = list => { const it = {}; list.forEach(o => PF.allItems(o).forEach(x => { const r = it[x.id || x.name] || (it[x.id || x.name] = {name:x.free ? PF.ITEM[x.id].name : x.name, sell:x.sell, q:0, n:0}); r.q += x.sell ? x.qty : 0; r.n++; })); return Object.values(it).sort((a,b) => b.q - a.q); };
   const qtxt = r => r.sell === 'egg' ? r.q + ' eggs' : r.sell === 'bird' ? PF.birds(r.q) : r.sell === 'piece' ? PF.pieces(r.q) : r.sell ? PF.wt(r.q) : r.n + ' lines';
   const table = l => l.length ? `<table><thead><tr><th>Item</th><th>Total</th><th>Orders</th></tr></thead><tbody>${l.map(r => `<tr><td><b>${esc(r.name)}</b></td><td class="num"><b>${qtxt(r)}</b></td><td class="num mut">${r.n}</td></tr>`).join('')}</tbody></table>` : '<p class="mut small" style="margin:0">Nothing booked.</p>';
   const slots = PF.SLOTS.map((label, i) => ({label:PF.slotOf(day, i).label, i, cut:PF.slotOf(day, i).by, list:os.filter(o => (o.slot.i != null ? o.slot.i : PF.SLOTS.indexOf(o.slot.label)) === i)}));

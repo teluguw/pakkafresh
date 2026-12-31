@@ -65,7 +65,7 @@ a.btn{text-decoration:none;color:var(--ink)}
 <div id="app" style="display:contents"></div>
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261230live"></script>
-<script src="../appcore/core.js?v=20261231six"></script>
+<script src="../appcore/core.js?v=20261231eggs"></script>
 <script src="../appcore/map.js?v=20261226fast"></script>
 <script>
 (() => {
@@ -107,7 +107,7 @@ const away = o => self() && o.addr.gps ? PFMap.km(self(), o.addr.gps) : null;
 const dist = k => k == null ? '' : k < 1 ? Math.max(10, Math.round(k*100)*10) + ' m' : k.toFixed(1) + ' km';
 /* by road with minutes when the road is known, else the straight distance */
 const far = o => { const r = PFMap.road(o.id); return r ? dist(r.k) + ' · ' + r.m + (te ? ' నిమి' : ' min') : dist(away(o)); };
-const items = o => `<ul>${o.items.map(x => `<li><b>${esc(PF.lineQty(x))}</b> ${esc(x.name)}</li>`).join('')}</ul>`;
+const items = o => `<ul>${PF.allItems(o).map(x => `<li><b>${esc(PF.lineQty(x))}</b> ${esc(x.name)}</li>`).join('')}</ul>`;
 const pin = o => `${esc(o.addr.line)}, <b>${esc(area(o))}</b>`;
 
 /* the order of the stops: earlier slot first, then always the nearest one next. It is worked out again only when
@@ -136,7 +136,7 @@ function goTab(road, pick) {
     ${rest.length ? `<div style="margin-top:8px"><h2 style="font-size:19px;margin-bottom:8px">${w('after')}</h2>${rest.map((x, i) => `<div class="stop"><b class="num">${st + i + 2}</b><div class="grow"><div class="nm">${esc(x.addr.name)}</div><div class="small mut">${esc(area(x))}${far(x) ? ' · ' + far(x) : ''}<br>${by(x)}</div></div><button class="btn sm" data-a="first" data-id="${x.id}">${w('first')}</button></div>`).join('')}<a class="btn block" style="margin-top:4px" target="_blank" rel="noopener" href="${esc(mapsAll(road))}">${w('allmap')}</a></div>` : ''}</div>`; }
 const actBar = o => `<div class="act">${o.trip && o.trip.reached ? `<button class="slide" id="slide" data-id="${o.id}" aria-disabled="${ui.busy}"><i><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i><span>${w('slide')}</span></button>` : `<button class="btn pri block" data-a="reached" data-id="${o.id}" ${ui.busy ? 'disabled' : ''}>${w('reached')}</button>`}</div>`;
 function pickTab(pick) { const now = pick.filter(o => !PF.early(o)), later = pick.filter(PF.early);
-  const row = o => `<button class="pk" role="checkbox" aria-checked="${!!ui.off[o.id]}" data-a="tick" data-id="${o.id}"><i><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span class="grow"><strong class="num">${o.id}</strong><br><b>${esc(o.addr.name)}</b>, ${esc(area(o))}<br><span class="small mut">${esc(o.slot.day)} · ${esc(o.slot.label)}</span><span style="display:block;margin-top:5px">${o.items.map(x => '<b>' + esc(PF.lineQty(x)) + '</b> ' + esc(x.name)).join('<br>')}</span></span></button>`;
+  const row = o => `<button class="pk" role="checkbox" aria-checked="${!!ui.off[o.id]}" data-a="tick" data-id="${o.id}"><i><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span class="grow"><strong class="num">${o.id}</strong><br><b>${esc(o.addr.name)}</b>, ${esc(area(o))}<br><span class="small mut">${esc(o.slot.day)} · ${esc(o.slot.label)}</span><span style="display:block;margin-top:5px">${PF.allItems(o).map(x => '<b>' + esc(PF.lineQty(x)) + '</b> ' + esc(x.name)).join('<br>')}</span></span></button>`;
   if (!pick.length) return `<div class="empty"><h1>${w('nopick')}</h1></div>`;
   return `<div class="pad">${now.length ? `<p style="margin:0">${w('match')}</p>${now.map(row).join('')}` : ''}${later.length ? `<h2 style="font-size:19px;margin-top:8px">${w('later')}</h2>${later.map(row).join('')}` : ''}</div>`; }
 function doneTab(l) { return l.length ? `<div class="pad"><h1 style="font-size:23px">${w('today')} · ${l.length}</h1><div class="card" style="padding:2px 16px">${l.map((o, i) => `<div class="stop" ${i ? '' : 'style="border-top:0"'}><div class="grow"><div class="nm">${esc(o.addr.name)}</div><div class="small mut">${o.id} · ${esc(area(o))}</div></div><span class="num small">${clock(doneAt(o))}</span></div>`).join('')}</div></div>` : `<div class="empty"><h1>${w('nodone')}</h1></div>`; }

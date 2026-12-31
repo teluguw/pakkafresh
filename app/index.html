@@ -22,6 +22,9 @@ body{display:flex;flex-direction:column;max-width:520px;margin:0 auto;background
 .top .lg{height:38px}
 .top select{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 8px;font-weight:600;font-size:14.5px;max-width:170px}
 .back{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;line-height:1}
+.gift{display:flex;align-items:center;gap:12px;padding:9px 16px;background:#8e1b2c;color:#fff;position:relative}.gift.ok{background:#1f5a2b}.gift img{width:42px;height:42px;border-radius:10px;object-fit:cover;flex:none}.gift b{display:block;font-size:15.5px;line-height:1.25}.gift small{display:block;font-size:13px;line-height:1.35}
+.gift i{position:absolute;left:0;bottom:0;height:4px;background:#F2C14E}.gift button{margin-left:auto;flex:none;min-height:42px;padding:0 13px;border:0;border-radius:99px;background:#fff;color:#8e1b2c;font-weight:700;font-size:13.5px}
+.gift:has(button){flex-wrap:wrap}.gift span{flex:1;min-width:0}.gift button{flex:1 0 100%}
 main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px 24px}
 nav{display:flex;background:var(--card);border-top:1px solid var(--line)}
 nav button{flex:1;min-height:56px;border:0;background:none;font-weight:700;color:var(--mut);border-top:3px solid transparent}
@@ -96,9 +99,9 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261230live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261231six"></script>
+<script src="../appcore/core.js?v=20261231eggs"></script>
 <script src="../appcore/lib/qrcode.js"></script>
-<script src="../appcore/pay.js?v=20261231slot"></script>
+<script src="../appcore/pay.js?v=20261231eggs"></script>
 <script src="../appcore/map.js?v=20261226fast"></script>
 <script>
 (() => {
@@ -149,12 +152,15 @@ function shop(s) {
   <div class="cats">${CATS.map(c => `<button class="${c[0]===ui.cat?'on':''}" data-a="cat" data-c="${c[0]}">${c[1]}</button>`).join('')}</div>
   <div class="rates">${rows}</div>`;
 }
+/* the New Year offer, under the header from the first item in the cart */
+function gift(sum, date) { const x = PF.giftNote(sum, date); return x ? `<div class="gift${x.ok ? ' ok' : ''}" role="status"><img src="../assets/img/g-p-eggs-farm-240.webp" alt="" width="42" height="42"><span><b>${x.t}</b><small>${x.s}</small></span>${date && x.pick != null ? `<button data-a="day" data-i="${x.pick}">Choose ${PF.GIFT.day}</button>` : ''}<i style="width:${x.pc}%"></i></div>` : ''; }
 function cartView(s) {
   const ids = Object.keys(cart).filter(k => cart[k] > 0 && PF.canSell(s, k));
   if (!ids.length) return `<div class="card stack" style="text-align:center;padding:32px 16px"><h2>Your cart is empty</h2><p class="mut" style="margin:0">Add items from today's rates.</p><button class="btn pri" data-a="go" data-v="shop">See today's rates</button></div>`;
   const b = PF.bill(s, cart, ''), need = Math.max(0, PF.minOrder(s) - b.items);
   const items = ids.map(id => `<div class="rate"><div class="grow"><h3>${esc(ITEM[id].name)}</h3><div class="small mut">${PF.rateTxt(id, s.items[id].price)}${PF.isPickle(id) ? '<br>Delivery ' + PF.pickleDate(0, isoDay(d.day)) : ''}</div></div><div class="price num">${money(PF.amtOf(s, id, cart[id]))}</div>${stepper(id, s)}</div>`).join('');
-  return `<div class="rates">${items}</div>
+  const eggs = b.items >= PF.GIFT.min && isoDay(d.day) === PF.GIFT.date ? '<div class="rate"><div class="grow"><h3>12 white eggs</h3><div class="small mut">New Year offer</div></div><div class="price" style="color:var(--leaf)">FREE</div></div>' : '';
+  return `<div class="rates">${items}${eggs}</div>
   <h2 class="sec">1. Delivery slot</h2>
   <p style="margin:0 0 8px;font-weight:700">Date: ${dayLabel(d.day)}</p>
   ${PF.calendar((i, inner, label) => `<button class="opt ${d.day===i?'on':''}" data-a="day" data-i="${i}" aria-label="${label}${gone(i) ? ', sold out' : ''}" aria-pressed="${d.day===i}" ${SLOTS.some((x, k) => open(i, k)) ? '' : 'disabled'}>${gone(i) && SLOTS.some((x, k) => PF.slotOpen(i, k)) ? inner.replace(/<small>.*<\/small>/, '<small style="font-size:10px;line-height:1.05;color:#A3161F;font-weight:700">Sold out</small>') : inner}</button>`)}${inCart().some(PF.sunOnly) ? '<p class="small mut" style="margin:8px 0 0">Seafood is delivered on Sundays only.</p>' : ''}
@@ -188,7 +194,7 @@ function track(s) {
     ${PFPay.idCard(o)}${PFPay.html(o)}${PFMap.track(o)}
     ${i >= 2 && i < 6 && !cx ? '<div class="card small mut">Live tracking starts when your order is on the way.</div>' : ''}${r && !cx && i >= 6 && i < 9 ? `<div class="card row between"><div><b>${esc(r.name)}</b><div class="small mut">Your delivery partner${r.bike ? ' · ' + esc(r.bike) : ''}</div></div>${r.phone ? `<a class="tel num" href="tel:${esc(String(r.phone).replace(/\s/g,''))}">Call ${esc(r.phone)}</a>` : ''}</div>` : ''}
     ${steps}${rate}
-    <div class="card stack"><b>Items</b>${o.items.map(x => `<div class="row between"><span>${esc(PF.lineQty(x))} ${esc(x.name)}</span><span class="num">${money(PF.lineAmt(x))}</span></div>`).join('')}
+    <div class="card stack"><b>Items</b>${PF.allItems(o).map(x => `<div class="row between"><span>${esc(PF.lineQty(x))} ${esc(x.name)}</span><span class="num">${money(PF.lineAmt(x))}</span></div>`).join('')}
       <div class="row between" style="border-top:1px dashed var(--line);padding-top:10px"><b>Total</b><b class="num">${money(o.bill.total)}</b></div>
       <div class="row between small"><span class="mut">${esc(o.pay.label)}</span>${PF.payPill(o)}</div>
       <div class="small mut">${esc(o.addr.line)}, ${esc(NODES[o.addr.area].name)}</div>${o.note ? `<div class="small" style="overflow-wrap:anywhere"><b>Your note:</b> ${esc(o.note)}</div>` : ''}</div>
@@ -199,7 +205,7 @@ function orders(s) {
   const list = mine(s);
   if (!s.signed && !list.length) return '<div class="spin"></div><p class="mut" style="text-align:center">Loading your orders…</p>';
   if (!list.length) return `<div class="card stack" style="text-align:center;padding:32px 16px"><h2>No orders yet</h2><p class="mut" style="margin:0">Your orders and live tracking show up here.</p><button class="btn pri" data-a="go" data-v="shop">See today's rates</button></div>`;
-  return `<h1 style="font-size:26px;margin-bottom:12px">My orders</h1><div class="stack">${list.map(o => `<button class="card ocard" data-a="open" data-id="${o.id}"><div class="row between"><b>${o.id}</b>${PF.stPill(o)}</div><div class="small mut" style="margin-top:6px">${o.items.map(x => esc(PF.lineQty(x)) + ' ' + esc(x.name)).join(', ')}</div><div class="row between" style="margin-top:8px"><span class="small mut">${esc(o.slot.day)}, ${esc(o.slot.label)}</span><b class="num">${money(o.bill.total)}</b></div></button>`).join('')}</div>`;
+  return `<h1 style="font-size:26px;margin-bottom:12px">My orders</h1><div class="stack">${list.map(o => `<button class="card ocard" data-a="open" data-id="${o.id}"><div class="row between"><b>${o.id}</b>${PF.stPill(o)}</div><div class="small mut" style="margin-top:6px">${PF.allItems(o).map(x => esc(PF.lineQty(x)) + ' ' + esc(x.name)).join(', ')}</div><div class="row between" style="margin-top:8px"><span class="small mut">${esc(o.slot.day)}, ${esc(o.slot.label)}</span><b class="num">${money(o.bill.total)}</b></div></button>`).join('')}</div>`;
 }
 const POL = '<p class="small mut" style="text-align:center;margin:22px 0 0;line-height:2">' + [['disclaimer','Disclaimer'],['terms','Terms'],['privacy','Privacy'],['refunds','Refunds'],['delivery','Delivery'],['contact','Help and complaints']].map(x => '<a href="https://pakkafresh.com/' + x[0] + '/" target="_blank" rel="noopener" style="color:inherit">' + x[1] + '</a>').join(' · ') + '</p>';
 const DEL = '<p class="small" style="text-align:center;margin:14px 0 26px"><button data-a="delacct" style="background:none;border:0;color:#B3261E;font-weight:700;text-decoration:underline;min-height:44px">Delete my account</button></p>';
@@ -215,6 +221,7 @@ function render() {
   const n = count(), b = PF.bill(s, cart, ''), v = ui.view;
   const body = v === 'shop' ? shop(s) : v === 'cart' ? cartView(s) : v === 'track' ? track(s) : orders(s);
   PF.paint(app, (PF.live ? '' : '<div class="demo">Demo mode. Orders stay on this phone.</div>') + (v === 'cart' ? header(s,'Your cart','shop') : v === 'track' ? header(s,'Track order','orders') : header(s)) +
+    ((v === 'shop' || v === 'cart') && n ? gift(b.items, v === 'cart' ? isoDay(d.day) : '') : '') +
     `<main data-scroll="${v}">${body}${v === 'orders' ? POL + DEL : ''}</main>` +
     (v === 'shop' && n ? `<button class="cartbar" data-a="go" data-v="cart"><span>${n} item${n>1?'s':''} · <span class="num">${money(b.items)}</span></span><span>View cart ›</span></button>` : '') +
     (v === 'shop' || v === 'orders' ? `<nav><button class="${v==='shop'?'on':''}" data-a="go" data-v="shop">Shop</button><button class="${v==='orders'?'on':''}" data-a="go" data-v="orders">My orders${mine(s).some(o => idx(o.status) < 9 && o.status !== 'CANCELLED') ? ' •' : ''}</button></nav>` : ''));

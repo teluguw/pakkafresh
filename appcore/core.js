@@ -106,6 +106,18 @@ UNITS.paya = Object.assign({}, UNITS.piece, {def:4000});   /* one tap on Add is 
 const U = id => id === 'mutton-paya' ? UNITS.paya : id === 'mutton-head' ? UNITS.head : (ITEM[id] || {}).cat === 'pickles' ? UNITS.pickle : UNITS[(ITEM[id] || {}).sell] || UNITS.kg;
 const lineAmt = x => x.amt != null ? x.amt : (x.qty || 0) * (x.price || 0);
 const lineQty = x => x.wt || ((x.qty || 0) + ' × ' + (x.unit || ''));
+/* New Year offer: 12 white eggs free with every order delivered on 1 Jan 2027, in any slot, that has items of ₹1,000 or more (delivery not counted).
+   It is worked out from the order itself, so nothing is stored, no rate changes, and an order moved to or from that day gains or loses it. It ends by itself */
+const GIFT = {date:'2027-01-01', day:'1 January', min:1000, id:'eggs-farm', qty:12};
+const giftOf = o => !!(o && o.kind !== 'enquiry' && o.src !== 'walkin' && o.slot && o.slot.date === GIFT.date && o.bill && o.bill.items >= GIFT.min);
+/* what goes in the box: the items, and the free eggs if the order earned them */
+const allItems = o => giftOf(o) ? o.items.concat({id:GIFT.id, name:'White eggs, FREE (New Year offer)', sell:'egg', qty:GIFT.qty, wt:GIFT.qty + ' eggs', amt:0, free:true}) : o.items;
+const giftDay = () => { const y = DAYS.find(d => dayIso(d) === GIFT.date); return y != null && SLOTS.some((x, i) => slotOpen(y, i)) ? y : -1; };
+/* the note at the top once something is in the cart. sum = items without delivery, date = the chosen delivery date, '' while it is not chosen yet */
+const giftNote = (sum, date) => { const y = giftDay(); if (y < 0 || !(sum > 0)) return null; const left = GIFT.min - sum;
+  if (left > 0) return {t:'Hurry up! ' + GIFT.qty + ' white eggs FREE', s:'For delivery on ' + GIFT.day + ' only, with ' + money(GIFT.min) + '+ of items. Add ' + money(left) + ' more.', pc:Math.round(sum / GIFT.min * 100)};
+  if (date === GIFT.date) return {t:GIFT.qty + ' white eggs added FREE', s:'They come with your ' + GIFT.day + ' order.', pc:100, ok:true};
+  return {t:'Hurry up! Your ' + GIFT.qty + ' white eggs are FREE', s:'Choose ' + GIFT.day + ' as your delivery date to get them.', pc:100, pick:y}; };
 const rateTxt = (id, r) => ITEM[id] && ITEM[id].sell === 'egg' ? '₹' + (+r).toFixed(2).replace(/\.00$/,'') + '/egg' : ITEM[id] && ITEM[id].cat === 'pickles' ? money(Math.round(r/4)) + '/250 g' : money(r) + (ITEM[id] && ITEM[id].sell === 'bird' ? '/bird' : ITEM[id] && ITEM[id].sell === 'piece' ? '/piece' : '/kg');
 
 const SLOTS = ['6:00 – 9:00 AM','9:00 AM – 12:00 PM','3:00 – 7:30 PM'];
@@ -735,7 +747,7 @@ function freshen(idle) {
 /* on the pages that list the slots, today's one-day change is written next to the usual time */
 document.addEventListener('DOMContentLoaded', () => { const x = (DAY_SLOT[dayIso(0)] || {})[2]; if (!x || !slotOpen(0, 2)) return;
   document.querySelectorAll('li').forEach(li => { if (/^\s*3:00 to 7:30 PM/.test(li.textContent)) li.insertAdjacentHTML('beforeend', '. <b>Today only:</b> order by ' + x.by + ', delivered by ' + x.label.split(' – ')[1]); }); });
-window.PF = {freshen, refundOf, LATE, noCancel, cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, BOOK_DAYS, DAYS, dayIso, dateLabel, calendar, pickleNote, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, slotEnd, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, pieces, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOf, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, limitOf, soldOn, leftOn, maxQty, soldNote, soldTag, soldNext, soldDay, soldAway, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
+window.PF = {GIFT, giftOf, allItems, giftNote, freshen, refundOf, LATE, noCancel, cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, BOOK_DAYS, DAYS, dayIso, dateLabel, calendar, pickleNote, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, slotEnd, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, pieces, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOf, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, limitOf, soldOn, leftOn, maxQty, soldNote, soldTag, soldNext, soldDay, soldAway, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, signedIn:() => drv.signedIn(), quick:() => drv.quick(), get, refresh:async () => { if (drv.refresh) await drv.refresh(); }, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();

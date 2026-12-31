@@ -72,6 +72,12 @@ gtag('config','G-Y4VRE7E30Z',{allow_google_signals:false,allow_ad_personalizatio
 .hd .lg{height:44px;width:auto}
 .boxbtn{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:0 14px 0 12px;height:42px;font-weight:600;font-size:14.5px}
 .boxbtn svg{width:20px;height:20px}.boxbtn b{background:var(--wine);color:#fff;border-radius:99px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12.5px;padding:0 6px}
+.gift{display:flex;align-items:center;gap:12px;padding:9px max(16px,calc((100% - 1120px)/2));background:var(--wine);color:#fff;position:relative;overflow:hidden}
+.gift[hidden]{display:none}.gift img{width:42px;height:42px;border-radius:10px;object-fit:cover;flex:none;background:#fff}.gift b{display:block;font-size:15.5px;line-height:1.25}.gift small{display:block;font-size:13px;line-height:1.35}
+.gift i{position:absolute;left:0;bottom:0;height:4px;background:#F2C14E;transition:width .3s var(--ez)}.gift.ok{background:#1f5a2b}
+.hd .gift{position:absolute;left:0;right:0;top:100%;box-shadow:0 8px 18px rgba(28,26,23,.16)}
+.co .gift{border-radius:16px;padding:12px 14px}.gift button{margin-left:auto;flex:none;min-height:42px;padding:0 13px;border:0;border-radius:99px;background:#fff;color:var(--wine);font-weight:700;font-size:13.5px}
+@media (max-width:560px){.co .gift{flex-wrap:wrap}.co .gift span{flex:1;min-width:0}.co .gift button{flex:1 0 100%;margin:0}}
 .strip{background:var(--leafbg);color:#1f4a28;font-size:13.5px;font-weight:500;text-align:center;padding:7px 12px}
 html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{display:none!important}
 @media (min-width:860px){
@@ -82,7 +88,7 @@ html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{dis
 .rh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:28px}.rh h2{font-size:30px}
 #stk{display:block;height:1px;margin-bottom:-1px}
 /* category rail: one white track, a dark marker glides to the chosen category */
-.tabs{position:sticky;top:60px;z-index:5;overflow-x:auto;padding:12px max(16px,calc((100% - 1120px)/2));scrollbar-width:none;border-bottom:1px solid transparent;transition:background-color .2s,border-color .2s}
+.tabs{position:sticky;top:calc(60px + var(--gh,0px));z-index:5;overflow-x:auto;padding:12px max(16px,calc((100% - 1120px)/2));scrollbar-width:none;border-bottom:1px solid transparent;transition:background-color .2s,border-color .2s}
 .tabs{box-sizing:border-box;min-height:var(--tabh)}
 .tabs::-webkit-scrollbar{display:none}
 .tabs.stuck{background:#f5eee2;border-color:#e4dac8}
@@ -148,7 +154,7 @@ html.pre #hdBox,html.pre #bar,html.pre .side,html.pre .strip,html.pre #myBtn{dis
   html:not(.pre) .it{grid-template-columns:76px minmax(0,1fr) 136px}
   html:not(.pre) .ac{grid-column:3;grid-row:1;align-self:center;margin:0}
 
-  .side{display:block;position:sticky;top:156px;border:1px solid var(--line);border-radius:20px;padding:22px;background:var(--paper)}
+  .side{display:block;position:sticky;top:calc(156px + var(--gh,0px));border:1px solid var(--line);border-radius:20px;padding:22px;background:var(--paper)}
   .side h2{font-size:24px;margin-bottom:6px}.side ul{list-style:none;padding:0;margin:10px 0}.side li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
   .side .t{display:flex;justify-content:space-between;font-weight:700;font-size:18px;margin:14px 0}
 }
@@ -333,7 +339,7 @@ if(seen)return;e.hidden=false;window.PF_INTRO=Date.now();setTimeout(function(){i
 <header class="hd"><div class="wrap">
   <a href="/" aria-label="Pakka Fresh home"><img class="lg" src="/assets/brand/logo-row-320.webp" width="320" height="108" alt="Pakka Fresh"></a>
   <span style="display:flex;gap:8px"><button class="boxbtn" type="button" id="myBtn" hidden>My orders <b id="myN" hidden>0</b></button><button class="boxbtn" type="button" id="hdBox" aria-label="Open your cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-4.5L21 8v8.5L12 21l-9-4.5z"/><path d="M3 8l9 4.5L21 8M12 12.5V21"/></svg>Cart <b id="hdN">0</b></button></span>
-</div></header>
+</div><div class="gift" id="gift" role="status" hidden></div></header>
 <section class="top0" aria-labelledby="t0"><div class="wrap">
   <div>
   <h1 id="t0">Pakka <em>Fresh</em> <span class="h1s">Fresh chicken and mutton delivery in Hyderabad</span></h1>
@@ -398,6 +404,7 @@ if(seen)return;e.hidden=false;window.PF_INTRO=Date.now();setTimeout(function(){i
 <div class="layer" id="co" hidden role="dialog" aria-modal="true" aria-labelledby="coT">
   <div class="lh"><div><button class="back" type="button" id="coBack">‹ Shop</button><h2 id="coT">Your cart</h2></div></div>
   <div class="co">
+    <div class="gift" id="coGift" role="status" hidden></div>
     <div class="cd"><h3>Items</h3><div id="lines"></div></div>
     <div class="cd"><h3>Delivery slot</h3><p class="dt" id="dayT" aria-live="polite"></p><div class="opts" id="days" role="radiogroup" aria-label="Delivery date"></div><p class="dt" style="margin-top:16px">Time</p><div class="opts" id="slots"></div><p class="vr sun" id="pkNote" hidden></p></div>
     <div class="cd"><h3>Delivery address</h3><div id="plc"></div></div>
@@ -446,9 +453,9 @@ if(seen)return;e.hidden=false;window.PF_INTRO=Date.now();setTimeout(function(){i
 
 
 <script src="/appcore/config.js?v=20261230live"></script>
-<script src="/appcore/core.js?v=20261231six"></script>
+<script src="/appcore/core.js?v=20261231eggs"></script>
 <script src="/appcore/lib/qrcode.js"></script>
-<script src="/appcore/pay.js?v=20261231slot"></script>
+<script src="/appcore/pay.js?v=20261231eggs"></script>
 <script src="/appcore/map.js?v=20261226fast"></script>
 <script>
 (()=>{
@@ -552,9 +559,16 @@ function menu(){
     mv.forEach(([li,x,y])=>li.animate&&li.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],{duration:320,easing:'cubic-bezier(.22,1,.36,1)'}))}
 }
 function showList(){
-  const l=$('#list'),b=$('#bf'),T=$('#tabs'),s=T.querySelector('[aria-selected=true]'),top=$('#sea').getBoundingClientRect().top,off=60+T.offsetHeight;
+  const l=$('#list'),b=$('#bf'),T=$('#tabs'),s=T.querySelector('[aria-selected=true]'),top=$('#sea').getBoundingClientRect().top,off=60+($('#gift').offsetHeight||0)+T.offsetHeight;
   T.scrollTo({left:s.offsetLeft-(T.clientWidth-s.offsetWidth)/2+16,behavior:RM?'auto':'smooth'});
   if(top<off)scrollBy(0,top-off);
+}
+/* the New Year offer: at the top of the shop from the first item, and at the top of the cart */
+function gift(date){
+  const sum=ready()&&cart.size?items():0;
+  [['#gift',''],['#coGift',date||'']].forEach(([id,d])=>{const g=$(id),x=PF.giftNote(sum,d);g.hidden=!x;g.classList.toggle('ok',!!(x&&x.ok));
+    setH(g,x?`<img src="/assets/img/g-p-eggs-farm-240.webp" alt="" width="42" height="42"><span><b>${x.t}</b><small>${x.s}</small></span>${id==='#coGift'&&x.pick!=null?`<button type="button" data-gday="${x.pick}">Choose ${PF.GIFT.day}</button>`:''}<i style="width:${x.pc}%"></i>`:'')});
+  document.documentElement.style.setProperty('--gh',$('#gift').offsetHeight+'px');
 }
 function box(){
   /* a cart line drops out if the outlet switches the item off, or when seafood closes for the week */
@@ -565,13 +579,15 @@ function box(){
   $('#sideEmpty').hidden=!!n;$('#sideTot').hidden=!n;$('#sideAmt').textContent=inr(t);$('#sideGo').disabled=!n||short()>0;
   $('#sideLines').innerHTML=[...cart].map(([id,q])=>`<li><span>${esc(ITEM[id].name)}<br><small class="note">${qf(id,q)}</small></span><b>${inr(amt(id,q))}</b></li>`).join('');
   const sf=$('#sideFee');sf.hidden=!n||!B;if(B)sf.textContent=(short()?minTxt()+' ':'')+`Delivery ${inr(B.d+B.h)}.`;
-  myBtn();
+  myBtn();gift('');
   if(!$('#co').hidden)lines();
 }
+const free=()=>items()>=PF.GIFT.min&&PF.dayIso(day)===PF.GIFT.date;
 function lines(){
   if(!cart.size){co(false);return}
   slots();
-  $('#lines').innerHTML=[...cart].map(([id,q])=>`<div class="ln"><span>${esc(ITEM[id].name)}<br><small class="note">${rate(id).replace(/<\/?small>/g,'')}${PF.isPickle(id)?'<br>Delivery '+PF.pickleDate(0,PF.dayIso(day)):''}</small></span>${stp(id,q)}<span></span><b style="text-align:right">${inr(amt(id,q))}</b></div>`).join('');
+  $('#lines').innerHTML=[...cart].map(([id,q])=>`<div class="ln"><span>${esc(ITEM[id].name)}<br><small class="note">${rate(id).replace(/<\/?small>/g,'')}${PF.isPickle(id)?'<br>Delivery '+PF.pickleDate(0,PF.dayIso(day)):''}</small></span>${stp(id,q)}<span></span><b style="text-align:right">${inr(amt(id,q))}</b></div>`).join('')+(free()?`<div class="ln"><span>White eggs<br><small class="note">New Year offer</small></span><span>12 eggs</span><span></span><b style="text-align:right;color:var(--leaf)">FREE</b></div>`:'');
+  gift(PF.dayIso(day));
   const B=bill(),d=$('#coDel');$('#coItems').textContent=inr(B.i);d.textContent=B.d?inr(B.d):'Free';d.className=B.d?'':'fr';$('#coFree').textContent='';$('#coTot').textContent=inr(B.t);
   const pk=[...cart.keys()].filter(PF.isPickle).length,pn=$('#pkNote');pn.hidden=!pk;pn.textContent=pk?PF.pickleNote(PF.dayIso(day),pk<cart.size):'';
   payLabel();wa();
@@ -625,7 +641,7 @@ function pays(){
 function payLabel(){const t=busy?'Saving your order…':short()?`Add ${inr(short())} more (minimum order ${inr(PF.minOrder(S))})`:`Continue to pay ${inr(bill().t)}`,b=$('#pay');if(b.textContent!==t)b.textContent=t;b.disabled=busy||short()>0||!PF.payOn(S)}
 function fill(){if(filled||!S.me)return;filled=true;const m=S.me;if(!$('#cName').value)$('#cName').value=m.name||'';if(!$('#cPhone').value)$('#cPhone').value=(m.phone||'').replace(/\D/g,'');}
 function wa(){const n=(window.PF_BIZ||{}).whatsapp,a=$('#waOrder');a.hidden=!n||short()>0;if(a.hidden)return;
-  const txt='Hello Pakka Fresh, I would like to order:\n'+[...cart].map(([id,q])=>'- '+qf(id,q)+' '+ITEM[id].name).join('\n')+'\nSlot: '+PF.dateLabel(PF.dayIso(day))+', '+PF.slotOf(PF.dayIso(day),si).label+'\nArea: '+(plc?NODES[plc.area].name+'\nAddress: '+plc.line+'\nMap: https://www.google.com/maps?q='+plc.gps.lat+','+plc.gps.lng:'')+($('#cNote').value.trim()?'\nNote: '+$('#cNote').value.trim():'');
+  const txt='Hello Pakka Fresh, I would like to order:\n'+[...cart].map(([id,q])=>'- '+qf(id,q)+' '+ITEM[id].name).join('\n')+(free()?'\n- 12 white eggs FREE (New Year offer)':'')+'\nSlot: '+PF.dateLabel(PF.dayIso(day))+', '+PF.slotOf(PF.dayIso(day),si).label+'\nArea: '+(plc?NODES[plc.area].name+'\nAddress: '+plc.line+'\nMap: https://www.google.com/maps?q='+plc.gps.lat+','+plc.gps.lng:'')+($('#cNote').value.trim()?'\nNote: '+$('#cNote').value.trim():'');
   a.href='https://wa.me/'+String(n).replace(/\D/g,'')+'?text='+encodeURIComponent(txt)}
 
 /* ---------- placing the order: it lands in the dashboard at once ---------- */
@@ -666,7 +682,7 @@ function trackPaint(){
     ${PFPay.idCard(o)}${PFPay.html(o)}${s==='road'?PFMap.track(o):s==='new'&&PF.idx(o.status)>=2?'<p class="note" style="text-align:center">Live tracking starts when your order is on the way.</p>':''}
     ${s!=='cx'&&s!=='pay'?`<div class="cd"><h3>Status</h3><ol class="tl" aria-live="polite">${step('new','Order placed',true)}${step('acc','Confirmed',PF.idx(o.status)>=2)}${step('road','On the way',s==='road'||s==='done')}${step('done','Delivered',s==='done')}</ol></div>`:''}
     ${d&&s==='road'?`<div class="cd"><h3>Your delivery partner</h3><div class="drv"><div><b>${esc(d.name)}</b>${d.bike?`<br><small class="note">${esc(d.bike)}</small>`:''}</div>${d.phone?`<a href="tel:${String(d.phone).replace(/\D/g,'')}">Call ${esc(d.phone)}</a>`:''}</div></div>`:''}
-    <div class="cd"><h3>Items</h3>${o.items.map(x=>`<div class="ln" style="grid-template-columns:1fr auto"><span>${esc(PF.lineQty(x))} ${esc(x.name)}</span><b style="text-align:right">${inr(PF.lineAmt(x))}</b></div>`).join('')}</div>
+    <div class="cd"><h3>Items</h3>${PF.allItems(o).map(x=>`<div class="ln" style="grid-template-columns:1fr auto"><span>${esc(PF.lineQty(x))} ${esc(x.name)}</span><b style="text-align:right">${inr(PF.lineAmt(x))}</b></div>`).join('')}</div>
     <div class="cd"><dl class="sum"><dt>Slot</dt><dd>${esc(o.slot.day)}, ${esc(o.slot.label)}</dd><dt>Address</dt><dd>${esc(o.addr.line)}${NODES[o.addr.area]?', '+esc(NODES[o.addr.area].name):''}</dd>${o.note?`<dt>Your note</dt><dd style="overflow-wrap:anywhere">${esc(o.note)}</dd>`:''}<dt>Items</dt><dd>${inr(o.bill.items)}</dd><dt>Delivery</dt><dd>${o.bill.delivery?inr(o.bill.delivery):'Free'}</dd>${o.bill.handling?`<dt>Handling</dt><dd>${inr(o.bill.handling)}</dd>`:''}<dt>Total</dt><dd>${inr(o.bill.total)}</dd><dt>Payment</dt><dd>${esc(o.pay.label)}${o.pay.test?' (test)':''}</dd></dl></div>
     ${(s==='new'||s==='pay')&&PF.cancelLeft(o)>0?`<button class="btn red" type="button" data-cancel="${esc(o.id)}">${s==='pay'?'Remove this unpaid order':'Cancel order'}</button>`:''}${s==='new'&&PF.cancelNote(o)?`<p class="note" style="text-align:center">${PF.cancelNote(o)}</p>`:''}
     <button class="btn o" type="button" data-close="ok">Back to the shop</button>`;
@@ -720,6 +736,7 @@ document.addEventListener('click',e=>{
   if(a){fly(a.closest('.it').querySelector('img,.ph'));change(a.dataset.add,U(a.dataset.add).def)}
   else if(i)change(i.dataset.inc,U(i.dataset.inc).step);else if(d)change(d.dataset.dec,-U(d.dataset.dec).step);
   const w=e.target.closest('[data-set]');if(w)change(w.dataset.set,+w.dataset.g-(cart.get(w.dataset.set)||0));
+  const gd=e.target.closest('[data-gday]');if(gd){day=+gd.dataset.gday;dIso=PF.dayIso(day);lines()}
   const t=e.target.closest('[data-track]');if(t){show('#mine',false);track(t.dataset.track)}
   const c=e.target.closest('[data-cancel]');if(c&&confirm(((PF.find(c.dataset.cancel)||{}).status==='PAYMENT_PENDING'?'Remove unpaid order ':'Cancel order ')+c.dataset.cancel+'?'))act.cancel(c.dataset.cancel).then(r=>{if(r===false){toast('This order cannot be cancelled now.');trackPaint()}});
   const x=e.target.closest('[data-close]');if(x)show('#'+x.dataset.close,false);
