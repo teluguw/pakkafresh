@@ -121,11 +121,16 @@ const giftNote = (sum, date) => { const y = giftDay(); if (y < 0 || !(sum > 0)) 
 const rateTxt = (id, r) => ITEM[id] && ITEM[id].sell === 'egg' ? '₹' + (+r).toFixed(2).replace(/\.00$/,'') + '/egg' : ITEM[id] && ITEM[id].cat === 'pickles' ? money(Math.round(r/4)) + '/250 g' : money(r) + (ITEM[id] && ITEM[id].sell === 'bird' ? '/bird' : ITEM[id] && ITEM[id].sell === 'piece' ? '/piece' : '/kg');
 
 const SLOTS = ['6:00 – 9:00 AM','9:00 AM – 12:00 PM','3:00 – 7:30 PM'];
-/* last time to order for each slot on the same day (minutes after midnight): 4 AM, 7 AM, 2 PM */
-const CUTOFF = [240, 420, 840], CUTOFF_LABEL = ['4:00 AM','7:00 AM','2:00 PM'];
-/* one-day changes to a slot, by date and slot number. They end by themselves when the date is over. 31 Dec 2026: the last slot takes orders until 6 PM and delivers by 9 PM. 1 Jan 2027: 7 to 10 AM, 10 AM to 1 PM, 3 to 8 PM, with the usual order times */
-const DAY_SLOT = {'2026-12-31':{2:{label:'3:00 – 9:00 PM', cut:1080, by:'6:00 PM'}}, '2027-01-01':{0:{label:'7:00 – 10:00 AM', cut:240, by:'4:00 AM'}, 1:{label:'10:00 AM – 1:00 PM', cut:420, by:'7:00 AM'}, 2:{label:'3:00 – 8:00 PM', cut:840, by:'2:00 PM'}}};
-const slotOf = (iso, i) => (DAY_SLOT[iso] || {})[i] || {label:SLOTS[i], cut:CUTOFF[i], by:CUTOFF_LABEL[i]};
+/* one rule for every slot: customers are told to order 2 hours before it starts, and get 30 minutes of grace, so it really closes 1 hour 30 minutes before it starts.
+   START = when each slot starts, in minutes after midnight. by = the order time customers see, cut = when it closes, last = the same as a time */
+const LEAD = 120, GRACE = 30, START = [360, 540, 900], clk = m => (Math.floor(m/60) % 12 || 12) + ':' + String(m % 60).padStart(2,'0') + (m < 720 ? ' AM' : ' PM');
+const win = (label, start) => ({label, by:clk(start - LEAD), cut:start - LEAD + GRACE, last:clk(start - LEAD + GRACE)});
+const CUTOFF = START.map(x => x - LEAD + GRACE), CUTOFF_LABEL = START.map(x => clk(x - LEAD));
+/* one-day changes to a slot, by date and slot number. They end by themselves when the date is over. 31 Dec 2026: the last slot takes orders until 6 PM and delivers by 9 PM (no grace). 1 Jan 2027: 7 to 10 AM, 10 AM to 1 PM, 3 to 8 PM, with the same 2 hour rule */
+const DAY_SLOT = {'2026-12-31':{2:{label:'3:00 – 9:00 PM', cut:1080, by:'6:00 PM', last:'6:00 PM'}}, '2027-01-01':{0:win('7:00 – 10:00 AM', 420), 1:win('10:00 AM – 1:00 PM', 600), 2:win('3:00 – 8:00 PM', 900)}};
+const slotOf = (iso, i) => (DAY_SLOT[iso] || {})[i] || win(SLOTS[i], START[i]);
+/* today, once the order time has passed and only the grace is left, customers see the closing time instead */
+const inGrace = (d, i) => { const x = slotOf(dayIso(d), i), n = new Date(), m = n.getHours()*60 + n.getMinutes(); return d === 0 && x.last !== x.by && m >= x.cut - GRACE && m < x.cut; };
 /* the order time of a booked slot, in ms. An order booked before a one-day change keeps the usual time */
 const cutAt = sl => { const x = slotOf(sl.date, sl.i); return Date.parse(sl.date + 'T00:00:00+05:30') + (x.label === sl.label ? x.cut : CUTOFF[sl.i])*60e3; };
 /* pre-orders open at 6:03 PM on 23 Dec 2026 (same time in index.html). Deliveries start on 25 Dec. ?preview=1 opens ordering early, for a test order */
@@ -142,7 +147,7 @@ const dateLabel = iso => (iso === isoOf(now()) ? 'Today, ' : iso === isoOf(now()
 const calendar = cell => { const lead = new Date(dayTime(0)).getDay();
   return '<div class="cal">' + ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x => '<b aria-hidden="true">' + x + '</b>').join('') + '<i></i>'.repeat(lead) + DAYS.map(d => { const t = new Date(dayTime(d));
     return cell(d, t.getDate() + '<small>' + (d === 0 ? 'Today' : t.toLocaleDateString('en-IN', {month:'short'})) + '</small>', t.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long'})); }).join('') + '</div>'; };
-const orderBy = (d, i) => 'Order by ' + slotOf(dayIso(d), i).by + ({Today:' today', Tomorrow:' tomorrow'}[dayName(d)] || ', ' + new Date(dayTime(d)).toLocaleDateString('en-IN', {day:'numeric', month:'short'}));
+const orderBy = (d, i) => inGrace(d, i) ? 'Closing soon, order by ' + slotOf(dayIso(d), i).last : 'Order by ' + slotOf(dayIso(d), i).by + ({Today:' today', Tomorrow:' tomorrow'}[dayName(d)] || ', ' + new Date(dayTime(d)).toLocaleDateString('en-IN', {day:'numeric', month:'short'}));
 const slotOpen = (day, i) => { if (day > 0) return true; if (now() < LAUNCH) return false; const n = new Date(); return n.getHours()*60 + n.getMinutes() < slotOf(dayIso(0), i).cut; };
 /* seafood (fish and prawns) is delivered on Sundays only: it can be ordered once a Sunday is among the days on offer, until that Sunday's last order time */
 const SUNDAY_CATS = ['fish','prawns'], sunOnly = id => !!ITEM[id] && SUNDAY_CATS.includes(ITEM[id].cat);
@@ -747,7 +752,7 @@ function freshen(idle) {
 /* on the pages that list the slots, today's one-day change is written next to the usual time */
 document.addEventListener('DOMContentLoaded', () => { const x = (DAY_SLOT[dayIso(0)] || {})[2]; if (!x || !slotOpen(0, 2)) return;
   document.querySelectorAll('li').forEach(li => { if (/^\s*3:00 to 7:30 PM/.test(li.textContent)) li.insertAdjacentHTML('beforeend', '. <b>Today only:</b> order by ' + x.by + ', delivered by ' + x.label.split(' – ')[1]); }); });
-window.PF = {GIFT, giftOf, allItems, giftNote, freshen, refundOf, LATE, noCancel, cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, BOOK_DAYS, DAYS, dayIso, dateLabel, calendar, pickleNote, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, slotEnd, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, pieces, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOf, slotOpen, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, limitOf, soldOn, leftOn, maxQty, soldNote, soldTag, soldNext, soldDay, soldAway, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
+window.PF = {GIFT, giftOf, allItems, giftNote, freshen, refundOf, LATE, noCancel, cancelLeft, cancelNote, CANCEL_LINE, GEO, OPENS, LAUNCH, BOOK_DAYS, DAYS, dayIso, dateLabel, calendar, pickleNote, dayTime, dayName, orderBy, gwOn, gwLive, gwTest, gwCall, payOn, payOpen, early, slotEnd, NODES, AREA_IDS, CATS, CATALOG, ITEM, UNITS, U, birds, pieces, wt, lineAmt, lineQty, rateTxt, amtOf, fees, minOrder, FEES0, SLOTS, CUTOFF, CUTOFF_LABEL, slotOf, slotOpen, inGrace, SUNDAY_CATS, soon, seaNote, sunOnly, sunOpen, sunNext, noRate, isPickle, pickleDate, PICKLE_NOTE, canSell, dayFits, limitOf, soldOn, leftOn, maxQty, soldNote, soldTag, soldNext, soldDay, soldAway, GATEWAYS, METHODS, FLOW, ST, idx, ACCEPT_MS, OFFER_MS, RIDER_FEE, live:!!CFG,
   start, signedIn:() => drv.signedIn(), quick:() => drv.quick(), get, refresh:async () => { if (drv.refresh) await drv.refresh(); }, reset:() => drv.reset(), fromGps, act, bill, find:findO, route, prog, eta, drawMap, orderMap, nearestArea, run, riderStats,
   gate, beep, esc, authMsg, login:CFG ? live.login : null, money, clock, ago, pill, stPill, payPill, paint, local:store, busy:rid => busy(mem, rid), setLocalRider:id => { lset('pf.rider', id); if (!CFG) local.apply(); }};
 })();

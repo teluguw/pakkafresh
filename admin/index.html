@@ -171,9 +171,9 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261230live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261231jan1"></script>
+<script src="../appcore/core.js?v=20261231cut2h"></script>
 <script src="../appcore/lib/qrcode.js"></script>
-<script src="../appcore/pay.js?v=20261231jan1"></script>
+<script src="../appcore/pay.js?v=20261231cut2h"></script>
 <script src="../appcore/map.js?v=20261226fast"></script>
 <script src="../appcore/print.js?v=20261231jan1"></script>
 <script src="../appcore/xlsx.js?v=20261226xl"></script>
@@ -548,10 +548,10 @@ function slotsTab(s) {
   const sum = list => { const it = {}; list.forEach(o => PF.allItems(o).forEach(x => { const r = it[x.id || x.name] || (it[x.id || x.name] = {name:x.free ? PF.ITEM[x.id].name : x.name, sell:x.sell, q:0, n:0}); r.q += x.sell ? x.qty : 0; r.n++; })); return Object.values(it).sort((a,b) => b.q - a.q); };
   const qtxt = r => r.sell === 'egg' ? r.q + ' eggs' : r.sell === 'bird' ? PF.birds(r.q) : r.sell === 'piece' ? PF.pieces(r.q) : r.sell ? PF.wt(r.q) : r.n + ' lines';
   const table = l => l.length ? `<table><thead><tr><th>Item</th><th>Total</th><th>Orders</th></tr></thead><tbody>${l.map(r => `<tr><td><b>${esc(r.name)}</b></td><td class="num"><b>${qtxt(r)}</b></td><td class="num mut">${r.n}</td></tr>`).join('')}</tbody></table>` : '<p class="mut small" style="margin:0">Nothing booked.</p>';
-  const slots = PF.SLOTS.map((label, i) => ({label:PF.slotOf(day, i).label, i, cut:PF.slotOf(day, i).by, list:os.filter(o => (o.slot.i != null ? o.slot.i : PF.SLOTS.indexOf(o.slot.label)) === i)}));
+  const slots = PF.SLOTS.map((label, i) => ({label:PF.slotOf(day, i).label, i, cut:PF.slotOf(day, i).by, last:PF.slotOf(day, i).last, list:os.filter(o => (o.slot.i != null ? o.slot.i : PF.SLOTS.indexOf(o.slot.label)) === i)}));
   return `<div class="row between" style="flex-wrap:wrap;gap:10px;margin-bottom:12px"><div class="chips" style="margin:0">${days.map(x => { const n = cnt(x); return `<button class="${day===x?'on':''}" data-a="day" data-d="${x}">${x===t ? 'Today' : x===m ? 'Tomorrow' : dayWords(x)}${n ? ' · ' + n : ''}</button>`; }).join('')}</div><span class="mut small">${dayWords(day)} · ${os.length} orders</span></div>
   <div class="card" style="margin-bottom:14px"><h2 class="sec" style="margin-top:0">What to buy for ${esc(dayWords(day))}</h2>${table(sum(os))}</div>
-  ${slots.map(sl => `<div class="card" style="margin-bottom:14px"><div class="row between"><h2 class="sec" style="margin:0">${esc(sl.label)}</h2><span class="small mut">Orders close ${sl.cut} · ${sl.list.length} orders · ${sl.list.filter(o => stage(o) === 'new' || stage(o) === 'acc').length} to send</span></div>
+  ${slots.map(sl => `<div class="card" style="margin-bottom:14px"><div class="row between"><h2 class="sec" style="margin:0">${esc(sl.label)}</h2><span class="small mut">Order by ${sl.cut}${sl.last !== sl.cut ? ', closes ' + sl.last : ''} · ${sl.list.length} orders · ${sl.list.filter(o => stage(o) === 'new' || stage(o) === 'acc').length} to send</span></div>
     <div style="margin-top:10px">${table(sum(sl.list))}</div>
     ${sl.list.length ? `<div class="list" style="margin-top:10px">${sl.list.map(o => `<button class="orow" data-a="sel" data-id="${o.id}"><span><b>${o.id}</b> · ${esc(o.addr.name)} ${srcPill(o)}</span><span class="r">${stgPill(o)}</span><span class="small mut">${esc(NODES[o.addr.area] ? NODES[o.addr.area].name : '')} · ${esc(itemsTxt(o))}</span><span class="r small">${o.driver && o.driver.name ? esc(o.driver.name) : '<span class="mut">no driver</span>'}</span></button>`).join('')}</div>` : ''}</div>`).join('')}`;
 }

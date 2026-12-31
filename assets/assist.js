@@ -174,7 +174,7 @@ function answer(text, t, items) {
   return false;
 }
 const again = () => { if (job && job.ask !== 'more') job.ask === 'people' ? people() : step(); };
-function slotLine() { const n = new Date(), t = n.getHours() * 60 + n.getMinutes(); let i = PF.SLOTS.findIndex((x, k) => t < PF.slotOf(PF.dayIso(0), k).cut), d = 0; if (i < 0) { i = 0; d = 1; } const x = PF.slotOf(PF.dayIso(d), i), w = x.label, c = x.by; return tr(`Next delivery is ${d ? 'tomorrow' : 'today'}, ${w}. Order by ${c}.`, `తర్వాతి డెలివరీ ${d ? 'రేపు' : 'ఈరోజు'}, ${w}. ${c} లోపు ఆర్డర్ చేయండి.`, `अगली डिलीवरी ${d ? 'कल' : 'आज'}, ${w}. ${c} तक ऑर्डर करें।`); }
+function slotLine() { const n = new Date(), t = n.getHours() * 60 + n.getMinutes(); let i = PF.SLOTS.findIndex((x, k) => t < PF.slotOf(PF.dayIso(0), k).cut), d = 0; if (i < 0) { i = 0; d = 1; } const x = PF.slotOf(PF.dayIso(d), i), w = x.label, c = PF.inGrace(d, i) ? x.last : x.by; return tr(`Next delivery is ${d ? 'tomorrow' : 'today'}, ${w}. Order by ${c}.`, `తర్వాతి డెలివరీ ${d ? 'రేపు' : 'ఈరోజు'}, ${w}. ${c} లోపు ఆర్డర్ చేయండి.`, `अगली डिलीवरी ${d ? 'कल' : 'आज'}, ${w}. ${c} तक ऑर्डर करें।`); }
 function reply(text) {
   const t = norm(text), l = parse(text), items = l.filter(x => x.m);
   if (!P.ready()) return say("Today's rates are still loading. Try again in a few seconds.");
