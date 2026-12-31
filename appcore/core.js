@@ -192,7 +192,9 @@ function splitAdmins(list) { mem.team = list.filter(a => a.kind === 'team').sort
 const lget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const lset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 /* delivery is charged on every order, whatever its size. freeAt is kept only as an unreachable number for the payment server, which reads it */
-const NO_FREE = 99999999, FEES0 = {delivery:49, freeAt:NO_FREE, handling:0, min:250};
+const NO_FREE = 99999999, FEES0 = {delivery:49, freeAt:NO_FREE, handling:0, min:450};
+/* the minimum went from 250 to 450 on 31 Dec 2026. A minimum saved before that is ignored; once charges are saved again in the dashboard (fees.minRev), only the dashboard decides */
+const MIN_REV = 20261231, savedFees = f => Object.assign({}, f, f && +f.minRev >= MIN_REV ? {} : {min:FEES0.min, minRev:MIN_REV});
 /* smallest order: the items must come to this much before delivery. Set in the dashboard under Settings */
 const minOrder = s => { const m = ((s && s.settings && s.settings.fees) || {}).min; return m == null ? FEES0.min : +m || 0; };
 function defaults() { const d = {items:{}, areas:{}, partners:[], settings:{gateway:'Razorpay', methods:{upi:true,card:true,netbanking:true,wallet:true}, fees:Object.assign({}, FEES0)}}; CATALOG.forEach(i => d.items[i.id] = {price:i.price, stock:!i.soon}); AREA_IDS.forEach(a => d.areas[a] = LIVE0.includes(a)); d.areas._v = 2; return d; }
@@ -203,7 +205,7 @@ function setShared(sh) { const d = defaults(); sh = sh || {}; const st = sh.sett
   mem.ratesUnsaved = (+st.rateRev || 0) < RATE_REV;
   if (mem.ratesUnsaved) Object.keys(NEW_RATES).forEach(k => { mem.items[k] = Object.assign({}, mem.items[k], {price:NEW_RATES[k], stock:false}); });
   /* resetAt: the dashboard only counts orders placed after this moment (set from Settings > Start fresh) */
-  mem.settings = {gateway:st.gateway || d.settings.gateway, methods:Object.assign(d.settings.methods, st.methods), fees:Object.assign(d.settings.fees, st.fees), resetAt:+st.resetAt || 0, rateRev:RATE_REV, limits:Object.assign({}, st.limits || LIMITS0), payTo:Object.assign({on:false, upi:'', name:'', bank:{}, link:''}, st.payTo)};
+  mem.settings = {gateway:st.gateway || d.settings.gateway, methods:Object.assign(d.settings.methods, st.methods), fees:Object.assign(d.settings.fees, savedFees(st.fees)), resetAt:+st.resetAt || 0, rateRev:RATE_REV, limits:Object.assign({}, st.limits || LIMITS0), payTo:Object.assign({on:false, upi:'', name:'', bank:{}, link:''}, st.payTo)};
   delete mem.settings.methods.cod; /* every order is prepaid: there is no cash on delivery */
   mem.partners = Array.isArray(sh.partners) ? sh.partners : []; }
 function setOrders(list) {
@@ -537,7 +539,7 @@ const act = {
   enquire(p) { const t = now(), e = {id:'BQ-' + String(Math.floor(t/1000) % 1000000).padStart(6,'0'), kind:'enquiry', uid:mem.me ? mem.me.uid : drv.uid(), created:t, status:'OPEN', timeline:[{s:'OPEN', t}], src:'website', bulk:true, name:p.name, phone:p.phone, area:p.area, need:p.need, when:p.when || '', items:[], bill:{items:0,delivery:0,handling:0,discount:0,total:0}, pay:{method:'', label:'', status:'NONE'}, addr:{name:p.name, phone:p.phone, area:p.area, line:''}, slot:{day:'', label:''}};
     return guard(drv.addOrder(e)).then(r => r === 'error' ? null : e.id); },
   closeEnquiry: (id, note) => ord(id, o => { o.status = 'CLOSED'; o.timeline.push({s:'CLOSED', t:now()}); o.closeNote = note || ''; }),
-  setFees: f => guard(drv.shared(sh => { sh.settings.fees = Object.assign({}, FEES0, sh.settings.fees, f); })),
+  setFees: f => guard(drv.shared(sh => { sh.settings.fees = Object.assign({}, FEES0, savedFees(sh.settings.fees), f, {minRev:MIN_REV}); })),
   addPartner: p => guard(drv.shared(sh => { sh.partners = (sh.partners || []).concat([{id:'dp' + now().toString(36), name:p.name, phone:p.phone || '', bike:p.bike || '', active:true}]); })),
   setPartner: (pid, patch) => guard(drv.shared(sh => { sh.partners = (sh.partners || []).map(x => x.id === pid ? Object.assign({}, x, patch) : x).filter(x => !(x.id === pid && patch === null)); })),
   addTeam: m => guard(drv.member('admins', 'team_' + now().toString(36), Object.assign({kind:'team', approved:false, staff:true, active:true, created:now()}, m))),

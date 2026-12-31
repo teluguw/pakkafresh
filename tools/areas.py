@@ -73,7 +73,7 @@ for k, (slug, name, te, _) in A.items():
 <p>At checkout, share your location or type your address. It tells you straight away if we reach you.</p></div>
 <div class="card"><h2>Delivery slots</h2>
 {SLOTS}
-<p>Delivery is <span data-fee>₹49</span> on every order. The minimum order is ₹250 of items. <a href="/delivery/">Delivery policy</a></p></div>
+<p>Delivery is <span data-fee>₹49</span> on every order. The minimum order is ₹450 of items. <a href="/delivery/">Delivery policy</a></p></div>
 </div>
 {REV.get(k, '')}<h2 class="sec">Nearby areas we also serve</h2>
 <ul class="more">{''.join(f'<li><a href="/areas/{A[x][0]}/">{A[x][1]}</a></li>' for x in near)}<li><a href="/areas/">All areas</a></li></ul>
