@@ -126,8 +126,8 @@ const SLOTS = ['6:00 – 9:00 AM','9:00 AM – 12:00 PM','3:00 – 7:30 PM'];
 const LEAD = 120, GRACE = 30, START = [360, 540, 900], clk = m => (Math.floor(m/60) % 12 || 12) + ':' + String(m % 60).padStart(2,'0') + (m < 720 ? ' AM' : ' PM');
 const win = (label, start) => ({label, by:clk(start - LEAD), cut:start - LEAD + GRACE, last:clk(start - LEAD + GRACE)});
 const CUTOFF = START.map(x => x - LEAD + GRACE), CUTOFF_LABEL = START.map(x => clk(x - LEAD));
-/* one-day changes to a slot, by date and slot number. They end by themselves when the date is over. 31 Dec 2026: the last slot takes orders until 6 PM and delivers by 9 PM (no grace). 1 Jan 2027: 7 to 10 AM, 10 AM to 1 PM, 3 to 8 PM, with the same 2 hour rule */
-const DAY_SLOT = {'2026-12-31':{2:{label:'3:00 – 9:00 PM', cut:1080, by:'6:00 PM', last:'6:00 PM'}}, '2027-01-01':{0:win('7:00 – 10:00 AM', 420), 1:win('10:00 AM – 1:00 PM', 600), 2:win('3:00 – 8:00 PM', 900)}};
+/* one-day changes to a slot, by date and slot number. They end by themselves when the date is over. 31 Dec 2026: the last slot takes orders until 6 PM and delivers by 9 PM (no grace). 1 Jan 2027: 7 to 10 AM, 10 AM to 1 PM, 3 to 8 PM, with the same 2 hour rule, but the 10 AM slot closes at 8:00 AM sharp (no grace) */
+const DAY_SLOT = {'2026-12-31':{2:{label:'3:00 – 9:00 PM', cut:1080, by:'6:00 PM', last:'6:00 PM'}}, '2027-01-01':{0:win('7:00 – 10:00 AM', 420), 1:{label:'10:00 AM – 1:00 PM', cut:480, by:'8:00 AM', last:'8:00 AM'}, 2:win('3:00 – 8:00 PM', 900)}};
 const slotOf = (iso, i) => (DAY_SLOT[iso] || {})[i] || win(SLOTS[i], START[i]);
 /* today, once the order time has passed and only the grace is left, customers see the closing time instead */
 const inGrace = (d, i) => { const x = slotOf(dayIso(d), i), n = new Date(), m = n.getHours()*60 + n.getMinutes(); return d === 0 && x.last !== x.by && m >= x.cut - GRACE && m < x.cut; };
