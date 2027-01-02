@@ -27,3 +27,16 @@
 
 /* Daily rates table */
 .rt{width:100%;border-collapse:collapse;margin-top:8px}.rt th,.rt td{padding:11px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}.rt tr:last-child>*{border-bottom:0}.rt th{font-weight:600}.rt th a{color:var(--ink)}.rt .te{font-size:14px;margin:0;color:var(--mute);font-weight:500}.rt td{text-align:right;font-weight:800;color:var(--wine);white-space:nowrap;padding-left:12px}
+
+/* Customer reviews (built by tools/reviews.py) */
+.rv{margin-top:26px;border-radius:20px;overflow:hidden;background:#1f4a28;color:#fff}
+.rvh{display:flex;align-items:center;gap:8px;padding:12px 12px 12px 20px}.rvh h2{flex:1;margin:0;font-size:19px}
+.rvh button{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}.rvh button:hover{background:rgba(255,255,255,.26)}.rvh svg{width:20px;height:20px}
+.rvh button:focus-visible,.rv ul:focus-visible{outline-color:#fff;outline-offset:-3px}
+.rv ul{list-style:none;margin:0;padding:0 14px 14px;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 14px;scrollbar-width:none;overscroll-behavior-x:contain}.rv ul::-webkit-scrollbar{display:none}
+.rv li{flex:0 0 calc((100% - 28px)/3);margin:0;scroll-snap-align:start;display:flex;flex-direction:column;background:#fffdf8;color:var(--ink);border-radius:4px 14px 14px 14px;padding:16px 18px}
+.rv blockquote{flex:1;margin:0;font-size:15.5px;line-height:1.5;overflow-wrap:anywhere}.rv blockquote p+p{margin-top:6px}
+.rv .by{margin-top:12px;display:grid;grid-template-columns:26px minmax(0,1fr) auto;column-gap:10px;align-items:center;font-size:13px;line-height:1.35;color:var(--mute)}
+.rv .by svg{width:24px;height:24px;color:var(--leaf)}.rv .ig svg{color:var(--wine)}.rv .by b{display:block;color:var(--ink);font-weight:600;font-size:13.5px}.rv time{font-weight:600;color:#1f4a28;white-space:nowrap}
+@media (max-width:819px){.rv li{flex-basis:calc((100% - 14px)/2)}}
+@media (max-width:600px){.rv li{flex-basis:88%}}
