@@ -115,6 +115,16 @@ async function announce(env, id, amount, name) {
   await env.ALERTS.put('paid:' + id, '1', {expirationTtl:30*86400});
   await pushAll(env, {id, title:'New paid order · ₹' + amount, body:id + (name ? ' · ' + name : '') + '. Tap to open and accept.'});
 }
+/* backup UPI or bank transfer: nobody confirms it for us, so the outlet is told to check its account. The order itself must say so, not the caller */
+async function said(env, token, id) {
+  if (!env.ALERTS) throw new Stop(503, 'not-set-up'); if (!ID.test(id)) throw new Stop(400, 'bad-order');
+  const o = await doc('orders/' + id, token), p = o.pay || {};
+  if (o.status !== 'PLACED' || p.status !== 'VERIFY' || p.method === 'cashfree') throw new Stop(409, 'state');
+  if (await env.ALERTS.get('said:' + id)) return {ok:true};
+  await env.ALERTS.put('said:' + id, '1', {expirationTtl:30*86400});
+  const r = await pushAll(env, {id, title:'New order · check ₹' + +o.bill.total + ' in your account', body:id + ' · ' + String((o.addr || {}).name || '').slice(0, 60) + ' says it is paid by UPI or bank. Check the money, then accept.'});
+  return {ok:true, sent:r.sent};
+}
 /* Cashfree calls this when a payment ends. What it says is not trusted: the order is looked up at Cashfree again */
 async function hook(req, env) {
   const d = (await req.json().catch(() => ({}))).data || {}, id = String((d.order || {}).order_id || ''); if (!ID.test(id)) return;
@@ -153,6 +163,7 @@ export default {
       const token = (req.headers.get('Authorization') || '').replace(/^Bearer /, ''); if (!token) throw new Stop(401, 'no-access');
       const body = await req.json().catch(() => ({})), id = String(body.id || '');
       if (path.startsWith('/alerts/')) return say(await alerts(env, token, path, body));
+      if (path === '/said') return say(await said(env, token, id));
       if (path === '/start') return say(await start(env, token, id, new URL(req.url).origin + '/hook'));
       if (path === '/status') { const s = await status(env, token, id); if (s.paid && !s.test) ctx.waitUntil(announce(env, id, s.amount, s.name).catch(e => console.log('alert', e.message))); delete s.name; return say(s); }
       throw new Stop(404, 'not-found');

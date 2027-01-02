@@ -171,9 +171,9 @@ td input.p{width:92px;min-height:40px;border:1px solid #C6D0C4;border-radius:8px
 <div id="toast" class="toast" role="status"></div>
 <script src="../appcore/config.js?v=20261230live"></script>
 <script src="../assets/biz.js"></script>
-<script src="../appcore/core.js?v=20261231ten8"></script>
+<script src="../appcore/core.js?v=20270102said"></script>
 <script src="../appcore/lib/qrcode.js"></script>
-<script src="../appcore/pay.js?v=20261231cut2h"></script>
+<script src="../appcore/pay.js?v=20270102said"></script>
 <script src="../appcore/map.js?v=20261226fast"></script>
 <script src="../appcore/print.js?v=20261231jan1"></script>
 <script src="../appcore/xlsx.js?v=20261226xl"></script>
@@ -302,9 +302,11 @@ async function alJoin(ask) {   /* ask: the owner tapped the button, so the brows
     if (sub && !same) { await sub.unsubscribe(); sub = null; } if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:raw});
     const r = await PF.gwCall('/alerts/on', '', {sub:sub.toJSON()}); if (r.ok && ask) { lsGet('pf.alertsOff', ''); await PF.gwCall('/alerts/test', '', {sub:sub.toJSON()}); } return alSet(r.ok ? 'on' : 'error');
   } catch (e) { console.error(e); alSet('error'); } }
+/* backup UPI order while this page is open, also in the background: the same tag as the server's alert, so the two never pile up */
+async function alLocal(o) { try { if (AL.st !== 'on') return; const reg = await navigator.serviceWorker.ready; await reg.showNotification('New order · check ' + money(o.bill.total) + ' in your account', {body:o.id + ' · ' + o.addr.name + ' says it is paid by UPI or bank. Check the money, then accept.', tag:o.id, renotify:true, requireInteraction:true, icon:'/icon-192.png', badge:'/icon-192.png'}); } catch (e) { console.warn('alert', e); } }
 async function alLeave() { try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); lsGet('pf.alertsOff', '1'); if (sub) { await PF.gwCall('/alerts/off', '', {sub:sub.toJSON()}); await sub.unsubscribe(); } } catch (e) { console.error(e); } alSet('ask'); }
 function lsGet(k, v) { try { if (v === undefined) return localStorage.getItem(k); v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} return null; }
-const AL_TXT = {ask:'Get a notification on this device for every paid order, even when the dashboard is closed.', blocked:'Notifications are blocked for this site. Open the browser\'s site settings for pakkafresh.com, allow Notifications, then reload.', iphone:'On iPhone: open this page in Safari, tap Share, then Add to Home Screen. Open the dashboard from that icon and switch on alerts there.', none:'This app or browser cannot show alerts when it is closed. Open pakkafresh.com/admin in Chrome on this phone and switch on alerts there.', error:'Alerts could not be switched on. Check the internet and try again.', on:'This device gets a notification for every paid order, even when the dashboard is closed.', '':'Checking…'};
+const AL_TXT = {ask:'Get a notification on this device for every new order, even when the dashboard is closed.', blocked:'Notifications are blocked for this site. Open the browser\'s site settings for pakkafresh.com, allow Notifications, then reload.', iphone:'On iPhone: open this page in Safari, tap Share, then Add to Home Screen. Open the dashboard from that icon and switch on alerts there.', none:'This app or browser cannot show alerts when it is closed. Open pakkafresh.com/admin in Chrome on this phone and switch on alerts there.', error:'Alerts could not be switched on. Check the internet and try again.', on:'This device gets a notification for every new order, even when the dashboard is closed.', '':'Checking…'};
 const alBtn = () => AL.st === 'ask' || AL.st === 'error' ? `<button class="btn pri" data-a="alOn" ${AL.busy ? 'disabled' : ''}>${AL.busy ? 'Please wait…' : 'Turn on alerts'}</button>` : '';
 const alBar = () => ['ask','blocked','iphone','error'].includes(AL.st) ? `<div class="alert" role="alert" style="animation:none"><div class="grow"><b>Order alerts are off on this device</b><br><span>${AL_TXT[AL.st]}</span></div>${alBtn()}</div>` : '';
 function liveTab(s) {
@@ -920,7 +922,7 @@ let seen = null;
 let ratesSent = false;
 PFPlace.changed = render;
 PF.start('admin', raw => { if (!ratesSent && raw.ready && raw.ratesUnsaved && raw.me && raw.me.approved) { ratesSent = true; act.saveRates(); } const s = view(raw), fresh = s.orders.filter(o => o.status === 'PLACED').map(o => o.id);
-  if (seen) { const n = s.orders.find(o => o.status === 'PLACED' && !seen.includes(o.id)); if (n) { toast('New order ' + n.id + ' from ' + n.addr.name); if (window.PFAndroid && PFAndroid.alert) PFAndroid.alert('New order ' + n.id, n.addr.name + ', ' + money(n.bill.total)); if (ui.sound) PF.beep(); } }
+  if (seen) { const n = s.orders.find(o => o.status === 'PLACED' && !seen.includes(o.id)); if (n) { toast('New order ' + n.id + ' from ' + n.addr.name); if (window.PFAndroid && PFAndroid.alert) PFAndroid.alert('New order ' + n.id, n.addr.name + ', ' + money(n.bill.total)); if (ui.sound) PF.beep(); if (n.pay.status === 'VERIFY' && n.pay.method !== 'cashfree') alLocal(n); } }
   if (!alAsked && raw.ready && raw.me && raw.me.approved) { alAsked = true; if (PF.live) alJoin(false); }
   if (window.PFAndroid && PFAndroid.online && raw.ready) PFAndroid.online(!!(raw.me && raw.me.approved));
   if (raw.ready && raw.me) seen = fresh; render(); });

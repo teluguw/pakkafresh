@@ -85,6 +85,8 @@ function html(o) {
 /* Cashfree: open its window, then ask our payment server whether the money really came */
 const SAY = {state:'This order has changed. Refresh the page.', min:'This order is below the minimum order. Please remove it and add more items.', rate:'Rates changed after you placed this order. Please remove it and order again.', expired:'The payment window for this order has expired. Please remove it and order again.', offline:'Could not connect. Check your internet and try again.'};
 const loadCf = () => window.Cashfree ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://sdk.cashfree.com/js/v3/cashfree.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+/* paid outside Cashfree: ask the payment server to alert the outlet's devices. The order is already saved, so a failure here changes nothing for the customer */
+const tell = id => { PF.gwCall('/said', id).catch(() => {}); };
 async function settled(id) { const r = await PF.gwCall('/status', id); if (r.paid) await act.sentPayment(id, 'cashfree', r.ref || id); return r; }
 async function payCf(id) {
   const x = S(id); if (x.busy) return; x.busy = true; x.err = ''; x.app = ''; x.run = null; repaint(id);
@@ -168,7 +170,7 @@ document.addEventListener('click', async e => {
   if (a === 'copy') return copyTxt(b); const box = b.closest('.pfp'), id = box && box.dataset.pay, x = S(id), o = PF.find(id); if (!o) return;
   if (a === 'bill') return bill(o);
   if (a === 'ownapp') return;   /* a plain link: the phone opens the app */
-  if (a === 'ownpaid') { if (x.busy) return; x.busy = true; x.err = ''; repaint(id); const r = await act.sentPayment(id, 'upi', ''); x.busy = false; x.err = r === 'ok' ? '' : r === 'late' ? 'This slot has closed. Call ' + phoneTxt() + ' about your payment.' : 'Could not send. Check your internet and try again.'; repaint(id); return; }
+  if (a === 'ownpaid') { if (x.busy) return; x.busy = true; x.err = ''; repaint(id); const r = await act.sentPayment(id, 'upi', ''); if (r === 'ok') tell(id); x.busy = false; x.err = r === 'ok' ? '' : r === 'late' ? 'This slot has closed. Call ' + phoneTxt() + ' about your payment.' : 'Could not send. Check your internet and try again.'; repaint(id); return; }
   if (a === 'cashfree') return b.dataset.app ? payApp(id, b.dataset.app) : payCf(id);
   if (a === 'qragain') return mountQr(b.closest('[data-cfqr]'));
   if (a === 'tab') { x.tab = b.dataset.v; x.err = ''; x.ref = ''; return repaint(id); }
@@ -176,7 +178,7 @@ document.addEventListener('click', async e => {
     const l = document.createElement('a'); l.href = c.toDataURL('image/png'); l.download = 'PakkaFresh-' + o.id + '.png'; document.body.appendChild(l); l.click(); l.remove(); return; }
   if (a === 'sent') { const how = b.dataset.how, ref = x.ref.replace(/\s/g, '').toUpperCase();
     x.err = how === 'upi' ? (/^\d{12}$/.test(ref) ? '' : 'Enter all 12 digits of the UTR.') : (/^[A-Z0-9_-]{6,30}$/.test(ref) ? '' : 'Enter the reference number from your receipt.');
-    if (x.err || x.busy) return repaint(id); x.busy = true; repaint(id); const r = await act.sentPayment(id, how, ref); x.busy = false; x.err = r === 'ok' ? '' : r === 'late' ? 'This slot has closed. Call us before paying.' : 'Could not send. Check your internet and try again.'; repaint(id); }
+    if (x.err || x.busy) return repaint(id); x.busy = true; repaint(id); const r = await act.sentPayment(id, how, ref); if (r === 'ok') tell(id); x.busy = false; x.err = r === 'ok' ? '' : r === 'late' ? 'This slot has closed. Call us before paying.' : 'Could not send. Check your internet and try again.'; repaint(id); }
 });
 window.PFPay = {idCard, html, bill, qrSvg, upiUrl};
 })();

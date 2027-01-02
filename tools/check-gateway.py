@@ -11,7 +11,7 @@ const a={name:'Claude payment test',phone:'90597 99938',flat:'TEST',apt:'Test or
 if(!PF.get().me)await PF.act.register({name:a.name,phone:a.phone,line:a.line,landmark:'',area:a.area});
 const s=PF.get(),item=['chicken-curry-cut','chicken-curry-skinless','mutton-curry-cut','natu-curry-cut'].find(k=>PF.canSell(s,k));
 if(!item)return{setup:'no item on sale'};
-const d=PF.dayIso(2),id=await PF.act.place({[item]:1000},'',a,{day:PF.dateLabel(d),label:PF.SLOTS[1],date:d,i:1},'upi','','website','Automatic payment check, ignore');
+const d=PF.dayIso(2),id=await PF.act.place({[item]:1000*Math.max(1,Math.ceil(PF.minOrder(s)/s.items[item].price))},'',a,{day:PF.dateLabel(d),label:PF.SLOTS[1],date:d,i:1},'upi','','website','Automatic payment check, ignore');
 if(!id)return{setup:'order was not saved'};
 let r={};try{r=await PF.gwCall('/start',id)}catch(e){r={error:String(e)}}
 try{await PF.act.cancel(id)}catch(e){}
